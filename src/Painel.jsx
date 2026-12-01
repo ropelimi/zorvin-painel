@@ -352,6 +352,33 @@ let QUAZAR_NAS_MENSAGENS = true;
 // No máximo quantas mensagens do Quazar a pergunta do filtro lê (as mais
 // recentes). Medido em 25/11: ~237 no banco inteiro.
 const TETO_DO_QUAZAR_NO_FILTRO = 2000;
+// A VANDA NO FILTRO (01/12, pedido do Rodrigo: "Igual aparece o Quazar em
+// 'Quem participou da conversa', também faça aparecer a Vanda"). A Vanda é a
+// IA do Vantoro, e as mensagens dela são os avisos automáticos de audiência:
+// `automatica` (script 037 da ponte) e não do Quazar (`pelo_quazar`, 059, que
+// também é automática). Como o Quazar, ela não tem conta, e vai com um id que
+// não é de ninguém. Sem as colunas, a opção some nesta sessão.
+const VANDA_NO_FILTRO = "vanda";
+let VANDA_NAS_MENSAGENS = true;
+const NOME_DA_VANDA = "Vanda";
+// As conversas em que um assistente escreveu, pela marca das mensagens: as
+// mais recentes, até o teto. Uma escrita só para o filtro e para a contagem.
+function mensagensDoAssistente(qual) {
+  let q = supabase.from("mensagens").select("conversa_id");
+  q = qual === VANDA_NO_FILTRO ? q.eq("automatica", true).eq("pelo_quazar", false) : q.eq("pelo_quazar", true);
+  return q.order("criado_em", { ascending: false }).limit(TETO_DO_QUAZAR_NO_FILTRO);
+}
+// A coluna que falta é ausência do recurso, e não falha.
+function semAColunaDoAssistente(qual, erro) {
+  if (qual !== VANDA_NO_FILTRO) return semAColunaDoQuazar(erro);
+  if (!erro) return false;
+  const codigo = String(erro.code || "");
+  if (codigo !== "42703" && codigo !== "PGRST204") return false;
+  return /automatica|pelo_quazar/.test(`${erro.message || ""} ${erro.details || ""}`);
+}
+const ASSISTENTES_NO_FILTRO = [QUAZAR_NO_FILTRO, VANDA_NO_FILTRO];
+const nomeDoAssistenteNoFiltro = (qual) => (qual === VANDA_NO_FILTRO ? NOME_DA_VANDA : NOME_DO_ASSISTENTE);
+const assistenteDisponivel = (qual) => (qual === VANDA_NO_FILTRO ? VANDA_NAS_MENSAGENS : QUAZAR_NAS_MENSAGENS);
 
 // ============================================================
 //  OS MARCOS DOS PROTOCOLOS (script 028 da ponte)
@@ -6490,29 +6517,33 @@ export default function Painel({ sessao }) {
   // SÓ COM O MENU ABERTO: a abertura do painel não ganha consulta nenhuma (a
   // prova `partida` conta). Três estados: null contando, número, e "falhou",
   // que o menu diz com "?" (falha não vira zero).
-  const [conversasDoQuazar, setConversasDoQuazar] = useState(null);
+  // A VANDA (01/12) é contada do mesmo jeito, pela marca das mensagens dela.
+  const [conversasDosAssistentes, setConversasDosAssistentes] = useState({});
   useEffect(() => {
-    if (!menuQuem || !advogadoId || !QUAZAR_NAS_MENSAGENS) return;
+    if (!menuQuem || !advogadoId) return;
     let vivo = true;
     const advId = advogadoId;
-    setConversasDoQuazar(null);
-    (async () => {
-      const { data, error } = await supabase.from("mensagens").select("conversa_id")
-        .eq("pelo_quazar", true).order("criado_em", { ascending: false }).limit(TETO_DO_QUAZAR_NO_FILTRO);
-      if (!vivo) return;
-      if (error) { setConversasDoQuazar(semAColunaDoQuazar(error) ? 0 : "falhou"); return; }
-      const ids = [...new Set((data || []).map((r) => String(r.conversa_id)))];
-      let total = 0;
-      for (let k = 0; k < ids.length; k += 150) {
-        const { count, error: e2 } = await supabase.from("conversas")
-          .select("id", { count: "exact", head: true })
-          .in("id", ids.slice(k, k + 150)).eq("advogado_id", advId);
+    setConversasDosAssistentes({});
+    for (const qual of ASSISTENTES_NO_FILTRO) {
+      if (!assistenteDisponivel(qual)) continue;
+      const guardar = (v) => vivo && setConversasDosAssistentes((antes) => ({ ...antes, [qual]: v }));
+      (async () => {
+        const { data, error } = await mensagensDoAssistente(qual);
         if (!vivo) return;
-        if (e2) { setConversasDoQuazar("falhou"); return; }
-        total += count || 0;
-      }
-      setConversasDoQuazar(total);
-    })();
+        if (error) { guardar(semAColunaDoAssistente(qual, error) ? 0 : "falhou"); return; }
+        const ids = [...new Set((data || []).map((r) => String(r.conversa_id)))];
+        let total = 0;
+        for (let k = 0; k < ids.length; k += 150) {
+          const { count, error: e2 } = await supabase.from("conversas")
+            .select("id", { count: "exact", head: true })
+            .in("id", ids.slice(k, k + 150)).eq("advogado_id", advId);
+          if (!vivo) return;
+          if (e2) { guardar("falhou"); return; }
+          total += count || 0;
+        }
+        guardar(total);
+      })();
+    }
     return () => { vivo = false; };
   }, [menuQuem, advogadoId]);
 
@@ -6603,8 +6634,8 @@ export default function Painel({ sessao }) {
       // (25/11): ele não tem conta, e a função conta só quem tem. As duas
       // respostas se juntam pela regra escolhida — "qualquer um" soma,
       // "todos juntos" fica com as conversas que estão nas duas.
-      const pessoas = quemFiltra.filter((id) => id !== QUAZAR_NO_FILTRO);
-      const comQuazar = quemFiltra.includes(QUAZAR_NO_FILTRO);
+      const pessoas = quemFiltra.filter((id) => !ASSISTENTES_NO_FILTRO.includes(id));
+      const assistentes = ASSISTENTES_NO_FILTRO.filter((qual) => quemFiltra.includes(qual));
       let idsPessoas = null;
       let cortouPessoas = false;
       if (pessoas.length) {
@@ -6621,42 +6652,44 @@ export default function Painel({ sessao }) {
         idsPessoas = (data || []).map((r) => String(r.id));
         cortouPessoas = idsPessoas.length >= 500;
       }
-      let idsQuazar = null;
-      let cortouQuazar = false;
-      if (comQuazar) {
-        const { data, error } = await supabase.from("mensagens").select("conversa_id")
-          .eq("pelo_quazar", true).order("criado_em", { ascending: false }).limit(TETO_DO_QUAZAR_NO_FILTRO);
+      // OS ASSISTENTES (o Quazar, 25/11; a Vanda, 01/12): cada um pela marca
+      // das mensagens dele.
+      const listas = [];
+      let cortouAssistente = false;
+      for (const qual of assistentes) {
+        const nome = nomeDoAssistenteNoFiltro(qual);
+        const { data, error } = await mensagensDoAssistente(qual);
         if (!vivo || advogadoIdRef.current !== advId) return;
         if (error) {
-          // O BANCO SEM A MARCA DO QUAZAR: a opção some, e a escolha sai com
-          // ela — calada não, com o aviso de por quê.
-          if (semAColunaDoQuazar(error)) {
-            QUAZAR_NAS_MENSAGENS = false;
-            setQuemFiltra((atual) => atual.filter((id) => id !== QUAZAR_NO_FILTRO));
-            mostrarAviso(`Este Zorvin ainda não marca as mensagens do ${NOME_DO_ASSISTENTE}: o filtro por ele não está disponível.`);
+          // O BANCO SEM A MARCA: a opção some, e a escolha sai com ela —
+          // calada não, com o aviso de por quê.
+          if (semAColunaDoAssistente(qual, error)) {
+            if (qual === VANDA_NO_FILTRO) VANDA_NAS_MENSAGENS = false; else QUAZAR_NAS_MENSAGENS = false;
+            setQuemFiltra((atual) => atual.filter((id) => id !== qual));
+            mostrarAviso(`Este Zorvin ainda não marca as mensagens ${qual === VANDA_NO_FILTRO ? "da" : "do"} ${nome}: o filtro por ${qual === VANDA_NO_FILTRO ? "ela" : "ele"} não está disponível.`);
             return;
           }
           setEstadoQuem("falhou");
-          anotarFalhaDeLeitura("filtro-quem", `as conversas do ${NOME_DO_ASSISTENTE}`, error);
+          anotarFalhaDeLeitura("filtro-quem", `as conversas ${qual === VANDA_NO_FILTRO ? "da" : "do"} ${nome}`, error);
           return;
         }
-        idsQuazar = [...new Set((data || []).map((r) => String(r.conversa_id)))];
-        cortouQuazar = (data || []).length >= TETO_DO_QUAZAR_NO_FILTRO;
+        listas.push([...new Set((data || []).map((r) => String(r.conversa_id)))]);
+        if ((data || []).length >= TETO_DO_QUAZAR_NO_FILTRO) cortouAssistente = true;
       }
       limparFalhaDeLeitura("filtro-quem");
       setEstadoQuem("ok");
+      if (idsPessoas) listas.unshift(idsPessoas);
       let ids;
-      if (idsPessoas && idsQuazar) {
-        if (modoQuem === "todos") {
-          const doQuazar = new Set(idsQuazar);
-          ids = idsPessoas.filter((id) => doQuazar.has(id));
-        } else ids = [...new Set([...idsPessoas, ...idsQuazar])];
-      } else ids = idsPessoas || idsQuazar || [];
+      if (!listas.length) ids = [];
+      else if (modoQuem === "todos") {
+        ids = listas[0];
+        for (const outra of listas.slice(1)) { const tem = new Set(outra); ids = ids.filter((id) => tem.has(id)); }
+      } else ids = [...new Set(listas.flat())];
       setIdsQuem(new Set(ids));
       // NO TETO, A TELA DIZ (auditoria de 28/10): 500 de volta quer dizer que
       // pode haver mais — e quem participou de mais do que isso via uma lista
       // cortada com cara de inteira.
-      setCorteQuem(cortouPessoas ? 500 : cortouQuazar ? ids.length : 0);
+      setCorteQuem(cortouPessoas ? 500 : cortouAssistente ? ids.length : 0);
 
       // As que a lista ainda não tem — mesmo caminho da busca e da etiqueta.
       const jaNaLista = new Set(conversasRef.current.map((c) => String(c.id)));
@@ -16643,7 +16676,7 @@ export default function Painel({ sessao }) {
   // Os nomes de quem está marcado no filtro de atendentes, na ordem em que
   // aparecem na lista — para o rastro que fica na fita de filtros.
   const nomesQuemFiltra = quemFiltra
-    .map((id) => (id === QUAZAR_NO_FILTRO ? NOME_DO_ASSISTENTE
+    .map((id) => (ASSISTENTES_NO_FILTRO.includes(id) ? nomeDoAssistenteNoFiltro(id)
       : (atendentes.find((a) => String(a.id) === String(id)) || {}).nome))
     .filter(Boolean);
 
@@ -19040,6 +19073,11 @@ export default function Painel({ sessao }) {
                   // rosto dele. A pesquisa vale para ele também.
                   const quazarNoMenu = QUAZAR_NAS_MENSAGENS
                     && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DO_ASSISTENTE, "assistente virtual"));
+                  // A VANDA (01/12) logo depois do Quazar, com o rosto dela.
+                  const vandaNoMenu = VANDA_NAS_MENSAGENS
+                    && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DA_VANDA, "IA do Vantoro"));
+                  const conversasDoQuazar = conversasDosAssistentes[QUAZAR_NO_FILTRO] ?? null;
+                  const conversasDaVanda = conversasDosAssistentes[VANDA_NO_FILTRO] ?? null;
                   return (
                 <div data-menu-quem style={{ position: "absolute", top: 38, right: 0, zIndex: 50, width: 272, maxHeight: comPesquisa ? 440 : 380, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
                   {/* O TÍTULO ficou necessário quando o botão virou só um
@@ -19115,7 +19153,35 @@ export default function Painel({ sessao }) {
                     );
                   })()}
 
-                  {comPesquisa && achados.length === 0 && !quazarNoMenu && (
+                  {vandaNoMenu && (() => {
+                    const marcado = quemFiltra.includes(VANDA_NO_FILTRO);
+                    return (
+                      <button data-participou-vanda={marcado ? "marcado" : "desmarcado"}
+                              onClick={() => setQuemFiltra((atual) =>
+                                marcado ? atual.filter((x) => x !== VANDA_NO_FILTRO) : [...atual, VANDA_NO_FILTRO])}
+                              title={`Conversas em que a ${NOME_DA_VANDA}, a IA do Vantoro, mandou um aviso automático (de audiência) ao cliente`}
+                              style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none",
+                                       borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer",
+                                       color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
+                        <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                                       border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
+                          {marcado && <Check size={12} color="#fff" />}
+                        </span>
+                        <RostoDaVanda tamanho={20} />
+                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DA_VANDA}</span>
+                        <span style={{ flexShrink: 0, fontSize: 11, color: C.textSecondary }}>IA do Vantoro</span>
+                        {conversasDaVanda !== null && (
+                          <span data-conversas-da-vanda
+                                title={conversasDaVanda === "falhou" ? "Não consegui contar as conversas da Vanda" : undefined}
+                                style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
+                            {conversasDaVanda === "falhou" ? "?" : conversasDaVanda}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })()}
+
+                  {comPesquisa && achados.length === 0 && !quazarNoMenu && !vandaNoMenu && (
                     <div data-nada-com-a-pesquisa style={{ padding: "14px 12px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Ninguém", pesquisa)}</div>
                   )}
 

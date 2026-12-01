@@ -458,6 +458,64 @@ const idsDaLista = (page) => page.evaluate(() =>
 }
 
 // ==================================================================
+console.log("\n6b. A Vanda (a IA do Vantoro, os avisos automáticos) também, logo depois do Quazar");
+{
+  const { ctx, page, estouros } = await abrirOPainel();
+  ok("o menu de quem participou abre", await abrirMenuDeQuem(page));
+  const op = page.locator("[data-participou-vanda]");
+  ok("ele oferece a Vanda", (await op.count()) === 1);
+  ok("desmarcada", (await attr(op, "data-participou-vanda")) === "desmarcado");
+  ok("com o nome, o rosto e \"IA do Vantoro\"",
+     /Vanda/.test(await texto(op)) && /IA do Vantoro/.test(await texto(op)) && (await op.locator("[data-rosto-da-vanda]").count()) === 1,
+     q(await texto(op)));
+  const ordem = await page.evaluate(() => {
+    const qz = document.querySelector("[data-menu-quem] [data-participou-quazar]");
+    const v = document.querySelector("[data-menu-quem] [data-participou-vanda]");
+    const p = document.querySelector("[data-menu-quem] [data-quem]");
+    const segue = (a, b) => !!a && !!b && Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    return { depoisDoQuazar: segue(qz, v), antesDasPessoas: segue(v, p) };
+  });
+  ok("depois do Quazar e antes das pessoas", ordem.depoisDoQuazar && ordem.antesDasPessoas, q(ordem));
+  // A QUANTIDADE: só o aviso automático conta (a mensagem do Quazar também é
+  // automática, e não é da Vanda).
+  await page.waitForFunction(() => document.querySelector("[data-conversas-da-vanda]"), null, { timeout: 8000 }).catch(() => {});
+  const qtd = await texto(page.locator("[data-conversas-da-vanda]"));
+  ok("mostra quantas conversas a Vanda tem neste telefone (1)", qtd.trim() === "1", q(qtd));
+  await clicar(op);
+  await page.waitForTimeout(1500);
+  ok("marcada", (await attr(page.locator("[data-participou-vanda]"), "data-participou-vanda")) === "marcado");
+  const so = await idsDaLista(page);
+  ok("a lista fica só com a conversa do aviso automático", so.length === 1 && so[0] === "cv-qz-9", q(so));
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(300);
+  const rastro = await texto(page.locator("[data-filtro-quem]"));
+  ok("o rastro na fita diz a Vanda", /Vanda/.test(rastro), q(rastro));
+  await abrirMenuDeQuem(page);
+  await clicar(page.locator("[data-participou-quazar]"));
+  await page.waitForTimeout(1500);
+  const qualquer = await idsDaLista(page);
+  ok("\"Qualquer um\" com o Quazar soma as dos dois", qualquer.length === 2 && qualquer.includes("cv-qz-3") && qualquer.includes("cv-qz-9"), q(qualquer));
+  await clicar(page.locator("[data-menu-quem]").getByRole("button", { name: "Todos juntos" }));
+  await page.waitForTimeout(1500);
+  const juntos = await idsDaLista(page);
+  ok("\"Todos juntos\" com o Quazar: só a conversa dos dois", juntos.length === 1 && juntos[0] === "cv-qz-9", q(juntos));
+  ok("nenhum estouro", estouros.length === 0, q(estouros));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await abrirOPainel({ flags: { __SEM_COLUNAS: { mensagens: ["automatica"] } } });
+  await abrirMenuDeQuem(page);
+  await clicar(page.locator("[data-participou-vanda]"));
+  await page.waitForTimeout(1500);
+  const aviso = await texto(page.locator("[data-aviso]"));
+  ok("num banco sem a marca, marcar a Vanda diz que o filtro não está disponível", /não marca as mensagens da Vanda/.test(aviso), q(aviso));
+  await abrirMenuDeQuem(page);
+  ok("e a opção sai do menu", (await page.locator("[data-participou-vanda]").count()) === 0);
+  ok("o Quazar continua", (await page.locator("[data-participou-quazar]").count()) === 1);
+  await ctx.close();
+}
+
+// ==================================================================
 console.log("\n7. O Quazar entre quem participou da conversa");
 {
   const { ctx, page, estouros } = await abrirOPainel();
