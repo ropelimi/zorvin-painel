@@ -32,7 +32,7 @@ const hora = (m) => { const t = Date.parse(m && m.criado_em); return Number.isNa
 /** A bolha de uma mensagem de outra conversa: o id com prefixo (não colide
  *  com nada desta conversa, e nenhum gesto da tela a acha pelo id de verdade),
  *  sem `id_uazapi` (é ele que liga o menu, a reação e a seleção) e com o selo. */
-export function bolhaDeOutraConversa(m, conversa, { nomeDoTelefone, numeroDaConversaAberta, numeroBonito }) {
+export function bolhaDeOutraConversa(m, conversa, { nomeDoTelefone, numeroDoTelefone, numeroDaConversaAberta, numeroBonito }) {
   const numero = conversa && conversa.contato ? conversa.contato.numero : null;
   return {
     ...m,
@@ -41,6 +41,9 @@ export function bolhaDeOutraConversa(m, conversa, { nomeDoTelefone, numeroDaConv
     outraConversa: {
       conversa: m.conversa_id,
       telefone: nomeDoTelefone(conversa && conversa.advogado_id) || "outro telefone",
+      // O número do telefone do escritório, junto do nome (pedido do Rodrigo,
+      // 01/12: "Sucesso do Cliente (11) 99594-1666").
+      telefoneNumero: (numeroDoTelefone && numeroDoTelefone(conversa && conversa.advogado_id)) || "",
       // O número só aparece quando é OUTRO número do cliente: o mesmo número
       // noutro telefone do escritório repetiria o que o alto da conversa diz.
       numero: numero && !(conversa && conversa.mesmoContato) && String(numero) !== String(numeroDaConversaAberta || "")

@@ -3095,11 +3095,11 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 por qual número quando é outro. Só para ler: sem menu. */}
             {m.outraConversa && (
               <div data-selo-de-outra-conversa={m.outraConversa.telefone}
-                   title={`Mensagem da conversa do telefone ${m.outraConversa.telefone}${m.outraConversa.numero ? `, pelo número ${m.outraConversa.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
+                   title={`Mensagem da conversa do telefone ${m.outraConversa.telefone}${m.outraConversa.telefoneNumero ? ` ${m.outraConversa.telefoneNumero}` : ""}${m.outraConversa.numero ? `, com o cliente pelo número ${m.outraConversa.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
                    style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 600,
                             color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 }}>
                 <Smartphone size={11} />
-                {m.outraConversa.telefone}{m.outraConversa.numero ? ` · ${m.outraConversa.numero}` : ""}
+                {m.outraConversa.telefone}{m.outraConversa.telefoneNumero ? ` ${m.outraConversa.telefoneNumero}` : ""}{m.outraConversa.numero ? ` · cliente ${m.outraConversa.numero}` : ""}
               </div>
             )}
             {mostrarAutor && (
@@ -4857,10 +4857,14 @@ export default function Painel({ sessao }) {
     const tel = advogados.find((a) => String(a.id) === String(id));
     return tel ? tel.nome : "";
   }, [advogados]);
+  const numeroDoTelefone = useCallback((id) => {
+    const tel = advogados.find((a) => String(a.id) === String(id));
+    return tel ? (numeroBonito(tel.numero) || "") : "";
+  }, [advogados]);
   const mensagensNaTela = useMemo(() => juntarOutrasDoCliente(mensagens, outrasDoCliente, {
     ligado: verTodasDoCliente, convId: conversaId, temMaisAntigas,
-    nomeDoTelefone, numeroDaConversaAberta: conversa?.contato?.numero, numeroBonito,
-  }), [mensagens, outrasDoCliente, verTodasDoCliente, conversaId, temMaisAntigas, nomeDoTelefone, conversa?.contato?.numero]);
+    nomeDoTelefone, numeroDoTelefone, numeroDaConversaAberta: conversa?.contato?.numero, numeroBonito,
+  }), [mensagens, outrasDoCliente, verTodasDoCliente, conversaId, temMaisAntigas, nomeDoTelefone, numeroDoTelefone, conversa?.contato?.numero]);
   const alternarTodasDoCliente = useCallback(() => {
     setVerTodasDoCliente((v) => { guardarPreferenciaDasOutras(!v); return !v; });
   }, []);

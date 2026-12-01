@@ -91,10 +91,12 @@ const seloDe = (page, texto) => page.evaluate((t) => {
     ["MENSAGEM-LA", "MENSAGEM-AQUI-1", "MENSAGEM-OUTRO-NUMERO", "MENSAGEM-AQUI-2"]), JSON.stringify(ordem));
   const la = await seloDe(page, "MENSAGEM-LA");
   ok("a de outro telefone tem o selo do telefone", Boolean(la && la.selo.startsWith("Dr. Jorge Mesquita")), JSON.stringify(la));
-  ok("e sem o número (é o mesmo número desta conversa)", Boolean(la && !la.selo.includes("·")), JSON.stringify(la));
+  ok("com o número do telefone do escritório junto do nome", Boolean(la && la.selo.includes("Dr. Jorge Mesquita (11) 97637-8160")), JSON.stringify(la));
+  ok("e sem o número do cliente (é o mesmo número desta conversa)", Boolean(la && !la.selo.includes("·")), JSON.stringify(la));
   ok("e sem o menu", Boolean(la && !la.menu), JSON.stringify(la));
   const outro = await seloDe(page, "MENSAGEM-OUTRO-NUMERO");
-  ok("a do outro número da mesma ficha tem o número no selo", Boolean(outro && outro.selo.includes("7777")), JSON.stringify(outro));
+  ok("a do outro número da mesma ficha tem o número do cliente no selo", Boolean(outro && outro.selo.includes("cliente (71) 97777-2222")
+    && outro.selo.includes("(11) 97637-8160")), JSON.stringify(outro));
   const aqui = await seloDe(page, "MENSAGEM-AQUI-1");
   ok("a desta conversa não tem selo e tem o menu", Boolean(aqui && !aqui.selo && aqui.menu), JSON.stringify(aqui));
   const faixa = await page.locator("[data-todas-do-cliente]").first().innerText().catch(() => "");
