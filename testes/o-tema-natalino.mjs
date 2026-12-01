@@ -183,7 +183,10 @@ console.log("\n6. Os pontinhos (·) da linha do número ficam no meio da linha")
     const topo = document.querySelector("[data-topo-conversa]"); if (!topo) return null;
     const pontos = [...topo.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent.trim() === "·");
     return pontos.map((p) => {
-      const r = p.getBoundingClientRect();
+      // onde o CARACTERE está desenhado, e não a caixa: esticada pelo flex, a
+      // caixa tem a altura do selo, e o pontinho fica no alto dela
+      const faixa = document.createRange(); faixa.selectNodeContents(p);
+      const r = faixa.getBoundingClientRect();
       const vizinho = p.nextElementSibling || p.parentElement;
       const v = vizinho.getBoundingClientRect();
       return { meioDoPonto: r.top + r.height / 2, meioDoVizinho: v.top + v.height / 2 };

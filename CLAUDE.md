@@ -4005,6 +4005,53 @@ a etiqueta "Bli…"): as etiquetas sem cortar, todas, e o nome completo, com um
 Prova: `o-cabecalho-mostra-o-nome-e-as-etiquetas`, 34 conferências (1280, 1000
 e o celular a 390).
 
+## O tema natalino (01/12)
+
+Pedido do Rodrigo: *"quero que crie um tema natalino, que seja ligado por
+padrão para todos do escritório, com a possibilidade de quem quiser remover o
+tema possa fazer isso em Configurações > Aparência"*, e *"o nosso Quazar e a
+Vanda precisam entrar no espírito natalino também"*. As contas moram em
+`src/natal.js`.
+
+| onde | no Natal |
+|---|---|
+| o fundo da conversa | flocos, estrelas, pinheirinhos e presentes em traço fino (`data-papel-de-parede="natal"`), tão apagados quanto os pontinhos de sempre |
+| a tela de "Selecione uma conversa" | o Quazar e a Vanda de gorro, "Boas festas! 🎄 O Quazar e a Vanda desejam um feliz Natal." (`data-boas-festas-frase`) e uma neve leve (`data-neve-de-natal`) |
+| o rosto do Quazar, em todo lugar | de gorro de Papai Noel (`data-gorro-de-natal`): a moldura do desenho cresce (`viewBox` `-20 -36 280 280`) e o rosto encolhe dentro dela, e o tamanho na tela não muda |
+| o rosto da Vanda, em todo lugar | `public/vanda-natal.svg`: o mesmo desenho, com o gorro por cima. **Mudou o `vanda.svg`, muda o de Natal junto** |
+| Configurações > Aparência | a chave **Tema natalino** (`data-chave-tema-natal`) |
+
+- **Ligado por padrão** (`!== "nao"`, a régua da tarja e da ficha fixa), e a
+  escolha é **do navegador**, como o som do aviso;
+- **só na época, de 01/12 a 06/01 (Dia de Reis)**: fora dela o tema some
+  sozinho, e a chave some da tela. A escolha de quem desligou fica guardada
+  para o ano seguinte;
+- **um lugar só, com quem ouve** (`useTemaNatal`, `useSyncExternalStore`): a
+  chave tira o gorro de todos os rostos na hora, e outra guia acompanha pelo
+  evento `storage`;
+- **a neve só na tela inicial**, e não na conversa aberta, onde passaria por
+  cima do que se lê. Ela fica atrás do texto (`zIndex: -1` dentro de um
+  `isolation`), não pega clique, e para quem pediu ao computador menos
+  movimento fica parada;
+- **nada mudou nas bolhas, nos botões nem nas cores do tema**: o Natal mora no
+  fundo e nos dois rostos, e a tela continua a do WhatsApp Web.
+
+**A bancada desliga o tema** (`__NATAL = "nunca"`, em `src/bancada.js`), e a
+prova que quer o Natal pede `"sempre"`: sem isso, toda prova rodada em dezembro
+mediria outra tela que a de janeiro.
+
+**Junto, da verificação do layout:** os pontinhos (`·`) da linha do número, no
+alto da conversa, ficavam no alto da linha, e não no meio (o selo ao lado é
+mais alto que a letra, e o pontinho esticava junto). Hoje cada um tem
+`alignSelf: "center"`.
+
+Prova: `o-tema-natalino`, 35 conferências em seis cenas: dezembro sem escolha
+guardada (o fundo, as boas festas, a neve atrás do texto, os dois gorros, o
+rosto do botão com os mesmos 28 pontos, e a neve fora da conversa aberta); a
+chave em Configurações > Aparência (desliga na hora, guarda, recarrega e
+religa); fora da época (nada, nem a chave); a bancada sem a bandeira; o celular
+a 390, com menos movimento; e os pontinhos no meio da linha.
+
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 
 Pedido do Rodrigo, com a foto de um aviso de audiência: *"Nos avisos de
