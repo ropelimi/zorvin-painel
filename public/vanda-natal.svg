@@ -97,10 +97,10 @@
     <path d="M200 52 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2 Z"/>
     <path d="M40 54 l1.5 4.5 l4.5 1.5 l-4.5 1.5 l-1.5 4.5 l-1.5 -4.5 l-4.5 -1.5 l4.5 -1.5 Z"/>
   </g>
-  <!-- o gorro de Natal (01/12): sobre o capuz, com a ponta caindo para a direita -->
+  <!-- o gorro de Natal, verde (01/12): sobre o capuz, com a ponta caindo para a direita -->
   <g id="gorro-de-natal">
-    <path d="M80 54 C84 20 114 2 146 4 C170 6 186 22 192 42 C184 40 176 42 170 48 C168 50 166 52 164 54 Z" fill="#d62828" stroke="#7a0e0e" stroke-width="2.6" stroke-linejoin="round"/>
-    <path d="M104 16 C118 8 136 6 152 10" fill="none" stroke="#ff7b7b" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+    <path d="M80 54 C84 20 114 2 146 4 C170 6 186 22 192 42 C184 40 176 42 170 48 C168 50 166 52 164 54 Z" fill="#1f9d55" stroke="#0e6b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M104 16 C118 8 136 6 152 10" fill="none" stroke="#6fe3a0" stroke-width="3" stroke-linecap="round" opacity=".6"/>
     <rect x="72" y="46" width="96" height="20" rx="10" transform="rotate(-5 120 56)" fill="#ffffff" stroke="#c9ced3" stroke-width="2.4"/>
     <circle cx="194" cy="44" r="11" fill="#ffffff" stroke="#c9ced3" stroke-width="2.4"/>
   </g>

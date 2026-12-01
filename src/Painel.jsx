@@ -86,6 +86,7 @@ import ResumoDaConversa from "./ResumoDaConversa.jsx";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import { semAColunaDoQuazar } from "./conversasDoQuazar.js";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
+import { Luzinhas, SinoDeNatal, GorroNaFoto, CenaDeNatal } from "./EnfeitesDeNatal.jsx";
 /** A nota interna que o Quazar deixa (script 068 da ponte): assinada com o nome dele, sem conta. */
 const ehNotaDoQuazar = (m, quem) => m?.origem === "nota" && !quem?.id && !m?.autor_id
   && String(m?.autor || "").trim().toLowerCase() === NOME_DO_ASSISTENTE.toLowerCase();
@@ -18819,7 +18820,7 @@ export default function Painel({ sessao }) {
                   style={{ position: "relative", width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, flexShrink: 0,
                            display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
                            color: "#aebac1", textDecoration: "none" }}>
-            <BellRing size={22} />
+            {natal ? <SinoDeNatal tamanho={23} /> : <BellRing size={22} />}
             {tarefasParaAgora > 0 && (
               <span data-selo-tarefas={tarefasParaAgora} data-atrasadas={tarefasAtrasadas}
                     style={{ position: "absolute", top: 1, right: 0, minWidth: 18, height: 18, padding: "0 4px",
@@ -18894,8 +18895,9 @@ export default function Painel({ sessao }) {
              title={`${meuNome} — configurações`}
              style={{ cursor: "pointer", marginTop: estreito ? 4 : 2, marginBottom: estreito ? 14 : 10, borderRadius: "50%", display: "flex",
                       minWidth: ICONE_DA_BARRA, minHeight: ICONE_DA_BARRA, alignItems: "center", justifyContent: "center",
-                      boxShadow: configAberta ? `0 0 0 2px ${C.green}` : "none" }}>
+                      boxShadow: configAberta ? `0 0 0 2px ${C.green}` : "none", position: "relative" }}>
           <Avatar nome={meuNome} foto={minhaFoto} size={36} />
+          {natal && <GorroNaFoto tamanho={36} />}
         </div>
       </div>
 
@@ -18910,6 +18912,7 @@ export default function Painel({ sessao }) {
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
       <div style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+        {natal && <Luzinhas quantas={14} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
         {novaConversaAberta && (
           <div style={{ position: "absolute", inset: 0, zIndex: 40, background: C.panel, display: "flex", flexDirection: "column" }}>
@@ -19621,6 +19624,7 @@ export default function Painel({ sessao }) {
                                    flexDirection: estreito ? "column" : "row", alignItems: "center",
                                    justifyContent: "center", gap: estreito ? 1 : 4, border: "none",
                                    borderBottom: `2px solid ${ativa ? C.green : "transparent"}`,
+                                   ...(ativa && natal ? { borderImage: `repeating-linear-gradient(90deg, ${C.green} 0 6px, ${modo === "escuro" ? "#e9edef" : "#a7e3bf"} 6px 10px) 1` } : {}),
                                    background: "transparent", color: ativa ? C.verdeTexto : C.textSecondary,
                                    fontSize: 13, fontWeight: ativa ? 700 : 600, padding: estreito ? "3px 2px" : "5px 2px 5px",
                                    marginBottom: -1, cursor: ativa ? "default" : "pointer", whiteSpace: "nowrap" }}>
@@ -20400,15 +20404,16 @@ export default function Painel({ sessao }) {
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
       <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : "sempre"}>
+        {natal && <Luzinhas quantas={22} />}
         {!conversa ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.textSecondary, gap: 16, position: "relative", overflow: "hidden", isolation: "isolate" }}>
             {natal && <NeveDeNatal />}
             {natal ? (
-              <div data-boas-festas style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 4 }}>
-                  <RostoDoAssistente tamanho={84} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal`} />
-                  <RostoDaVanda tamanho={64} />
-                </div>
+              <div data-boas-festas style={{ position: "relative", display: "flex", justifyContent: "center", width: "100%" }}>
+                <CenaDeNatal meio={<>
+                  <RostoDoAssistente tamanho={72} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal`} />
+                  <RostoDaVanda tamanho={54} />
+                </>} />
               </div>
             ) : (
               <div style={{ width: 90, height: 90, borderRadius: "50%", background: C.placeholderCircle, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -20417,7 +20422,7 @@ export default function Painel({ sessao }) {
             )}
             <Marca tamanho={22} cor={C.textPrimary} corFraca={C.textSecondary} />
             {natal && (
-              <div data-boas-festas-frase style={{ position: "relative", fontSize: 15, fontWeight: 600, color: modo === "escuro" ? "#ff8a7a" : "#b3261e" }}>
+              <div data-boas-festas-frase style={{ position: "relative", fontSize: 15, fontWeight: 600, color: C.verdeTexto, textAlign: "center", padding: "0 16px" }}>
                 Boas festas! 🎄 O {NOME_DO_ASSISTENTE} e a Vanda desejam um feliz Natal.
               </div>
             )}

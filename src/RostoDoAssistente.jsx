@@ -71,12 +71,12 @@ export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null })
   );
 }
 
-// O gorro de Papai Noel, sobre o topete, com a ponta caindo para a direita.
+// O gorro de Natal, VERDE (o Rodrigo prefere o verde ao vermelho), sobre o topete, com a ponta caindo para a direita.
 function GorroDoQuazar() {
   return (
     <g data-gorro-de-natal>
-      <path d="M50 44 C58 -2 110 -30 162 -28 C198 -26 222 -4 232 26 C220 22 208 24 198 32 C196 36 194 40 192 44 Z" fill="#D62828" stroke="#7A0E0E" strokeWidth="6" strokeLinejoin="round"/>
-      <path d="M96 -2 C120 -18 150 -22 176 -16" fill="none" stroke="#FF7B7B" strokeWidth="6" strokeLinecap="round" opacity="0.6"/>
+      <path d="M50 44 C58 -2 110 -30 162 -28 C198 -26 222 -4 232 26 C220 22 208 24 198 32 C196 36 194 40 192 44 Z" fill="#1F9D55" stroke="#0E6B37" strokeWidth="6" strokeLinejoin="round"/>
+      <path d="M96 -2 C120 -18 150 -22 176 -16" fill="none" stroke="#6FE3A0" strokeWidth="6" strokeLinecap="round" opacity="0.6"/>
       <rect x="38" y="32" width="164" height="34" rx="17" transform="rotate(-6 120 49)" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
       <circle cx="236" cy="30" r="18" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
     </g>

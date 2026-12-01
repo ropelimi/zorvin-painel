@@ -82,6 +82,36 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   const r = await rostos(page);
   ok("o Quazar está de gorro", r.quazar.length > 0 && r.quazar.every((q) => q.natal && q.gorro && q.caixa === "-20 -36 280 280"), JSON.stringify(r.quazar));
   ok("a Vanda está de gorro, e a imagem carregou", r.vanda.length > 0 && r.vanda.every((v) => /vanda-natal\.svg$/.test(v.src) && v.carregou), JSON.stringify(r.vanda));
+  // OS ENFEITES (segundo pedido): verdes, e nenhum pega clique nem cobre texto
+  const enf = await page.evaluate(() => {
+    const luz = [...document.querySelectorAll("[data-luzinhas]")];
+    const gorro = document.querySelector("[data-rosto-do-assistente] [data-gorro-de-natal] path");
+    const aba = document.querySelector('[data-aba-da-situacao][data-aba-ativa="sim"]');
+    return {
+      luzinhas: luz.length, luzSemClique: luz.every((l) => getComputedStyle(l).pointerEvents === "none"),
+      luzAltura: Math.max(0, ...luz.map((l) => l.getBoundingClientRect().height)),
+      cena: !!document.querySelector("[data-cena-de-natal]"),
+      cenaComRostos: !!document.querySelector("[data-cena-de-natal] [data-rosto-do-assistente]") && !!document.querySelector("[data-cena-de-natal] [data-rosto-da-vanda]"),
+      sino: !!document.querySelector("[data-abrir-tarefas] [data-sino-de-natal]"),
+      gorroNaFoto: document.querySelector("[data-gorro-na-foto]") ? getComputedStyle(document.querySelector("[data-gorro-na-foto]")).pointerEvents : null,
+      corDoGorro: gorro ? gorro.getAttribute("fill") : null,
+      bengala: aba ? getComputedStyle(aba).borderImageSource : null,
+    };
+  });
+  ok("as luzinhas no alto da lista e da conversa", enf.luzinhas === 2, JSON.stringify(enf));
+  ok("as luzinhas não pegam clique e têm no máximo 12 pontos", enf.luzSemClique && enf.luzAltura <= 12);
+  ok("a cena de Natal, com o Quazar e a Vanda dentro", enf.cena && enf.cenaComRostos);
+  ok("o sino das Tarefas virou o sino de Natal", enf.sino);
+  ok("a sua foto de gorrinho, que não pega clique", enf.gorroNaFoto === "none", String(enf.gorroNaFoto));
+  ok("o gorro do Quazar é verde, e não vermelho", enf.corDoGorro === "#1F9D55", String(enf.corDoGorro));
+  ok("a aba escolhida com o risco de bengala verde", !!enf.bengala && enf.bengala.includes("repeating-linear-gradient"), String(enf.bengala));
+  // as luzinhas não cobrem nenhum botão: no meio de cada botão do alto, o que está pintado é o botão
+  const cobertos = await page.evaluate(() => [...document.querySelectorAll("button, a")].filter((b) => {
+    const r = b.getBoundingClientRect(); if (r.width < 4 || r.top > 40 || r.bottom < 0) return false;
+    const el = document.elementFromPoint(r.left + r.width / 2, Math.max(r.top + 2, r.top + r.height / 2));
+    return el && el.closest("[data-luzinhas]");
+  }).length);
+  ok("nenhum botão do alto fica debaixo das luzinhas", cobertos === 0, String(cobertos));
   // o rosto não muda de tamanho com o gorro: o do botão da caixa continua 28
   await page.locator("[data-conversa-id]").first().click();
   await page.waitForTimeout(1200);
@@ -116,6 +146,7 @@ console.log("\n2. Configurações > Aparência desliga, e a escolha fica");
   await page.waitForTimeout(300);
   ok("o fundo volta ao de sempre", (await papel(page)) === "sempre", await papel(page));
   ok("a tela inicial sem boas festas", await page.locator("[data-boas-festas-frase]").count() === 0);
+  ok("e sem os enfeites (luzinhas, cena, sino, gorro na foto)", await page.locator("[data-luzinhas], [data-cena-de-natal], [data-sino-de-natal], [data-gorro-na-foto]").count() === 0);
   await page.reload();
   await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(500);
