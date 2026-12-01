@@ -4036,6 +4036,28 @@ Vanda precisam entrar no espírito natalino também"*. As contas moram em
 - **nada mudou nas bolhas, nos botões nem nas cores do tema**: o Natal mora no
   fundo e nos dois rostos, e a tela continua a do WhatsApp Web.
 
+### Os enfeites, e o verde na frente (01/12, o segundo pedido)
+
+*"Pode enfeitar bem o Zorvin. Coloque alguns personagens, presentes, árvores
+de Natal, etc. Mude os ícones, coisas assim, sem prejudicar as informações
+para não atrapalhar os usuários. Prefira a cor verde ao invés do vermelho."*
+Os desenhos moram em `src/EnfeitesDeNatal.jsx`, todos em SVG, sem arquivo para
+baixar.
+
+| onde | o enfeite |
+|---|---|
+| os gorros do Quazar e da Vanda | **verdes**, com o pompom e a faixa brancos |
+| o alto da lista e o da conversa | luzinhas verdes, douradas e brancas, que piscam devagar (`data-luzinhas`, 12 pontos, sem pegar clique) |
+| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, e o Quazar e a Vanda no meio. A frase de boas festas em verde |
+| o sino das Tarefas, na barra | o sino de Natal, dourado, com laço verde (`data-sino-de-natal`): continua sino |
+| a sua foto, no pé da barra | um gorrinho verde (`data-gorro-na-foto`) |
+| a aba escolhida (Novos, Em Atendimento, Finalizados) | o risco de baixo listrado de verde, como uma bengala doce |
+
+**A régua dos enfeites:** não pegam clique, não cobrem botão nem texto e não
+mudam o tamanho de nada; o ícone trocado diz a mesma coisa. O vermelho só
+aparece pequeno (uma bola da árvore, o laço do sino). A prova confere, no meio
+de cada botão do alto, que o que está pintado é o botão, e não as luzinhas.
+
 **A bancada desliga o tema** (`__NATAL = "nunca"`, em `src/bancada.js`), e a
 prova que quer o Natal pede `"sempre"`: sem isso, toda prova rodada em dezembro
 mediria outra tela que a de janeiro.
@@ -4045,7 +4067,7 @@ alto da conversa, ficavam no alto da linha, e não no meio (o selo ao lado é
 mais alto que a letra, e o pontinho esticava junto). Hoje cada um tem
 `alignSelf: "center"`.
 
-Prova: `o-tema-natalino`, 35 conferências em seis cenas: dezembro sem escolha
+Prova: `o-tema-natalino`, 44 conferências em seis cenas: dezembro sem escolha
 guardada (o fundo, as boas festas, a neve atrás do texto, os dois gorros, o
 rosto do botão com os mesmos 28 pontos, e a neve fora da conversa aberta); a
 chave em Configurações > Aparência (desliga na hora, guarda, recarrega e
