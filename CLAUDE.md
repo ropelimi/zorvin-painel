@@ -3958,6 +3958,7 @@ sempre"*.
 | cada uma | um selo (`data-selo-de-outra-conversa`) com o nome e o número do telefone do escritório ("Sucesso do Cliente (11) 99594-1666", pedido do Rodrigo no mesmo dia) e, quando é outro número do cliente, ele também ("… · cliente (71) 97777-2222") |
 | só para ler | sem menu, sem reação e sem seleção (a bolha vai sem `id_uazapi`, e com o id `outra-…`): responder citando uma mensagem de outro chat, editar ou apagar sairiam pela linha errada |
 | a faixa (`data-todas-do-cliente`) | no alto da conversa, só quando há outra conversa: diz em quais telefones e **por qual telefone a resposta sai** (`data-responde-pelo`), e tem o botão de ligar e desligar (`data-alternar-todas-do-cliente`) |
+| o botão do alto (`data-alternar-todas-do-cliente-alto`, 01/12) | na linha das etiquetas do cabeçalho, sempre à vista: "Todas as conversas" (verde) ou "Só esta conversa", e liga e desliga o mesmo estado da faixa. Pedido do Rodrigo: numa conversa longa, subir até a faixa é trabalho |
 | o padrão | **ligado**; desligado fica guardado no navegador (`zorvin-todas-do-cliente` = `nao`), como a ficha fixa |
 
 - **Só as conversas que a pessoa abriria** (`aBuscaAlcanca`, a régua da busca),

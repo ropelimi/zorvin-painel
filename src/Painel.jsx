@@ -14,7 +14,7 @@ import {
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
   Loader2, Headset, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
-  Keyboard, SendHorizontal, Zap, Square
+  Keyboard, SendHorizontal, Zap, Square, Layers
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -4865,6 +4865,7 @@ export default function Painel({ sessao }) {
     ligado: verTodasDoCliente, convId: conversaId, temMaisAntigas,
     nomeDoTelefone, numeroDoTelefone, numeroDaConversaAberta: conversa?.contato?.numero, numeroBonito,
   }), [mensagens, outrasDoCliente, verTodasDoCliente, conversaId, temMaisAntigas, nomeDoTelefone, numeroDoTelefone, conversa?.contato?.numero]);
+  const temOutrasDoCliente = !!(outrasDoCliente && outrasDoCliente.convId === conversaId && outrasDoCliente.conversas.length > 0);
   const alternarTodasDoCliente = useCallback(() => {
     setVerTodasDoCliente((v) => { guardarPreferenciaDasOutras(!v); return !v; });
   }, []);
@@ -20634,9 +20635,29 @@ export default function Painel({ sessao }) {
                     versão mobile não está aparecendo as etiquetas na
                     conversa"): elas cabem na largura que há, cortadas com
                     reticências, e o nome inteiro fica no `title`. */}
-                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id)) && (
+                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id) || temOutrasDoCliente) && (
                   <div data-linha-das-etiquetas
                        style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, overflow: "hidden", minWidth: 0 }}>
+                    {/* TODAS AS CONVERSAS DO CLIENTE, NO ALTO (01/12, pedido do
+                        Rodrigo): a faixa fica no começo da conversa, e numa
+                        conversa longa subir até ela é trabalho. Este botão
+                        liga e desliga o mesmo estado, e está sempre à vista. */}
+                    {temOutrasDoCliente && (
+                      <button data-alternar-todas-do-cliente-alto={verTodasDoCliente ? "ligado" : "desligado"}
+                              onClick={alternarTodasDoCliente} aria-pressed={verTodasDoCliente}
+                              title={verTodasDoCliente
+                                ? `Mostrando também as conversas deste cliente em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver só esta conversa.`
+                                : `Este cliente também conversa em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver todas as conversas dele aqui.`}
+                              style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap",
+                                       fontSize: 10.5, fontWeight: 600, lineHeight: "16px", borderRadius: 4, padding: "1px 6px",
+                                       cursor: "pointer", minHeight: 0,
+                                       border: `1px solid ${verTodasDoCliente ? C.verdeTexto : C.divider}`,
+                                       background: "transparent",
+                                       color: verTodasDoCliente ? C.verdeTexto : C.textSecondary }}>
+                        <Layers size={11} style={{ flexShrink: 0 }} />
+                        {verTodasDoCliente ? "Todas as conversas" : "Só esta conversa"}
+                      </button>
+                    )}
                     {tagsDaConversa(conversa.id).length > 0 && (
                       <div data-etiquetas-do-alto style={{ display: "flex", gap: 4, overflow: "hidden", minWidth: 0, flexShrink: 1 }}>
                         {tagsDaConversa(conversa.id).map((t) => (

@@ -117,6 +117,7 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   ok("desligado, só as desta conversa", JSON.stringify(so) === JSON.stringify(["MENSAGEM-AQUI-1", "MENSAGEM-AQUI-2"]), JSON.stringify(so));
   ok("e a faixa continua, oferecendo religar", (await page.locator('[data-todas-do-cliente="desligado"]').count()) === 1);
   ok("e a escolha fica guardada", (await page.evaluate(() => localStorage.getItem("zorvin-todas-do-cliente"))) === "nao");
+  ok("e o botão do alto acompanha", (await page.locator('[data-alternar-todas-do-cliente-alto="desligado"]').count()) === 1);
   ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -130,9 +131,18 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   ok("abre desligado", (await page.locator('[data-todas-do-cliente="desligado"]').count()) === 1);
   const so = await textosNaOrdem(page);
   ok("com só as desta conversa", JSON.stringify(so) === JSON.stringify(["MENSAGEM-AQUI-1", "MENSAGEM-AQUI-2"]), JSON.stringify(so));
-  await page.locator("[data-alternar-todas-do-cliente]").first().click().catch(() => {});
+  // O BOTÃO DO ALTO (01/12): numa conversa longa, a faixa fica lá no começo.
+  // Rolada a lista até o fim, o botão do alto continua pintado e religa.
+  await page.evaluate(() => { for (const el of document.querySelectorAll("*")) if (el.scrollHeight > el.clientHeight + 20) el.scrollTop = el.scrollHeight; });
+  const alto = page.locator('[data-alternar-todas-do-cliente-alto]').first();
+  const pintado = await alto.evaluate((b) => { const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.width > 0 && r.top >= 0 && r.top < 140 && (b === e || b.contains(e)); }).catch(() => false);
+  ok("o botão do alto está no cabeçalho, pintado", pintado);
+  ok("e diz que está desligado", (await alto.getAttribute("data-alternar-todas-do-cliente-alto").catch(() => "")) === "desligado");
+  await alto.click().catch(() => {});
   await page.waitForTimeout(500);
   ok("e religa", (await textosNaOrdem(page)).length === 4);
+  ok("a faixa acompanha", (await page.locator('[data-todas-do-cliente="ligado"]').count()) === 1);
+  ok("e a escolha fica guardada", (await page.evaluate(() => localStorage.getItem("zorvin-todas-do-cliente"))) !== "nao");
   await ctx.close();
 }
 
@@ -144,6 +154,7 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   await page.waitForTimeout(800);
   ok("sem faixa", (await page.locator("[data-todas-do-cliente]").count()) === 0);
   ok("e sem selo", (await page.locator("[data-selo-de-outra-conversa]").count()) === 0);
+  ok("e sem o botão do alto", (await page.locator("[data-alternar-todas-do-cliente-alto]").count()) === 0);
   ok("com a mensagem dele", (await textosNaOrdem(page)).includes("MENSAGEM-SO"));
   ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
