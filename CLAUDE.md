@@ -4052,6 +4052,15 @@ chave em Configurações > Aparência (desliga na hora, guarda, recarrega e
 religa); fora da época (nada, nem a chave); a bancada sem a bandeira; o celular
 a 390, com menos movimento; e os pontinhos no meio da linha.
 
+**11 sabotagens e 11 pegas**, rodadas uma a uma: o padrão desligado; sem a
+época; a Vanda sem o gorro; o gorro sem a moldura maior (cortado); a neve sem o
+menos movimento; a neve por cima do texto; a chave sem avisar os rostos; a
+bancada sem desligar; a chave fora da época; o fundo de sempre com a marca de
+Natal; e os pontinhos no alto. **Duas vazaram na primeira rodada, e as duas
+eram da prova**: ela lia a marca do fundo, e não o desenho; e media a caixa do
+pontinho, que o flex estica, e não onde o caractere está desenhado (hoje, por
+um `Range`).
+
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 
 Pedido do Rodrigo, com a foto de um aviso de audiência: *"Nos avisos de
