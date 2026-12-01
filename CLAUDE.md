@@ -4048,7 +4048,7 @@ baixar.
 |---|---|
 | os gorros do Quazar e da Vanda | **verdes**, com o pompom e a faixa brancos |
 | o alto da lista e o da conversa | luzinhas verdes, douradas e brancas, que piscam devagar (`data-luzinhas`, 12 pontos, sem pegar clique) |
-| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, e o Quazar e a Vanda no meio. A frase de boas festas em verde |
+| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, a Vanda, e o **Quazar de corpo inteiro** (`src/QuazarDeCorpoInteiro.jsx`, pedido "deixa o Quazar inteiro, corpo inteiro"): a cabeça é o rosto de sempre, sobre um corpo de pato com barriga creme, asinhas segurando um presente verde e patas laranja. A frase de boas festas em verde |
 | o sino das Tarefas, na barra | o sino de Natal, dourado, com laço verde (`data-sino-de-natal`): continua sino |
 | a sua foto, no pé da barra | um gorrinho verde (`data-gorro-na-foto`) |
 | a aba escolhida (Novos, Em Atendimento, Finalizados) | o risco de baixo listrado de verde, como uma bengala doce |

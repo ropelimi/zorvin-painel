@@ -91,7 +91,7 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
       luzinhas: luz.length, luzSemClique: luz.every((l) => getComputedStyle(l).pointerEvents === "none"),
       luzAltura: Math.max(0, ...luz.map((l) => l.getBoundingClientRect().height)),
       cena: !!document.querySelector("[data-cena-de-natal]"),
-      cenaComRostos: !!document.querySelector("[data-cena-de-natal] [data-rosto-do-assistente]") && !!document.querySelector("[data-cena-de-natal] [data-rosto-da-vanda]"),
+      cenaComRostos: !!document.querySelector("[data-cena-de-natal] [data-quazar-corpo-inteiro] [data-rosto-do-assistente]") && !!document.querySelector("[data-cena-de-natal] [data-rosto-da-vanda]"),
       sino: !!document.querySelector("[data-abrir-tarefas] [data-sino-de-natal]"),
       gorroNaFoto: document.querySelector("[data-gorro-na-foto]") ? getComputedStyle(document.querySelector("[data-gorro-na-foto]")).pointerEvents : null,
       corDoGorro: gorro ? gorro.getAttribute("fill") : null,

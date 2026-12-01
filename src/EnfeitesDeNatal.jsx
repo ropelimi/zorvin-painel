@@ -78,7 +78,7 @@ export function GorroNaFoto({ tamanho = 36 }) {
 // `meio`). Escala com a largura disponível e nunca passa de 420 pontos.
 export function CenaDeNatal({ meio = null }) {
   return (
-    <div data-cena-de-natal style={{ position: "relative", width: "min(420px, calc(100% - 32px))", aspectRatio: "420 / 150" }}>
+    <div data-cena-de-natal style={{ position: "relative", width: "min(420px, calc(100% - 32px))", aspectRatio: "420 / 150", marginTop: 40 }}>
       <svg viewBox="0 0 420 150" width="100%" height="100%" aria-hidden="true" focusable="false" style={{ position: "absolute", inset: 0 }}>
         {/* o chão de neve */}
         <path d="M0 140 C70 128 140 134 210 130 C280 126 350 134 420 128 L420 150 L0 150 Z" fill="#eef6f2" opacity=".85" />
@@ -120,7 +120,7 @@ export function CenaDeNatal({ meio = null }) {
         </g>
       </svg>
       {meio && (
-        <div style={{ position: "absolute", left: "37%", width: "34%", bottom: "8%", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 4 }}>
+        <div style={{ position: "absolute", left: "35%", width: "38%", bottom: "6%", display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 4 }}>
           {meio}
         </div>
       )}

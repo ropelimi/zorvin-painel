@@ -87,6 +87,7 @@ import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import { semAColunaDoQuazar } from "./conversasDoQuazar.js";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 import { Luzinhas, SinoDeNatal, GorroNaFoto, CenaDeNatal } from "./EnfeitesDeNatal.jsx";
+import { QuazarDeCorpoInteiro } from "./QuazarDeCorpoInteiro.jsx";
 /** A nota interna que o Quazar deixa (script 068 da ponte): assinada com o nome dele, sem conta. */
 const ehNotaDoQuazar = (m, quem) => m?.origem === "nota" && !quem?.id && !m?.autor_id
   && String(m?.autor || "").trim().toLowerCase() === NOME_DO_ASSISTENTE.toLowerCase();
@@ -20411,7 +20412,7 @@ export default function Painel({ sessao }) {
             {natal ? (
               <div data-boas-festas style={{ position: "relative", display: "flex", justifyContent: "center", width: "100%" }}>
                 <CenaDeNatal meio={<>
-                  <RostoDoAssistente tamanho={72} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal`} />
+                  <QuazarDeCorpoInteiro altura={118} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal e com um presente`} />
                   <RostoDaVanda tamanho={54} />
                 </>} />
               </div>
