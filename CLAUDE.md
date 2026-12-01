@@ -3946,6 +3946,44 @@ são duas idas à bancada (as conversas, depois as mensagens), e a prova
 conferia antes de a segunda voltar. Hoje a tela diz quando terminou
 (`data-midias-carregando`), e a prova espera por isso.
 
+## Todas as conversas do cliente numa conversa só (01/12)
+
+Pedido do Rodrigo: *"Dá para mostrar todo o histórico de todas as conversas
+do cliente com vários números em uma única conversa?"*, e *"com o botão ligado
+sempre"*.
+
+| | |
+|---|---|
+| o que entra | as mensagens das outras conversas do mesmo contato (os outros telefones do escritório) e as dos outros números do cliente ligados à mesma ficha do Vantoro (`vantoro_cliente_id`), na ordem do tempo |
+| cada uma | um selo (`data-selo-de-outra-conversa`) com o telefone, e o número quando é outro número ("Dr. Jorge Mesquita · (71) 97777-2222") |
+| só para ler | sem menu, sem reação e sem seleção (a bolha vai sem `id_uazapi`, e com o id `outra-…`): responder citando uma mensagem de outro chat, editar ou apagar sairiam pela linha errada |
+| a faixa (`data-todas-do-cliente`) | no alto da conversa, só quando há outra conversa: diz em quais telefones e **por qual telefone a resposta sai** (`data-responde-pelo`), e tem o botão de ligar e desligar (`data-alternar-todas-do-cliente`) |
+| o padrão | **ligado**; desligado fica guardado no navegador (`zorvin-todas-do-cliente` = `nao`), como a ficha fixa |
+
+- **Só as conversas que a pessoa abriria** (`aBuscaAlcanca`, a régua da busca),
+  sem grupo. As contas sem tela moram em `src/conversasDoCliente.js`.
+- **As 300 mais recentes das outras** (`TETO_DAS_OUTRAS`), e a faixa diz quando
+  cortou. Com mensagens antigas DESTA conversa ainda por carregar, as das
+  outras só entram a partir da mais antiga na tela: meses de outro telefone
+  colados no alto se leriam como contínuos.
+- **A ficha é lida da linha do contato** (`select *`), e não da lista: sem as
+  colunas do cadastro, só o outro número fica de fora. E vale mesmo sem o
+  Vantoro respondendo: o número gravado diz que é a mesma pessoa.
+- **A mensagem nova de outra conversa do cliente entra pelo tempo real**, no
+  tratador de INSERT de `mensagens`.
+- **A leitura que falha vai para a faixa âmbar** ("as conversas deste cliente
+  nos outros telefones"), e a conversa daqui continua como sempre.
+- **A guia de uma tela não lê nada disto** (`TELA_DA_GUIA`).
+
+**Fica de fora, e é decisão:** as notas, a fila e os protocolos das outras
+conversas (são de cada conversa), a lupa da conversa (procura só nesta) e
+"Carregar anteriores" das outras (vêm as 300 mais recentes de uma vez).
+
+Prova: `todas-as-conversas-do-cliente`, 20 conferências em três cenas: a
+conversa com o cliente em outro telefone e com outro número da mesma ficha (a
+ordem, os selos, sem menu, a faixa, o tempo real, desligar e guardar); a
+escolha guardada; e o cliente sem outra conversa.
+
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 
 Pedido do Rodrigo, com a foto de um aviso de audiência: *"Nos avisos de
