@@ -8662,6 +8662,22 @@ com a regra de acesso de quem olha. As contas sem tela moram em
   faixa âmbar ("as conversas do Quazar"). **Não se pergunta nada na abertura**:
   a prova `partida` conta as idas.
 
+### E a Vanda também, no filtro (01/12)
+
+Pedido do Rodrigo, com a foto do menu: *"Igual aparece o Quazar em "Quem
+participou da conversa", também faça aparecer a Vanda."*
+
+- **A Vanda vem logo depois do Quazar** (`data-participou-vanda`), com o rosto
+  dela, "IA do Vantoro" e quantas conversas tem neste telefone
+  (`data-conversas-da-vanda`, "?" quando falha);
+- **as conversas dela são as dos avisos automáticos**: `automatica` (037) e não
+  `pelo_quazar` (a mensagem do Quazar também é automática). Pela marca, como o
+  Quazar (`mensagensDoAssistente`, uma escrita só para os dois);
+- **"Qualquer um" e "Todos juntos" valem com os dois** e com as pessoas;
+- **sem a coluna, a opção some**, com o aviso (`VANDA_NAS_MENSAGENS`).
+
+Prova: `as-conversas-do-quazar`, cena 6b.
+
 ### A nota interna do Quazar tem o rosto dele (27/11)
 
 Pedido do Rodrigo, com a foto de uma nota do Quazar com um "Q" num círculo:
