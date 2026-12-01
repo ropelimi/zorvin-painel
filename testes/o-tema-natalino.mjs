@@ -44,8 +44,10 @@ const papel = (page) => page.evaluate(() => {
   return natal && marca === "natal" ? "natal" : (!natal && marca === "sempre" ? "sempre" : `desencontro: ${marca}/${natal}`);
 });
 const rostos = (page) => page.evaluate(() => ({
-  quazar: [...document.querySelectorAll("[data-rosto-do-assistente]")].map((s) => ({
-    natal: s.hasAttribute("data-natal"), gorro: !!s.querySelector("[data-gorro-de-natal]"), caixa: s.getAttribute("viewBox"),
+  // o rosto e o Quazar de corpo inteiro; a moldura do corpo é dita na mesma régua do rosto
+  quazar: [...document.querySelectorAll("[data-rosto-do-assistente], [data-quazar-corpo-inteiro]")].map((s) => ({
+    natal: s.hasAttribute("data-natal"), gorro: !!s.querySelector("[data-gorro-de-natal]"),
+    caixa: ({ "0 -50 480 610": "-20 -36 280 280", "0 0 480 560": "0 0 240 240" })[s.getAttribute("viewBox")] || s.getAttribute("viewBox"),
     largura: Math.round(s.getBoundingClientRect().width) })),
   vanda: [...document.querySelectorAll("[data-rosto-da-vanda]")].map((i) => ({ src: i.getAttribute("src"), carregou: i.complete && i.naturalWidth > 0 })),
 }));
@@ -85,13 +87,16 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   // OS ENFEITES (segundo pedido): verdes, e nenhum pega clique nem cobre texto
   const enf = await page.evaluate(() => {
     const luz = [...document.querySelectorAll("[data-luzinhas]")];
-    const gorro = document.querySelector("[data-rosto-do-assistente] [data-gorro-de-natal] path");
+    const gorro = document.querySelector("[data-rosto-do-assistente] [data-gorro-de-natal] path, [data-cabeca-do-quazar] [data-gorro-de-natal] path");
     const aba = document.querySelector('[data-aba-da-situacao][data-aba-ativa="sim"]');
     return {
       luzinhas: luz.length, luzSemClique: luz.every((l) => getComputedStyle(l).pointerEvents === "none"),
       luzAltura: Math.max(0, ...luz.map((l) => l.getBoundingClientRect().height)),
       cena: !!document.querySelector("[data-cena-de-natal]"),
-      cenaComRostos: !!document.querySelector("[data-cena-de-natal] [data-quazar-corpo-inteiro] [data-rosto-do-assistente]") && !!document.querySelector("[data-cena-de-natal] [data-rosto-da-vanda]"),
+      cenaComRostos: !!document.querySelector("[data-cena-de-natal] [data-quazar-corpo-inteiro] [data-cabeca-do-quazar]") && !!document.querySelector("[data-cena-de-natal] [data-rosto-da-vanda]"),
+      // fiel à apresentação: o colete, a joia, e o gorro verde na cabeça
+      corpoFiel: !!document.querySelector("[data-quazar-corpo-inteiro] [data-colete-do-quazar]") && !!document.querySelector("[data-quazar-corpo-inteiro] [data-joia-do-quazar]")
+        && !!document.querySelector("[data-quazar-corpo-inteiro] [data-cabeca-do-quazar] [data-gorro-de-natal]"),
       sino: !!document.querySelector("[data-abrir-tarefas] [data-sino-de-natal]"),
       gorroNaFoto: document.querySelector("[data-gorro-na-foto]") ? getComputedStyle(document.querySelector("[data-gorro-na-foto]")).pointerEvents : null,
       corDoGorro: gorro ? gorro.getAttribute("fill") : null,
@@ -101,6 +106,7 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   ok("as luzinhas no alto da lista e da conversa", enf.luzinhas === 2, JSON.stringify(enf));
   ok("as luzinhas não pegam clique e têm no máximo 12 pontos", enf.luzSemClique && enf.luzAltura <= 12);
   ok("a cena de Natal, com o Quazar e a Vanda dentro", enf.cena && enf.cenaComRostos);
+  ok("o Quazar de corpo inteiro é o da apresentação (colete, joia) e está de gorro", enf.corpoFiel);
   ok("o sino das Tarefas virou o sino de Natal", enf.sino);
   ok("a sua foto de gorrinho, que não pega clique", enf.gorroNaFoto === "none", String(enf.gorroNaFoto));
   ok("o gorro do Quazar é verde, e não vermelho", enf.corDoGorro === "#1F9D55", String(enf.corDoGorro));

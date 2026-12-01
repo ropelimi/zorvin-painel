@@ -72,7 +72,7 @@ export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null })
 }
 
 // O gorro de Natal, VERDE (o Rodrigo prefere o verde ao vermelho), sobre o topete, com a ponta caindo para a direita.
-function GorroDoQuazar() {
+export function GorroDoQuazar() {
   return (
     <g data-gorro-de-natal>
       <path d="M50 44 C58 -2 110 -30 162 -28 C198 -26 222 -4 232 26 C220 22 208 24 198 32 C196 36 194 40 192 44 Z" fill="#1F9D55" stroke="#0E6B37" strokeWidth="6" strokeLinejoin="round"/>

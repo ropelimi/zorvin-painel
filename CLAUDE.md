@@ -4048,7 +4048,7 @@ baixar.
 |---|---|
 | os gorros do Quazar e da Vanda | **verdes**, com o pompom e a faixa brancos |
 | o alto da lista e o da conversa | luzinhas verdes, douradas e brancas, que piscam devagar (`data-luzinhas`, 12 pontos, sem pegar clique) |
-| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, a Vanda, e o **Quazar de corpo inteiro** (`src/QuazarDeCorpoInteiro.jsx`, pedido "deixa o Quazar inteiro, corpo inteiro"): a cabeça é o rosto de sempre, sobre um corpo de pato com barriga creme, asinhas segurando um presente verde e patas laranja. A frase de boas festas em verde |
+| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, a Vanda, e o **Quazar de corpo inteiro** (`src/QuazarDeCorpoInteiro.jsx`, pedido "deixa o Quazar inteiro, corpo inteiro"): **o desenho é o da apresentação dele** ("O Quazar precisa ser fiel a imagem que criamos em sua apresentação"), copiado caminho por caminho do slide de abertura: o corpo claro, o colete marrom com a camisa em V e os botões dourados, a gola, uma asa na cintura e a outra fazendo joia, as patas laranja, e o gorro verde por cima (`data-cabeca-do-quazar`, `data-colete-do-quazar`, `data-joia-do-quazar`). Mudou o desenho da apresentação, muda aqui junto. A frase de boas festas em verde |
 | o sino das Tarefas, na barra | o sino de Natal, dourado, com laço verde (`data-sino-de-natal`): continua sino |
 | a sua foto, no pé da barra | um gorrinho verde (`data-gorro-na-foto`) |
 | a aba escolhida (Novos, Em Atendimento, Finalizados) | o risco de baixo listrado de verde, como uma bengala doce |
@@ -4067,7 +4067,7 @@ alto da conversa, ficavam no alto da linha, e não no meio (o selo ao lado é
 mais alto que a letra, e o pontinho esticava junto). Hoje cada um tem
 `alignSelf: "center"`.
 
-Prova: `o-tema-natalino`, 44 conferências em seis cenas: dezembro sem escolha
+Prova: `o-tema-natalino`, 45 conferências em seis cenas: dezembro sem escolha
 guardada (o fundo, as boas festas, a neve atrás do texto, os dois gorros, o
 rosto do botão com os mesmos 28 pontos, e a neve fora da conversa aberta); a
 chave em Configurações > Aparência (desliga na hora, guarda, recarrega e
