@@ -95,7 +95,7 @@ async function rostoDa(page, id) {
     const robo = linha.querySelector("[data-avatar-automatico]");
     const semAutor = linha.querySelector("[data-avatar-sem-autor]");
     const iniciais = [...linha.querySelectorAll("[data-avatar-inicial]")].map((e) => e.getAttribute("data-avatar-inicial"));
-    const fotos = [...linha.querySelectorAll("img")].map((e) => e.getAttribute("alt") || "");
+    const fotos = [...linha.querySelectorAll("img:not([data-rosto-da-vanda])")].map((e) => e.getAttribute("alt") || "");
     // O QUE ESTÁ PINTADO no centro do rosto: o robô tem de estar à vista, e
     // não só no documento.
     const pintado = (el) => {
@@ -110,7 +110,12 @@ async function rostoDa(page, id) {
     // passaria por todas as outras conferências. O lucide põe o nome do
     // ícone na classe do desenho (`lucide-bot`, `lucide-user-round`).
     const desenho = (el) => (el && el.querySelector("svg") ? el.querySelector("svg").getAttribute("class") || "" : "");
+    // A VANDA (01/12): no lugar do robô, a foto dela, a do próprio Vantoro.
+    const vanda = (el) => Boolean(el && el.querySelector('img[data-rosto-da-vanda][src$="vanda.svg"]'));
+    const vandaCarregou = (el) => { const i = el && el.querySelector("img[data-rosto-da-vanda]"); return Boolean(i && i.complete && i.naturalWidth > 0); };
     return {
+      roboVanda: vanda(robo), autorVanda: vanda(autor), vandaCarregou: vandaCarregou(robo),
+      roboLucide: Boolean(robo && robo.querySelector("svg.lucide")),
       roboDesenho: desenho(robo), semAutorDesenho: desenho(semAutor), autorDesenho: desenho(autor),
       robo: Boolean(robo), roboPintado: pintado(robo),
       roboTitulo: robo ? robo.getAttribute("title") || "" : "",
@@ -141,7 +146,7 @@ async function abrirAConversa(largura, altura) {
 }
 
 // ------------------------------------------------------------------
-console.log("\n1. O aviso automático diz que é do Vantoro, com um robô no lugar das iniciais (1920)");
+console.log("\n1. O aviso automático diz que é do Vantoro, com a foto da Vanda no lugar das iniciais (1920)");
 {
   const { ctx, page, estouros } = await abrirAConversa(1920, 1000);
   const aviso = await rostoDa(page, "m-av-2");
@@ -151,15 +156,17 @@ console.log("\n1. O aviso automático diz que é do Vantoro, com um robô no lug
   ok("e a linha do autor diz que ninguém da equipe o escreveu",
      aviso && /Vantoro/.test(aviso.autorTitulo) && /ninguém da equipe/.test(aviso.autorTitulo),
      aviso && aviso.autorTitulo);
-  ok("no lugar do rosto, o robô", aviso && aviso.robo);
-  ok("e o desenho é o do robô", aviso && /\blucide-bot\b/.test(aviso.roboDesenho), aviso && aviso.roboDesenho);
-  ok("a linha do autor também leva o robô", aviso && /\blucide-bot\b/.test(aviso.autorDesenho),
+  ok("no lugar do rosto, o círculo do aviso automático", aviso && aviso.robo);
+  ok("e dentro dele a foto da Vanda (vanda.svg), e não o robô de antes",
+     aviso && aviso.roboVanda && !aviso.roboLucide, aviso && aviso.roboDesenho);
+  ok("e a imagem carregou de verdade", aviso && aviso.vandaCarregou);
+  ok("a linha do autor também leva a Vanda", aviso && aviso.autorVanda && !/\blucide-bot\b/.test(aviso.autorDesenho),
      aviso && aviso.autorDesenho);
-  ok("e o robô está PINTADO (elementFromPoint)", aviso && aviso.roboPintado);
+  ok("e a Vanda está PINTADA (elementFromPoint)", aviso && aviso.roboPintado);
   ok("do tamanho dos outros rostos (28)", aviso && aviso.roboLargura === 28, aviso && String(aviso.roboLargura));
-  ok("o robô diz, no title, que é uma mensagem automática do Vantoro",
-     aviso && /automática/.test(aviso.roboTitulo) && /Vantoro/.test(aviso.roboTitulo), aviso && aviso.roboTitulo);
-  ok("e no aria-label também", aviso && aviso.roboRotulo === "Aviso automático do Vantoro",
+  ok("o title diz que é um aviso automático da Vanda, do Vantoro",
+     aviso && /automático/.test(aviso.roboTitulo) && /Vanda/.test(aviso.roboTitulo) && /Vantoro/.test(aviso.roboTitulo), aviso && aviso.roboTitulo);
+  ok("e no aria-label também", aviso && aviso.roboRotulo === "Vanda, aviso automático do Vantoro",
      aviso && aviso.roboRotulo);
   ok("o aviso NÃO tem as iniciais de quem olha a tela (RS), nem iniciais nenhumas",
      aviso && aviso.iniciais.length === 0, aviso && aviso.iniciais.join(","));
@@ -222,7 +229,7 @@ console.log("\n5. No celular (390), o mesmo");
   await page.locator('[data-msg-id="m-av-2"]').first().scrollIntoViewIfNeeded({ timeout: 3000 }).catch(() => {});
   await page.waitForTimeout(300);
   const visto = await rostoDa(page, "m-av-2");
-  ok("o robô está pintado no celular", visto && visto.roboPintado);
+  ok("a Vanda está pintada no celular", visto && visto.roboPintado && visto.roboVanda);
   ok("sem as iniciais de quem olha", visto && visto.iniciais.length === 0, visto && visto.iniciais.join(","));
   const semAutor = await rostoDa(page, "m-av-4");
   ok("e a mensagem sem autor, com o rosto neutro e sem as iniciais",

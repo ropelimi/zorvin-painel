@@ -9,7 +9,7 @@ import {
   StickyNote, Plus, Trash2, Settings, Camera, Pencil, Tag, Check, Star, Lock,
   Archive, UserPlus, MessageSquarePlus, SquarePen, Pause, ClipboardList, ShieldCheck,
   ChevronLeft, ChevronRight, Images, ExternalLink, Pin, Copy, Forward, Sticker,
-  History, BarChart3, Users, Smartphone, Bot, UserRound,
+  History, BarChart3, Users, Smartphone, UserRound,
   Image as ImageIcon, Video,
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
@@ -89,6 +89,17 @@ import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 const ehNotaDoQuazar = (m, quem) => m?.origem === "nota" && !quem?.id && !m?.autor_id
   && String(m?.autor || "").trim().toLowerCase() === NOME_DO_ASSISTENTE.toLowerCase();
 const TITULO_DO_QUAZAR_NA_BOLHA = `Resposta automática do ${NOME_DO_ASSISTENTE}, o assistente virtual, com o escritório fechado: ninguém da equipe a escreveu.`;
+// A VANDA NO AVISO AUTOMÁTICO DO VANTORO (01/12, pedido do Rodrigo: "Assim
+// como fizemos com o Quazar, onde aparece a foto dele, para essas mensagens
+// automáticas vindas do Vantoro, coloque a foto da Vanda"). O desenho é o do
+// próprio Vantoro (comercial/static/comercial/vanda.svg), copiado para
+// public/vanda.svg. Como imagem, e não SVG embutido: os ids dos gradientes dela
+// não esbarram nos de outro desenho da tela.
+const TITULO_DA_VANDA_NA_BOLHA = "Aviso automático, enviado sozinho pela Vanda, a IA do Vantoro (aviso de audiência): ninguém da equipe o escreveu.";
+function RostoDaVanda({ tamanho }) {
+  return <img data-rosto-da-vanda src={`${import.meta.env.BASE_URL}vanda.svg`} alt="" aria-hidden="true"
+              width={tamanho} height={tamanho} style={{ display: "block", flexShrink: 0, width: tamanho, height: tamanho }} />;
+}
 // A MENSAGEM QUE SAIU DO "SUGERIR RESPOSTA" (18/11): um rosto pequeno do
 // Quazar ao lado da hora, só na tela da equipe (o cliente recebe o texto e
 // mais nada). O `title` diz se saiu como ele escreveu ou se a pessoa mexeu.
@@ -3107,7 +3118,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 <div data-autor-automatico={quem.automatica ? "" : undefined}
                      data-autor-quazar={quem.quazar ? "" : undefined}
                      title={quem.quazar ? TITULO_DO_QUAZAR_NA_BOLHA : quem.automatica
-                      ? "Mensagem automática, enviada sozinha pelo Vantoro (aviso de audiência): ninguém da equipe a escreveu."
+                      ? TITULO_DA_VANDA_NA_BOLHA
                       : quem.aparelho
                       ? "Saiu pelo aplicativo do WhatsApp, fora do Zorvin — o WhatsApp não diz qual atendente escreveu."
                       : "Rótulo do histórico importado, e não uma pessoa do escritório."}
@@ -3116,7 +3127,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                               // (24/11): o cinza de sempre dava 3,3:1 sobre o
                               // verde escuro do tema escuro.
                               fontWeight: 600, color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 }}>
-                  {quem.quazar ? <RostoDoAssistente tamanho={14} /> : quem.automatica ? <Bot size={12} /> : quem.aparelho ? <Smartphone size={12} /> : <History size={12} />}
+                  {quem.quazar ? <RostoDoAssistente tamanho={14} /> : quem.automatica ? <RostoDaVanda tamanho={14} /> : quem.aparelho ? <Smartphone size={12} /> : <History size={12} />}
                   {quem.nome}
                 </div>
               ) : (
@@ -3415,9 +3426,9 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                         data-avatar-sem-autor={!quem.nome ? "" : undefined}
                         data-avatar-quazar={quem.quazar ? "" : undefined}
                         title={quem.quazar ? TITULO_DO_QUAZAR_NA_BOLHA : quem.automatica
-                          ? "Mensagem automática, enviada sozinha pelo Vantoro (aviso de audiência): ninguém da equipe a escreveu."
+                          ? TITULO_DA_VANDA_NA_BOLHA
                           : !quem.nome ? "Quem enviou esta mensagem não ficou registrado." : quem.nome}
-                        aria-label={quem.quazar ? `${NOME_DO_ASSISTENTE}, assistente virtual` : quem.automatica ? "Aviso automático do Vantoro"
+                        aria-label={quem.quazar ? `${NOME_DO_ASSISTENTE}, assistente virtual` : quem.automatica ? "Vanda, aviso automático do Vantoro"
                           : !quem.nome ? "Quem enviou não ficou registrado" : quem.nome}
                         /* `border-box`: sem ele a borda somava 2 aos 28, e o
                            círculo saía maior que os rostos de gente (e
@@ -3433,7 +3444,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                         rótulo que veio da importação, e um rosto sem
                         traços para quem não ficou registrado. */}
                     {quem.quazar ? <RostoDoAssistente tamanho={24} />
-                      : quem.automatica ? <Bot size={15} color={C.textSecondary} />
+                      : quem.automatica ? <RostoDaVanda tamanho={24} />
                       : quem.aparelho ? <Smartphone size={14} color={C.textSecondary} />
                       : quem.rotulo ? <History size={14} color={C.textSecondary} />
                       : <UserRound size={14} color={C.textSecondary} />}
