@@ -1,0 +1,152 @@
+// TODAS AS CONVERSAS DO CLIENTE NUMA CONVERSA SÓ (01/12)
+//
+// Pedido do Rodrigo: "Dá para mostrar todo o histórico de todas as conversas
+// do cliente com vários números em uma única conversa?", "com o botão ligado
+// sempre".
+//
+// Esta prova confere:
+//   - a conversa aberta mostra também as mensagens do mesmo cliente noutro
+//     telefone e as do outro número dele ligado à mesma ficha, na ordem do
+//     tempo, cada uma com o selo do telefone (e do número, quando é outro);
+//   - as de fora não têm o menu (são só para ler);
+//   - a faixa diz por qual telefone a resposta sai, e o botão desliga e
+//     religa; desligado fica guardado no navegador;
+//   - a mensagem nova de outra conversa do cliente entra pelo tempo real;
+//   - o cliente sem outra conversa não ganha faixa nem selo.
+import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+
+let falhas = 0, feitas = 0;
+const ok = (nome, cond, det = "") => {
+  feitas++;
+  if (cond) console.log(`  ok   ${nome}`);
+  else { falhas++; console.log(`  FALHA ${nome}${det ? " — " + det : ""}`); }
+};
+
+const nav = await abrirNavegador();
+const AGORA = Date.now();
+const em = (min) => new Date(AGORA - min * 60 * 1000).toISOString();
+
+const SEMENTE = {
+  contatos: [
+    { id: "ct-um", numero: "5571988881111", nome: "CLIENTE DE DOIS TELEFONES", foto_url: null, vantoro_cliente_id: 9901 },
+    { id: "ct-um-b", numero: "5571977772222", nome: "CLIENTE DE DOIS TELEFONES", foto_url: null, vantoro_cliente_id: 9901 },
+    { id: "ct-so", numero: "5571966663333", nome: "CLIENTE DE UM TELEFONE", foto_url: null },
+  ],
+  conversas: [
+    { id: "cv-aqui", advogado_id: "a7", contato_id: "ct-um", ultima_mensagem: "e então?",
+      ultima_atividade: em(1), nao_lidas: 0, arquivada: false, fixada: false, situacao: "aberto" },
+    { id: "cv-la", advogado_id: "a1", contato_id: "ct-um", ultima_mensagem: "mandei o RG",
+      ultima_atividade: em(30), nao_lidas: 0, arquivada: false, fixada: false, situacao: "aberto" },
+    { id: "cv-outro-numero", advogado_id: "a1", contato_id: "ct-um-b", ultima_mensagem: "troquei de celular",
+      ultima_atividade: em(20), nao_lidas: 0, arquivada: false, fixada: false, situacao: "aberto" },
+    { id: "cv-so", advogado_id: "a7", contato_id: "ct-so", ultima_mensagem: "oi",
+      ultima_atividade: em(2), nao_lidas: 0, arquivada: false, fixada: false, situacao: "aberto" },
+  ],
+  mensagens: [
+    { id: "m-la-1", conversa_id: "cv-la", origem: "contato", tipo: "texto", texto: "MENSAGEM-LA mandei o RG", criado_em: em(40), id_uazapi: "la-1" },
+    { id: "m-aqui-1", conversa_id: "cv-aqui", origem: "contato", tipo: "texto", texto: "MENSAGEM-AQUI-1 bom dia", criado_em: em(35), id_uazapi: "aqui-1" },
+    { id: "m-outro-1", conversa_id: "cv-outro-numero", origem: "contato", tipo: "texto", texto: "MENSAGEM-OUTRO-NUMERO troquei de celular", criado_em: em(20), id_uazapi: "outro-1" },
+    { id: "m-aqui-2", conversa_id: "cv-aqui", origem: "contato", tipo: "texto", texto: "MENSAGEM-AQUI-2 e então?", criado_em: em(1), id_uazapi: "aqui-2" },
+    { id: "m-so-1", conversa_id: "cv-so", origem: "contato", tipo: "texto", texto: "MENSAGEM-SO oi", criado_em: em(2), id_uazapi: "so-1" },
+  ],
+};
+
+async function abrir({ preferencia = null } = {}) {
+  const ctx = await nav.newContext({ viewport: { width: 1600, height: 900 } });
+  const page = await ctx.newPage();
+  page.setDefaultTimeout(8000);
+  page.setDefaultNavigationTimeout(60000);
+  const estouros = [];
+  page.on("pageerror", (e) => estouros.push(e.message));
+  await page.addInitScript(([s, p]) => {
+    globalThis.__SEMENTE = s;
+    try { if (p && !sessionStorage.getItem("__pref")) { localStorage.setItem("zorvin-todas-do-cliente", p); sessionStorage.setItem("__pref", "1"); } } catch (_) { /* sem armário */ }
+  }, [SEMENTE, preferencia]);
+  await page.goto(ENDERECO);
+  await page.waitForSelector("[data-conversa-nome]", { timeout: 30000 }).catch(() => {});
+  await page.waitForTimeout(1200);
+  return { ctx, page, estouros };
+}
+const abrirConversa = async (page, id) => {
+  await page.locator(`[data-conversa-id="${id}"]`).first().click().catch(() => {});
+  await page.waitForTimeout(1500);
+};
+const textosNaOrdem = (page) => page.evaluate(() =>
+  [...document.querySelectorAll("[data-msg-id]")].map((el) => (el.innerText.match(/MENSAGEM-[A-Z-]+\d?/) || [""])[0]).filter(Boolean));
+const seloDe = (page, texto) => page.evaluate((t) => {
+  const el = [...document.querySelectorAll("[data-msg-id]")].find((x) => x.innerText.includes(t));
+  if (!el) return null;
+  const s = el.querySelector("[data-selo-de-outra-conversa]");
+  return { selo: s ? s.innerText.trim() : "", menu: Boolean(el.querySelector("[data-menu-msg]")), id: el.getAttribute("data-msg-id") };
+}, texto);
+
+// ── Cena 1: a conversa com o cliente em outros telefones ──────────────────
+{
+  console.log("\n1) a conversa aberta mostra as outras conversas do cliente");
+  const { ctx, page, estouros } = await abrir();
+  await abrirConversa(page, "cv-aqui");
+  await page.waitForSelector("[data-todas-do-cliente]", { timeout: 8000 }).catch(() => {});
+  const ordem = await textosNaOrdem(page);
+  ok("as quatro mensagens, na ordem do tempo", JSON.stringify(ordem) === JSON.stringify(
+    ["MENSAGEM-LA", "MENSAGEM-AQUI-1", "MENSAGEM-OUTRO-NUMERO", "MENSAGEM-AQUI-2"]), JSON.stringify(ordem));
+  const la = await seloDe(page, "MENSAGEM-LA");
+  ok("a de outro telefone tem o selo do telefone", Boolean(la && la.selo.startsWith("Dr. Jorge Mesquita")), JSON.stringify(la));
+  ok("e sem o número (é o mesmo número desta conversa)", Boolean(la && !la.selo.includes("·")), JSON.stringify(la));
+  ok("e sem o menu", Boolean(la && !la.menu), JSON.stringify(la));
+  const outro = await seloDe(page, "MENSAGEM-OUTRO-NUMERO");
+  ok("a do outro número da mesma ficha tem o número no selo", Boolean(outro && outro.selo.includes("7777")), JSON.stringify(outro));
+  const aqui = await seloDe(page, "MENSAGEM-AQUI-1");
+  ok("a desta conversa não tem selo e tem o menu", Boolean(aqui && !aqui.selo && aqui.menu), JSON.stringify(aqui));
+  const faixa = await page.locator("[data-todas-do-cliente]").first().innerText().catch(() => "");
+  ok("a faixa diz por qual telefone a resposta sai", /As respostas saem pelo telefone desta conversa/.test(faixa)
+    && (await page.locator("[data-responde-pelo]").count()) === 1, faixa);
+  ok("a faixa começa ligada", (await page.locator('[data-todas-do-cliente="ligado"]').count()) === 1);
+
+  // O tempo real: uma mensagem nova na conversa do outro telefone.
+  await page.evaluate(() => globalThis.__MENSAGEM_PELA_PONTE?.("cv-la", "contato", "MENSAGEM-LA-NOVA chegou agora")).catch(() => {});
+  await page.waitForTimeout(1500);
+  const depois = await textosNaOrdem(page);
+  ok("a mensagem nova do outro telefone entra pelo tempo real, no fim", depois[depois.length - 1] === "MENSAGEM-LA-NOVA", JSON.stringify(depois));
+
+  // Desligar.
+  await page.locator("[data-alternar-todas-do-cliente]").first().click().catch(() => {});
+  await page.waitForTimeout(500);
+  const so = await textosNaOrdem(page);
+  ok("desligado, só as desta conversa", JSON.stringify(so) === JSON.stringify(["MENSAGEM-AQUI-1", "MENSAGEM-AQUI-2"]), JSON.stringify(so));
+  ok("e a faixa continua, oferecendo religar", (await page.locator('[data-todas-do-cliente="desligado"]').count()) === 1);
+  ok("e a escolha fica guardada", (await page.evaluate(() => localStorage.getItem("zorvin-todas-do-cliente"))) === "nao");
+  ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
+
+// ── Cena 2: desligado no navegador, abre desligado ────────────────────────
+{
+  console.log("\n2) a escolha guardada vale na próxima abertura");
+  const { ctx, page } = await abrir({ preferencia: "nao" });
+  await abrirConversa(page, "cv-aqui");
+  await page.waitForSelector("[data-todas-do-cliente]", { timeout: 8000 }).catch(() => {});
+  ok("abre desligado", (await page.locator('[data-todas-do-cliente="desligado"]').count()) === 1);
+  const so = await textosNaOrdem(page);
+  ok("com só as desta conversa", JSON.stringify(so) === JSON.stringify(["MENSAGEM-AQUI-1", "MENSAGEM-AQUI-2"]), JSON.stringify(so));
+  await page.locator("[data-alternar-todas-do-cliente]").first().click().catch(() => {});
+  await page.waitForTimeout(500);
+  ok("e religa", (await textosNaOrdem(page)).length === 4);
+  await ctx.close();
+}
+
+// ── Cena 3: o cliente sem outra conversa ──────────────────────────────────
+{
+  console.log("\n3) o cliente que só conversa neste telefone");
+  const { ctx, page, estouros } = await abrir();
+  await abrirConversa(page, "cv-so");
+  await page.waitForTimeout(800);
+  ok("sem faixa", (await page.locator("[data-todas-do-cliente]").count()) === 0);
+  ok("e sem selo", (await page.locator("[data-selo-de-outra-conversa]").count()) === 0);
+  ok("com a mensagem dele", (await textosNaOrdem(page)).includes("MENSAGEM-SO"));
+  ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
+
+await nav.close();
+console.log(`\n${feitas - falhas} de ${feitas} conferências passaram.`);
+if (falhas) process.exit(1);

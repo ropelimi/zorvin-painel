@@ -119,6 +119,7 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import { ehLembreteAutomatico, fechouSozinho } from "./acompanhamento.js";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
+import { TETO_DAS_OUTRAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
 import { ehDeOutroTelefone, aBuscaAlcanca, oTelefoneAbertoPrimeiro, conversaQueExiste } from "./buscaEmTodosOsTelefones.js";
 import { tamanhoDosTelefones, TELEFONE_MENOR, TELEFONE_MENOR_NO_CELULAR, ESMAECER, VAO_CSS } from "./barraLateral.js";
 import { TELAS_DA_GUIA, telaDaGuia, linhaDaGuia, conversaDaGuia, enderecoDaTela, enderecoDaConversa,
@@ -3090,6 +3091,17 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 se lia como alguém chamado assim. Em cinza, com o
                 desenho de um telefone, se lê como o que é: a
                 mensagem saiu daqui, mas não por aqui. */}
+            {/* DE OUTRA CONVERSA DO CLIENTE (01/12): por qual telefone, e
+                por qual número quando é outro. Só para ler: sem menu. */}
+            {m.outraConversa && (
+              <div data-selo-de-outra-conversa={m.outraConversa.telefone}
+                   title={`Mensagem da conversa do telefone ${m.outraConversa.telefone}${m.outraConversa.numero ? `, pelo número ${m.outraConversa.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
+                   style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 600,
+                            color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 }}>
+                <Smartphone size={11} />
+                {m.outraConversa.telefone}{m.outraConversa.numero ? ` · ${m.outraConversa.numero}` : ""}
+              </div>
+            )}
             {mostrarAutor && (
               quem.aparelho || quem.rotulo || quem.automatica ? (
                 <div data-autor-automatico={quem.automatica ? "" : undefined}
@@ -4831,6 +4843,27 @@ export default function Painel({ sessao }) {
   }
   const advogado = advogados.find((a) => a.id === advogadoId) || null;
   const conversa = conversas.find((c) => c.id === conversaId) || null;
+
+  // ------------------------------------------------------------
+  //  TODAS AS CONVERSAS DESTE CLIENTE (01/12) — ver `conversasDoCliente.js`.
+  //  As outras conversas são lidas logo abaixo de `clienteDaConversa`; aqui
+  //  moram o estado e a linha do tempo da tela, que o resto da conversa usa.
+  const [verTodasDoCliente, setVerTodasDoCliente] = useState(lerPreferenciaDasOutras);
+  // { convId, conversas: [{ id, advogado_id, contato }], mensagens, cortou }
+  const [outrasDoCliente, setOutrasDoCliente] = useState(null);
+  const outrasDoClienteRef = useRef(null);
+  useEffect(() => { outrasDoClienteRef.current = outrasDoCliente; }, [outrasDoCliente]);
+  const nomeDoTelefone = useCallback((id) => {
+    const tel = advogados.find((a) => String(a.id) === String(id));
+    return tel ? tel.nome : "";
+  }, [advogados]);
+  const mensagensNaTela = useMemo(() => juntarOutrasDoCliente(mensagens, outrasDoCliente, {
+    ligado: verTodasDoCliente, convId: conversaId, temMaisAntigas,
+    nomeDoTelefone, numeroDaConversaAberta: conversa?.contato?.numero, numeroBonito,
+  }), [mensagens, outrasDoCliente, verTodasDoCliente, conversaId, temMaisAntigas, nomeDoTelefone, conversa?.contato?.numero]);
+  const alternarTodasDoCliente = useCallback(() => {
+    setVerTodasDoCliente((v) => { guardarPreferenciaDasOutras(!v); return !v; });
+  }, []);
 
   // ------------------------------------------------------------
   //  A ATUALIZAÇÃO SOZINHA (05/11) — o que esta tela tem que se perderia numa
@@ -10175,6 +10208,10 @@ export default function Painel({ sessao }) {
           // E A RESPOSTA AUTOMÁTICA, SE HOUVER, VEM LOGO ATRÁS — ver
           // `relerAutomaticas`.
           if (nova.origem === "contato") agendarReleituraDasAutomaticasRef.current(nova.conversa_id);
+        } else if (outrasDoClienteRef.current && outrasDoClienteRef.current.conversas.some((c) => c.id === nova.conversa_id)) {
+          // DE OUTRA CONVERSA DESTE CLIENTE (01/12): entra na linha do tempo.
+          setOutrasDoCliente((o) => (o && o.conversas.some((c) => c.id === nova.conversa_id) && !o.mensagens.some((m) => m.id === nova.id)
+            ? { ...o, mensagens: [...o.mensagens, nova].sort(porHora) } : o));
         }
         // A PRÉVIA DA LISTA APRENDE COM A MENSAGEM QUE ACABOU DE CHEGAR.
         //
@@ -10917,6 +10954,66 @@ export default function Painel({ sessao }) {
     ? (conversa?.contato?.vantoro_cliente_id || null)
     : null;
 
+  // AS OUTRAS CONVERSAS DESTE CLIENTE (01/12): as do mesmo contato nos outros
+  // telefones e as dos outros números dele ligados à mesma ficha do Vantoro.
+  // Só as que a pessoa abriria (`aBuscaAlcanca`, a régua da busca), sem grupo,
+  // e as mensagens mais recentes delas. A leitura que falha vai para a faixa
+  // âmbar, e a conversa daqui continua como sempre.
+  // `ehGrupo` mora mais abaixo; aqui a mesma régua, escrita à mão: o prefixo
+  // `grupo:` do número é a marca do grupo.
+  const grupoDaTela = (c) => String(c?.contato?.numero || "").startsWith("grupo:");
+  const conversaEhGrupo = conversa ? grupoDaTela(conversa) : false;
+  useEffect(() => {
+    let vivo = true;
+    setOutrasDoCliente(null);
+    if (!conversaId || !contatoDaConversa || conversaEhGrupo || TELA_DA_GUIA) return undefined;
+    (async () => {
+      let contatos = [contatoDaConversa];
+      const numeros = {};
+      // A FICHA DO CONTATO, mesmo sem o Vantoro respondendo agora: o número
+      // gravado diz que os dois contatos são a mesma pessoa, e só junta o que
+      // já está no Zorvin.
+      // Lida aqui, e não da lista: a lista só traz a ficha quando o banco tem as
+      // colunas do cadastro, e a falta delas (42703) só tira o outro número.
+      const { data: deste } = await supabase.from("contatos").select("*").eq("id", contatoDaConversa).limit(1);
+      if (!vivo) return;
+      const fichaDasOutras = (deste || [])[0]?.vantoro_cliente_id || null;
+      if ((deste || [])[0]) numeros[contatoDaConversa] = deste[0].numero;
+      if (fichaDasOutras) {
+        const { data, error } = await supabase.from("contatos").select("id, numero")
+          .eq("vantoro_cliente_id", fichaDasOutras).limit(20);
+        if (!vivo) return;
+        if (!error) {
+          (data || []).forEach((c) => { numeros[c.id] = c.numero; });
+          contatos = [...new Set([...contatos, ...(data || []).map((c) => c.id)])];
+        }
+      }
+      const { data: convs, error } = await supabase.from("conversas")
+        .select("id, advogado_id, contato_id")
+        .in("contato_id", contatos).neq("id", conversaId).limit(30);
+      if (!vivo) return;
+      if (error) { anotarFalhaDeLeitura("outras-do-cliente", "as conversas deste cliente nos outros telefones", error); return; }
+      limparFalhaDeLeitura("outras-do-cliente");
+      const alcance = { telefoneAberto: advogadoIdRef.current,
+                        permitidos: advogadosPermitidosRef.current, desativadas: linhasDesativadasRef.current };
+      // O NÚMERO DE CADA UMA vem dos contatos já lidos (sem a junção, que
+      // traria a linha do contato inteira de novo).
+      const alcancadas = (convs || [])
+        .map((c) => ({ ...c, mesmoContato: String(c.contato_id) === String(contatoDaConversa),
+                       contato: { numero: numeros[c.contato_id] || "" } }))
+        .filter((c) => !grupoDaTela(c) && aBuscaAlcanca(c, alcance));
+      if (!alcancadas.length) { setOutrasDoCliente({ convId: conversaId, conversas: [], mensagens: [], cortou: false }); return; }
+      const { data: msgs, error: erroMsgs } = await supabase.from("mensagens").select("*")
+        .in("conversa_id", alcancadas.map((c) => c.id))
+        .order("criado_em", { ascending: false }).limit(TETO_DAS_OUTRAS);
+      if (!vivo) return;
+      if (erroMsgs) { anotarFalhaDeLeitura("outras-do-cliente", "as conversas deste cliente nos outros telefones", erroMsgs); return; }
+      setOutrasDoCliente({ convId: conversaId, conversas: alcancadas,
+                           mensagens: (msgs || []).slice().reverse(), cortou: (msgs || []).length >= TETO_DAS_OUTRAS });
+    })();
+    return () => { vivo = false; };
+  }, [conversaId, contatoDaConversa, conversaEhGrupo, anotarFalhaDeLeitura, limparFalhaDeLeitura]);
+
   // O NOME ESTÁ TRAVADO PELO CADASTRO? Quem tem ficha no Vantoro é conhecido
   // pelo nome dela, e o lápis de renomear some — o caminho é a ficha.
   //
@@ -11150,7 +11247,9 @@ export default function Painel({ sessao }) {
     // conversa — que é exatamente o que se estava tentando evitar.
     if (alvoParaAbrirRef.current) return;
     if (pertoDoFim) fimRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [mensagens.length]);
+    // A LINHA DA TELA, e não só a desta conversa (01/12): as das outras
+    // conversas do cliente chegam depois, e as mais novas caem no fim.
+  }, [mensagensNaTela.length]);
 
   // Mostra as não lidas no título da aba: "(3) Ropelimi Zorvin".
   useEffect(() => {
@@ -21222,7 +21321,7 @@ export default function Painel({ sessao }) {
                   </button>
                 </div>
               )}
-              {estadoMensagens === "pronto" && !mensagens.length && (
+              {estadoMensagens === "pronto" && !mensagensNaTela.length && (
                 // VAZIA É UMA RESPOSTA, e diferente de "não carregou". A
                 // conversa recém-criada (o lead que ainda não escreveu, ou o
                 // contato aberto pelo botão do outro número) cai aqui.
@@ -21231,9 +21330,33 @@ export default function Painel({ sessao }) {
                   <span style={{ fontSize: 12.5 }}>Escreva abaixo para começar.</span>
                 </div>
               )}
+              {/* TODAS AS CONVERSAS DESTE CLIENTE (01/12): a faixa só aparece
+                  quando o cliente conversa noutro telefone (ou por outro
+                  número da mesma ficha), diz por qual telefone a resposta
+                  sai, e liga e desliga as outras na linha do tempo. */}
+              {outrasDoCliente && outrasDoCliente.convId === conversaId && outrasDoCliente.conversas.length > 0 && (
+                <div data-todas-do-cliente={verTodasDoCliente ? "ligado" : "desligado"}
+                     style={{ alignSelf: "center", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center",
+                              gap: "6px 10px", margin: "6px 0 10px", padding: "8px 12px", maxWidth: 520, boxSizing: "border-box",
+                              background: C.bubbleIn, color: C.textSecondary, fontSize: 12.5, lineHeight: 1.45, textAlign: "center",
+                              borderRadius: 10, boxShadow: "0 1px 0.5px rgba(0,0,0,.15)" }}>
+                  <span>
+                    {verTodasDoCliente
+                      ? <>Mostrando também as conversas deste cliente em <b>{nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}</b>.
+                          {" "}As respostas saem pelo telefone desta conversa{advogado ? <>: <b data-responde-pelo>{advogado.nome}</b></> : ""}.
+                          {outrasDoCliente.cortou ? " As mais antigas dos outros telefones não aparecem aqui." : ""}</>
+                      : <>Este cliente também conversa em <b>{nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}</b>.</>}
+                  </span>
+                  <button data-alternar-todas-do-cliente onClick={alternarTodasDoCliente}
+                          style={{ border: `1px solid ${C.divider}`, background: C.panel, color: C.textSecondary, borderRadius: 20,
+                                   padding: "5px 12px", fontSize: 12.5, fontWeight: 600, cursor: "pointer" }}>
+                    {verTodasDoCliente ? "Ver só esta conversa" : "Ver todas as conversas do cliente"}
+                  </button>
+                </div>
+              )}
               <ListaDeBolhas
                 {...acoesDaBolha}
-                mensagens={mensagens} C={C} modo={modo} estreito={estreito}
+                mensagens={mensagensNaTela} C={C} modo={modo} estreito={estreito}
                 conversa={conversa} meuNome={meuNome} equipe={equipe}
                 figurinhas={figurinhas}
                 selecao={selecao} msgHover={msgHover} setMsgHover={setMsgHover}
