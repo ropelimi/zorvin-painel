@@ -20433,7 +20433,7 @@ export default function Painel({ sessao }) {
                 em que ninguém refez esta conta, seja CORTADO na borda em vez de
                 ir pintar por cima da ficha — que foi o defeito relatado em
                 28/09, e que ninguém lê como "falta espaço aqui". */}
-            <div data-topo-conversa style={{ background: C.headerBar, padding: estreito ? "8px 10px" : "10px 16px", display: "flex", alignItems: "center", gap: estreito ? 6 : 12, borderBottom: `1px solid ${C.divider}` }}>
+            <div data-topo-conversa style={{ background: C.headerBar, padding: estreito ? "8px 10px" : "10px 16px", display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: estreito ? 6 : 12, rowGap: 0, borderBottom: `1px solid ${C.divider}` }}>
               {estreito && (
                 <button onClick={() => setConversaId(null)} title="Voltar" aria-label="Voltar" style={BOTAO_ICONE}>
                   <ArrowLeft size={20} color={C.textSecondary} />
@@ -20469,7 +20469,31 @@ export default function Painel({ sessao }) {
                     botão de distância no mesmo cabeçalho. */}
                 {renomeando === null ? (
                   <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                    <div data-nome-do-contato style={{ fontSize: 15, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomeDoContato(conversa.contato)}</div>
+                    {/* O NOME INTEIRO (01/12, pedido do Rodrigo): no computador ele
+                        quebra em até duas linhas, em vez de virar "FRANCISCA
+                        ELISANGELA TA…". No celular continua numa linha. */}
+                    <div data-nome-do-contato title={nomeDoContato(conversa.contato) || undefined}
+                         style={{ fontSize: 15, fontWeight: 600, overflow: "hidden", minWidth: 0,
+                                  ...(estreito
+                                    ? { textOverflow: "ellipsis", whiteSpace: "nowrap" }
+                                    : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", lineHeight: 1.25, wordBreak: "break-word" }) }}>{nomeDoContato(conversa.contato)}</div>
+                    {/* COPIAR O NOME (01/12, pedido do Rodrigo): um clique, e o
+                        nome vai para a área de transferência como texto puro. */}
+                    {!estreito && nomeDoContato(conversa.contato) && (
+                      <button data-copiar-nome-do-contato
+                              onClick={() => {
+                                const nome = String(nomeDoContato(conversa.contato) || "").trim();
+                                Promise.resolve(navigator.clipboard?.writeText(nome))
+                                  .then(() => mostrarAviso("Nome copiado."))
+                                  .catch(() => mostrarAviso("Não consegui copiar o nome."));
+                              }}
+                              title="Copiar o nome do contato" aria-label="Copiar o nome do contato"
+                              style={{ border: "none", background: "transparent", cursor: "pointer",
+                                       color: C.textSecondary, padding: 2, display: "flex", flexShrink: 0,
+                                       minHeight: 24, minWidth: 24, alignItems: "center", justifyContent: "center" }}>
+                        <Copy size={13} />
+                      </button>
+                    )}
                     {/* O LÁPIS SÓ NO COMPUTADOR. Ele tinha 24×24 — metade do
                         que um dedo acerta — e ficava colado no nome, que é
                         justamente onde se toca para nada acontecer. No celular
@@ -20701,53 +20725,6 @@ export default function Painel({ sessao }) {
                         )}
                         {menuTarefa === "linha" && listaDeTarefas}
                       </span>
-                    )}
-                  </div>
-                )}
-                {/* A LINHA DAS ETIQUETAS, e agora também a do aviso de quem
-                    está junto. O AVISO NÃO ENCOLHE ANTES DAS ETIQUETAS: duas
-                    pessoas respondendo o mesmo cliente é o que ele existe para
-                    evitar, e uma etiqueta cortada continua com o nome inteiro
-                    no menu. NO CELULAR TAMBÉM (27/11, pedido do Rodrigo: "Na
-                    versão mobile não está aparecendo as etiquetas na
-                    conversa"): elas cabem na largura que há, cortadas com
-                    reticências, e o nome inteiro fica no `title`. */}
-                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id) || temOutrasDoCliente) && (
-                  <div data-linha-das-etiquetas
-                       style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4, overflow: "hidden", minWidth: 0 }}>
-                    {/* TODAS AS CONVERSAS DO CLIENTE, NO ALTO (01/12, pedido do
-                        Rodrigo): a faixa fica no começo da conversa, e numa
-                        conversa longa subir até ela é trabalho. Este botão
-                        liga e desliga o mesmo estado, e está sempre à vista. */}
-                    {temOutrasDoCliente && (
-                      <button data-alternar-todas-do-cliente-alto={verTodasDoCliente ? "ligado" : "desligado"}
-                              onClick={alternarTodasDoCliente} aria-pressed={verTodasDoCliente}
-                              title={verTodasDoCliente
-                                ? `Mostrando também as conversas deste cliente em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver só esta conversa.`
-                                : `Este cliente também conversa em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver todas as conversas dele aqui.`}
-                              style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap",
-                                       fontSize: 10.5, fontWeight: 600, lineHeight: "16px", borderRadius: 4, padding: "1px 6px",
-                                       cursor: "pointer", minHeight: 0,
-                                       border: `1px solid ${verTodasDoCliente ? C.verdeTexto : C.divider}`,
-                                       background: "transparent",
-                                       color: verTodasDoCliente ? C.verdeTexto : C.textSecondary }}>
-                        <Layers size={11} style={{ flexShrink: 0 }} />
-                        {verTodasDoCliente ? "Todas as conversas" : "Só esta conversa"}
-                      </button>
-                    )}
-                    {tagsDaConversa(conversa.id).length > 0 && (
-                      <div data-etiquetas-do-alto style={{ display: "flex", gap: 4, overflow: "hidden", minWidth: 0, flexShrink: 1 }}>
-                        {tagsDaConversa(conversa.id).map((t) => (
-                          <span key={t.id} title={t.nome} style={{ fontSize: 10.5, fontWeight: 600, color: corDoTextoSobre(t.cor), background: t.cor, borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", flexShrink: t.nome.length > 12 ? 1 : 0 }}>{t.nome}</span>
-                        ))}
-                      </div>
-                    )}
-                    {atendidoPorOutro(conversa.id) && (
-                      <div data-tambem-esta title={`${atendidoPorOutro(conversa.id)} também está nesta conversa`}
-                           style={{ fontSize: 12, color: modo === "escuro" ? "#e0a400" : "#8a6d00", fontWeight: 600, display: "flex", alignItems: "center", gap: 4, minWidth: 0, flexShrink: 0, maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
-                        <AlertCircle size={13} style={{ flexShrink: 0 }} />
-                        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{atendidoPorOutro(conversa.id)} também está nesta conversa</span>
-                      </div>
                     )}
                   </div>
                 )}
@@ -21145,6 +21122,57 @@ export default function Painel({ sessao }) {
                   {menuTarefa === "menu" && listaDeTarefas}
                 </span>
               )}
+                {/* A LINHA DAS ETIQUETAS, NA LARGURA TODA DO CABEÇALHO (01/12, pedido
+                    do Rodrigo: as etiquetas inteiras, e todas): ela saiu do bloco
+                    do nome e ocupa a linha de baixo, sob os botões, recuada até o
+                    nome. Não cabendo, quebra. E e agora também a do aviso de quem
+                    está junto. O AVISO NÃO ENCOLHE ANTES DAS ETIQUETAS: duas
+                    pessoas respondendo o mesmo cliente é o que ele existe para
+                    evitar, e uma etiqueta cortada continua com o nome inteiro
+                    no menu. NO CELULAR TAMBÉM (27/11, pedido do Rodrigo: "Na
+                    versão mobile não está aparecendo as etiquetas na
+                    conversa"): elas cabem na largura que há, cortadas com
+                    reticências, e o nome inteiro fica no `title`. */}
+                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id) || temOutrasDoCliente) && (
+                  <div data-linha-das-etiquetas
+                       style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", rowGap: 4, flexBasis: "100%", minWidth: 0,
+                                marginTop: 2, marginLeft: estreito ? 95 : 52 }}>
+                    {/* TODAS AS CONVERSAS DO CLIENTE, NO ALTO (01/12, pedido do
+                        Rodrigo): a faixa fica no começo da conversa, e numa
+                        conversa longa subir até ela é trabalho. Este botão
+                        liga e desliga o mesmo estado, e está sempre à vista. */}
+                    {temOutrasDoCliente && (
+                      <button data-alternar-todas-do-cliente-alto={verTodasDoCliente ? "ligado" : "desligado"}
+                              onClick={alternarTodasDoCliente} aria-pressed={verTodasDoCliente}
+                              title={verTodasDoCliente
+                                ? `Mostrando também as conversas deste cliente em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver só esta conversa.`
+                                : `Este cliente também conversa em ${nomesDasOutras(outrasDoCliente.conversas, nomeDoTelefone)}. Clique para ver todas as conversas dele aqui.`}
+                              style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap",
+                                       fontSize: 10.5, fontWeight: 600, lineHeight: "16px", borderRadius: 4, padding: "1px 6px",
+                                       cursor: "pointer", minHeight: 0,
+                                       border: `1px solid ${verTodasDoCliente ? C.verdeTexto : C.divider}`,
+                                       background: "transparent",
+                                       color: verTodasDoCliente ? C.verdeTexto : C.textSecondary }}>
+                        <Layers size={11} style={{ flexShrink: 0 }} />
+                        {verTodasDoCliente ? "Todas as conversas" : "Só esta conversa"}
+                      </button>
+                    )}
+                    {tagsDaConversa(conversa.id).length > 0 && (
+                      <div data-etiquetas-do-alto style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0, flexShrink: 1 }}>
+                        {tagsDaConversa(conversa.id).map((t) => (
+                          <span key={t.id} title={t.nome} style={{ fontSize: 10.5, fontWeight: 600, color: corDoTextoSobre(t.cor), background: t.cor, borderRadius: 4, padding: "1px 6px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>{t.nome}</span>
+                        ))}
+                      </div>
+                    )}
+                    {atendidoPorOutro(conversa.id) && (
+                      <div data-tambem-esta title={`${atendidoPorOutro(conversa.id)} também está nesta conversa`}
+                           style={{ fontSize: 12, color: modo === "escuro" ? "#e0a400" : "#8a6d00", fontWeight: 600, display: "flex", alignItems: "center", gap: 4, minWidth: 0, flexShrink: 0, maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
+                        <AlertCircle size={13} style={{ flexShrink: 0 }} />
+                        <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{atendidoPorOutro(conversa.id)} também está nesta conversa</span>
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
 
             {buscaAberta && (

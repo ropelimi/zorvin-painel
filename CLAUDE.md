@@ -3985,6 +3985,26 @@ conversa com o cliente em outro telefone e com outro número da mesma ficha (a
 ordem, os selos, sem menu, a faixa, o tempo real, desligar e guardar); a
 escolha guardada; e o cliente sem outra conversa.
 
+## O nome e as etiquetas inteiros no alto da conversa (01/12)
+
+Pedido do Rodrigo, com a foto do alto da conversa ("FRANCISCA ELISANGELA TA…",
+a etiqueta "Bli…"): as etiquetas sem cortar, todas, e o nome completo, com um
+ícone de copiar.
+
+- **A linha das etiquetas saiu do bloco do nome** e virou a linha de baixo do
+  cabeçalho (`data-topo-conversa` com `flexWrap`, a linha com `flexBasis:
+  100%`), recuada até onde começa o nome (52 pontos no computador, 95 no
+  celular). Ela leva o botão "Todas as conversas / Só esta conversa", as
+  etiquetas e o "também está nesta conversa"; **as etiquetas não encolhem**, e
+  sem espaço a linha quebra;
+- **o nome, no computador, quebra em até duas linhas** (`WebkitLineClamp: 2`),
+  com o nome inteiro no `title`. No celular continua numa linha;
+- **o ícone de copiar** (`data-copiar-nome-do-contato`, só no computador) põe
+  o nome na área de transferência e diz "Nome copiado.".
+
+Prova: `o-cabecalho-mostra-o-nome-e-as-etiquetas`, 34 conferências (1280, 1000
+e o celular a 390).
+
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 
 Pedido do Rodrigo, com a foto de um aviso de audiência: *"Nos avisos de
