@@ -35,7 +35,14 @@ async function abrir({ natal, guardado = null, largura = 1366, altura = 800, cel
   return { ctx, page, estouros };
 }
 
-const papel = (page) => page.evaluate(() => document.querySelector("[data-papel-de-parede]")?.getAttribute("data-papel-de-parede") || null);
+// pelo FUNDO DESENHADO, e não só pela marca: o pinheirinho está no desenho de Natal, e não nos pontinhos
+const papel = (page) => page.evaluate(() => {
+  const el = document.querySelector("[data-papel-de-parede]"); if (!el) return null;
+  const desenho = getComputedStyle(el).backgroundImage;
+  const natal = desenho.includes(encodeURIComponent("M84 12l-10 14"));
+  const marca = el.getAttribute("data-papel-de-parede");
+  return natal && marca === "natal" ? "natal" : (!natal && marca === "sempre" ? "sempre" : `desencontro: ${marca}/${natal}`);
+});
 const rostos = (page) => page.evaluate(() => ({
   quazar: [...document.querySelectorAll("[data-rosto-do-assistente]")].map((s) => ({
     natal: s.hasAttribute("data-natal"), gorro: !!s.querySelector("[data-gorro-de-natal]"), caixa: s.getAttribute("viewBox"),
