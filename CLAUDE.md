@@ -4045,6 +4045,16 @@ uma:
   sem o `border-box` (o círculo de 30);
 - **e "quem participou" contando o aviso** (3).
 
+### E o aviso tem o rosto da Vanda (01/12)
+
+Pedido do Rodrigo: *"Assim como fizemos com o Quazar, onde aparece a foto dele, para essas mensagens automáticas vindas do Vantoro, coloque a foto da Vanda."*
+
+- **O robô saiu**: no rosto da bolha (24 pontos, no círculo de 28) e na linha do autor (14), entra a Vanda (`RostoDaVanda`, `data-rosto-da-vanda`), a vaga-lume que é a IA do Vantoro;
+- **o desenho é o do próprio Vantoro** (`comercial/static/comercial/vanda.svg`), copiado para `public/vanda.svg`, e vai como imagem: os ids dos gradientes dela não esbarram nos de outro desenho da tela. Mudou lá, copia-se de novo;
+- **o `title` e o `aria-label` dizem "Vanda"**; o texto da linha do autor continua "Aviso automático do Vantoro".
+
+Prova: `o-aviso-automatico-do-vantoro`, **invertida** (a Vanda no lugar do robô, a imagem carregada e pintada, no computador e no celular).
+
 ## A citação leva até a mensagem citada
 
 Pedido do Rodrigo em 16/09: *"ao clicar na mensagem que foi respondida, ir para
