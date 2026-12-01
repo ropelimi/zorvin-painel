@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { supabase } from "./supabase.js";
 import { aplicarAparencia } from "./aparencia.js";
+import { useTemaNatal, temaNatalEscolhido, guardarTemaNatal, epocaDeNatal, PADRAO_NATAL_CLARO, PADRAO_NATAL_ESCURO } from "./natal.js";
 import {
   ZoomIn, ZoomOut,
   Search, Send, Paperclip, Smile, ChevronDown, MoreVertical,
@@ -97,7 +98,10 @@ const TITULO_DO_QUAZAR_NA_BOLHA = `Resposta automática do ${NOME_DO_ASSISTENTE}
 // não esbarram nos de outro desenho da tela.
 const TITULO_DA_VANDA_NA_BOLHA = "Aviso automático, enviado sozinho pela Vanda, a IA do Vantoro (aviso de audiência): ninguém da equipe o escreveu.";
 function RostoDaVanda({ tamanho }) {
-  return <img data-rosto-da-vanda src={`${import.meta.env.BASE_URL}vanda.svg`} alt="" aria-hidden="true"
+  // No Natal (01/12), a Vanda de gorro: o mesmo desenho, com o gorro por cima
+  // (public/vanda-natal.svg). Mudou o vanda.svg, muda o de Natal junto.
+  const natal = useTemaNatal();
+  return <img data-rosto-da-vanda data-natal={natal ? "" : undefined} src={`${import.meta.env.BASE_URL}${natal ? "vanda-natal.svg" : "vanda.svg"}`} alt="" aria-hidden="true"
               width={tamanho} height={tamanho} style={{ display: "block", flexShrink: 0, width: tamanho, height: tamanho }} />;
 }
 // A MENSAGEM QUE SAIU DO "SUGERIR RESPOSTA" (18/11): um rosto pequeno do
@@ -2749,6 +2753,30 @@ function BolhaAudio({ C, saida, url, m, semTranscricao = false }) {
   );
 }
 
+// A NEVE DO NATAL (01/12): só na tela de "Selecione uma conversa", e não na
+// conversa aberta, onde ela passaria por cima do que se lê. Flocos pequenos e
+// apagados, atrás do texto (`zIndex: -1`, dentro de um `isolation`), que não
+// pegam clique. Quem pediu ao computador menos movimento vê os flocos
+// parados.
+const FLOCOS = Array.from({ length: 28 }, (_, i) => ({
+  x: (i * 37) % 100, atraso: -((i * 53) % 90) / 10, duracao: 9 + ((i * 29) % 7),
+  tam: 3 + ((i * 7) % 4), deriva: ((i % 5) - 2) * 12,
+}));
+function NeveDeNatal() {
+  return (
+    <div data-neve-de-natal aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", overflow: "hidden" }}>
+      <style>{`@keyframes zorvinNeve{0%{transform:translate(0,-12px)}100%{transform:translate(var(--deriva),calc(100vh + 12px))}}
+        [data-floco]{animation:zorvinNeve linear infinite}
+        @media (prefers-reduced-motion: reduce){[data-floco]{animation:none}}`}</style>
+      {FLOCOS.map((f, i) => (
+        <span key={i} data-floco style={{ position: "absolute", top: 0, left: `${f.x}%`, width: f.tam, height: f.tam,
+                                         borderRadius: "50%", background: "#9fb7c8", opacity: 0.55,
+                                         "--deriva": `${f.deriva}px`, animationDuration: `${f.duracao}s`, animationDelay: `${f.atraso}s` }} />
+      ))}
+    </div>
+  );
+}
+
 // Padrão sutil de "papel de parede" do chat (pontinhos discretos), como o WhatsApp.
 const PADRAO_CHAT_CLARO = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23000000' fill-opacity='0.022'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='36' cy='22' r='2.5'/%3E%3Ccircle cx='18' cy='44' r='2.5'/%3E%3Ccircle cx='48' cy='50' r='2.5'/%3E%3C/g%3E%3C/svg%3E\")";
 const PADRAO_CHAT_ESCURO = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='36' cy='22' r='2.5'/%3E%3Ccircle cx='18' cy='44' r='2.5'/%3E%3Ccircle cx='48' cy='50' r='2.5'/%3E%3C/g%3E%3C/svg%3E\")";
@@ -3516,6 +3544,7 @@ function janelaPorCima() {
 }
 
 export default function Painel({ sessao }) {
+  const natal = useTemaNatal();
   // A FOTO DA RECARGA (05/11) — ver `atualizacao.js`. A recarga que o Zorvin
   // faz sozinho guarda como a tela estava (a aba da lista, os filtros, a
   // busca, os responsáveis), e a página nova nasce com ela: quem volta acha
@@ -20370,13 +20399,28 @@ export default function Painel({ sessao }) {
       {/* Mesmo motivo da coluna da lista: sem `minWidth: 0` a conversa aberta
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
-      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO, position: "relative" }}>
+      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : "sempre"}>
         {!conversa ? (
-          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.textSecondary, gap: 16 }}>
-            <div style={{ width: 90, height: 90, borderRadius: "50%", background: C.placeholderCircle, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <MessageSquare size={44} color={C.textSecondary} />
-            </div>
+          <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.textSecondary, gap: 16, position: "relative", overflow: "hidden", isolation: "isolate" }}>
+            {natal && <NeveDeNatal />}
+            {natal ? (
+              <div data-boas-festas style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+                <div style={{ display: "flex", alignItems: "flex-end", gap: 4 }}>
+                  <RostoDoAssistente tamanho={84} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal`} />
+                  <RostoDaVanda tamanho={64} />
+                </div>
+              </div>
+            ) : (
+              <div style={{ width: 90, height: 90, borderRadius: "50%", background: C.placeholderCircle, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <MessageSquare size={44} color={C.textSecondary} />
+              </div>
+            )}
             <Marca tamanho={22} cor={C.textPrimary} corFraca={C.textSecondary} />
+            {natal && (
+              <div data-boas-festas-frase style={{ position: "relative", fontSize: 15, fontWeight: 600, color: modo === "escuro" ? "#ff8a7a" : "#b3261e" }}>
+                Boas festas! 🎄 O {NOME_DO_ASSISTENTE} e a Vanda desejam um feliz Natal.
+              </div>
+            )}
             <div style={{ fontSize: 14, maxWidth: 380, textAlign: "center", lineHeight: 1.5 }}>
               Selecione uma conversa à esquerda para começar a atender{advogado ? <> as conversas de <b>{advogado.nome}</b></> : ""}.
             </div>
@@ -20566,7 +20610,7 @@ export default function Painel({ sessao }) {
                         não cabe nesta linha —, e o gesto vai pelo ⋮. */}
                     {temResponsavel === true && (
                       <span ref={responsavelRef} style={{ position: "relative", display: "flex", minWidth: 0 }}>
-                        {!selosCompactos && <span style={{ opacity: .6, flexShrink: 0 }}>·</span>}
+                        {!selosCompactos && <span style={{ opacity: .6, flexShrink: 0, alignSelf: "center" }}>·</span>}
                         {estreito ? (
                           <span data-responsavel-da-conversa={conversa.responsavel_id || ""}
                                 style={{ marginLeft: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -20620,7 +20664,7 @@ export default function Painel({ sessao }) {
                         (`selosDoCelularCompactos`). */}
                     {temFunil === true && funilDaConversa && !funilDaConversa.carregando && (
                       <span ref={etapaRef} style={{ position: "relative", display: "flex", minWidth: 0, flexShrink: selosDoCelularCompactos ? 0 : 1 }}>
-                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2 }}>·</span>}
+                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2, alignSelf: "center" }}>·</span>}
                         {estreito ? (
                           <span data-etapa-da-conversa={etapaAtualDaConversa ? etapaAtualDaConversa.nome : ""}
                                 data-selo-compacto={selosDoCelularCompactos ? "sim" : "nao"}
@@ -20680,7 +20724,7 @@ export default function Painel({ sessao }) {
                         (`selosDoCelularCompactos`). */}
                     {temTarefas === true && tarefasDaConversa && !tarefasDaConversa.carregando && (
                       <span ref={tarefaRef} style={{ position: "relative", display: "flex", minWidth: 0, flexShrink: selosDoCelularCompactos ? 0 : 1 }}>
-                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2 }}>·</span>}
+                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2, alignSelf: "center" }}>·</span>}
                         {estreito ? (
                           <span data-tarefa-da-conversa={proximaTarefa ? situacao(proximaTarefa) : ""}
                                 data-selo-compacto={selosDoCelularCompactos ? "sim" : "nao"}
@@ -22517,7 +22561,7 @@ export default function Painel({ sessao }) {
               {abaConfig === "aparencia" && (
                 <div style={{ maxWidth: 440 }}>
                   <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Aparência</div>
-                  <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 20 }}>Escolha entre o tema claro e o escuro.</div>
+                  <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 20 }}>{epocaDeNatal() ? "Escolha entre o tema claro e o escuro, e se quer o tema natalino." : "Escolha entre o tema claro e o escuro."}</div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", background: C.searchBg, borderRadius: 10 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       {modo === "claro" ? <Sun size={20} color={C.textSecondary} /> : <Moon size={20} color={C.textSecondary} />}
@@ -22530,6 +22574,23 @@ export default function Painel({ sessao }) {
                       <span style={{ position: "absolute", top: 3, left: modo === "escuro" ? 24 : 3, width: 21, height: 21, borderRadius: "50%", background: "#fff", transition: "left .15s", boxShadow: "0 1px 3px rgba(0,0,0,.3)" }} />
                     </button>
                   </div>
+                  {/* O TEMA NATALINO (01/12): ligado para todos, e desligado aqui
+                      por quem não quiser. Só aparece na época (01/12 a 06/01):
+                      fora dela o tema já está desligado sozinho. */}
+                  {epocaDeNatal() && (
+                    <div data-chave-tema-natal style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 16px", background: C.searchBg, borderRadius: 10, marginTop: 10 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>🎄</span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 600 }}>Tema natalino</div>
+                          <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.4 }}>
+                            {natal ? "Ativado" : "Desativado"} · o fundo das conversas, a neve na tela inicial e o gorro do {NOME_DO_ASSISTENTE} e da Vanda. Sai sozinho depois do Dia de Reis (06/01).
+                          </div>
+                        </div>
+                      </div>
+                      <Chave ligada={natal} rotulo="Tema natalino" aoTrocar={() => guardarTemaNatal(!temaNatalEscolhido())} />
+                    </div>
+                  )}
                 </div>
               )}
 

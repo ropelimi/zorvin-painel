@@ -1,0 +1,200 @@
+// O TEMA NATALINO (01/12), e os pontinhos da linha do número.
+//
+// Pedido do Rodrigo: um tema natalino ligado por padrão para todo o
+// escritório, que quem quiser desliga em Configurações > Aparência, e o
+// Quazar e a Vanda "no espírito natalino". Ver "O tema natalino" no
+// CLAUDE.md.
+//
+// A ÉPOCA É DITA PELA PROVA (`__NATAL`): "sempre" é dezembro, "nunca" é
+// março. Sem a bandeira, a bancada desliga o tema, para as outras provas não
+// medirem a tela de dezembro.
+import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+
+let falhas = 0, feitas = 0;
+const ok = (nome, cond, det = "") => {
+  feitas++;
+  if (cond) console.log(`  ok   ${nome}`);
+  else { falhas++; console.log(`  FALHA ${nome}${det ? " — " + det : ""}`); }
+};
+
+const nav = await abrirNavegador();
+
+async function abrir({ natal, guardado = null, largura = 1366, altura = 800, celular = false, reduzir = false }) {
+  const ctx = await nav.newContext({ viewport: { width: largura, height: altura }, isMobile: celular, hasTouch: celular,
+                                     reducedMotion: reduzir ? "reduce" : "no-preference" });
+  await ctx.addInitScript(([n, g]) => {
+    if (n != null) globalThis.__NATAL = n;
+    try { if (g !== null && !sessionStorage.getItem("ja-guardei")) { localStorage.setItem("zorvin-tema-natal", g); sessionStorage.setItem("ja-guardei", "1"); } } catch (_) {}
+  }, [natal, guardado]);
+  const page = await ctx.newPage();
+  const estouros = [];
+  page.on("pageerror", (e) => estouros.push(String(e)));
+  await page.goto(ENDERECO);
+  await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(600);
+  return { ctx, page, estouros };
+}
+
+const papel = (page) => page.evaluate(() => document.querySelector("[data-papel-de-parede]")?.getAttribute("data-papel-de-parede") || null);
+const rostos = (page) => page.evaluate(() => ({
+  quazar: [...document.querySelectorAll("[data-rosto-do-assistente]")].map((s) => ({
+    natal: s.hasAttribute("data-natal"), gorro: !!s.querySelector("[data-gorro-de-natal]"), caixa: s.getAttribute("viewBox"),
+    largura: Math.round(s.getBoundingClientRect().width) })),
+  vanda: [...document.querySelectorAll("[data-rosto-da-vanda]")].map((i) => ({ src: i.getAttribute("src"), carregou: i.complete && i.naturalWidth > 0 })),
+}));
+
+async function irParaAparencia(page) {
+  await page.locator('[aria-label="Menu"]').first().click({ timeout: 4000 }).catch(() => {});
+  await page.getByRole("button", { name: "Configurações" }).first().click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  await page.getByRole("button", { name: "Aparência", exact: true }).first().click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(400);
+}
+
+// 1. Em dezembro, sem ninguém ter escolhido: ligado
+console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
+{
+  const { ctx, page, estouros } = await abrir({ natal: "sempre" });
+  ok("o fundo da tela é o de Natal", (await papel(page)) === "natal", await papel(page));
+  ok("a tela inicial deseja boas festas", await page.locator("[data-boas-festas-frase]").count() === 1);
+  ok("e tem a neve", await page.locator("[data-neve-de-natal] [data-floco]").count() > 10);
+  const neve = await page.evaluate(() => {
+    const n = document.querySelector("[data-neve-de-natal]"); if (!n) return null;
+    const cs = getComputedStyle(n); return { eventos: cs.pointerEvents, z: cs.zIndex };
+  });
+  ok("a neve não pega clique e fica atrás do texto", neve && neve.eventos === "none" && neve.z === "-1", JSON.stringify(neve));
+  // o texto continua pintado por cima da neve
+  const pintado = await page.evaluate(() => {
+    const f = document.querySelector("[data-boas-festas-frase]"); if (!f) return false;
+    const r = f.getBoundingClientRect();
+    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!el && f.contains(el);
+  });
+  ok("a frase de boas festas está pintada por cima de tudo", pintado);
+  await page.waitForTimeout(800);
+  const r = await rostos(page);
+  ok("o Quazar está de gorro", r.quazar.length > 0 && r.quazar.every((q) => q.natal && q.gorro && q.caixa === "-20 -36 280 280"), JSON.stringify(r.quazar));
+  ok("a Vanda está de gorro, e a imagem carregou", r.vanda.length > 0 && r.vanda.every((v) => /vanda-natal\.svg$/.test(v.src) && v.carregou), JSON.stringify(r.vanda));
+  // o rosto não muda de tamanho com o gorro: o do botão da caixa continua 28
+  await page.locator("[data-conversa-id]").first().click();
+  await page.waitForTimeout(1200);
+  ok("na conversa aberta, o fundo continua o de Natal", (await papel(page)) === "natal");
+  const botao = await page.evaluate(() => {
+    const b = document.querySelector("[data-copiloto-botao] [data-rosto-do-assistente], button [data-rosto-do-assistente]");
+    return b ? Math.round(b.getBoundingClientRect().width) : null;
+  });
+  ok("o rosto do Quazar no botão não mudou de tamanho (28)", botao === 28, String(botao));
+  ok("a neve não aparece na conversa aberta", await page.locator("[data-neve-de-natal]").count() === 0);
+  ok("a tela não estourou", !estouros.length, estouros.join(" | "));
+  await ctx.close();
+}
+
+// 2. Desligar em Configurações > Aparência
+console.log("\n2. Configurações > Aparência desliga, e a escolha fica");
+{
+  const { ctx, page, estouros } = await abrir({ natal: "sempre" });
+  await irParaAparencia(page);
+  const chave = page.locator("[data-chave-tema-natal]");
+  ok("a chave do tema natalino aparece", await chave.count() === 1);
+  ok("e diz que está ativado", ((await chave.innerText().catch(() => "")) || "").includes("Ativado"));
+  const botao = chave.locator("button").first();
+  ok("a chave diz que está ligada", (await botao.getAttribute("aria-checked").catch(() => null)) === "true"
+     || (await botao.getAttribute("aria-pressed").catch(() => null)) === "true");
+  await botao.click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  ok("desligada, diz que está desativado", ((await chave.innerText().catch(() => "")) || "").includes("Desativado"));
+  ok("a escolha fica guardada no navegador", (await page.evaluate(() => localStorage.getItem("zorvin-tema-natal"))) === "nao");
+  ok("os rostos tiram o gorro na hora", (await rostos(page)).quazar.every((q) => !q.gorro && q.caixa === "0 0 240 240"));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  ok("o fundo volta ao de sempre", (await papel(page)) === "sempre", await papel(page));
+  ok("a tela inicial sem boas festas", await page.locator("[data-boas-festas-frase]").count() === 0);
+  await page.reload();
+  await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  ok("depois de recarregar, continua desligado", (await papel(page)) === "sempre");
+  const r = await rostos(page);
+  ok("e a Vanda continua sem gorro", r.vanda.every((v) => /\/vanda\.svg$/.test(v.src)), JSON.stringify(r.vanda));
+  // religar
+  await irParaAparencia(page);
+  await page.locator("[data-chave-tema-natal] button").first().click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  ok("religado, o fundo de Natal volta", (await papel(page)) === "natal");
+  ok("a tela não estourou", !estouros.length, estouros.join(" | "));
+  await ctx.close();
+}
+
+// 3. Fora da época: nada, nem a chave, mesmo com "sim" guardado
+console.log("\n3. Fora da época, nada de Natal, nem a chave");
+{
+  const { ctx, page } = await abrir({ natal: "nunca", guardado: "sim" });
+  ok("o fundo é o de sempre", (await papel(page)) === "sempre");
+  ok("sem gorro", (await rostos(page)).quazar.every((q) => !q.gorro));
+  await irParaAparencia(page);
+  ok("a aba Aparência abriu", await page.getByText("Modo escuro").count() > 0);
+  ok("e não oferece o tema natalino", await page.locator("[data-chave-tema-natal]").count() === 0);
+  await ctx.close();
+}
+
+// 4. A bancada sem bandeira: desligado (as outras provas não veem o Natal)
+console.log("\n4. A bancada sem a bandeira desliga o tema");
+{
+  const { ctx, page } = await abrir({ natal: undefined });
+  ok("o fundo é o de sempre", (await papel(page)) === "sempre");
+  await ctx.close();
+}
+
+// 5. No celular, e com menos movimento
+console.log("\n5. No celular (390), e com o computador pedindo menos movimento");
+{
+  const { ctx, page, estouros } = await abrir({ natal: "sempre", largura: 390, altura: 844, celular: true, reduzir: true });
+  await irParaAparencia(page);
+  const caixa = await page.locator("[data-chave-tema-natal]").boundingBox().catch(() => null);
+  const tela = await page.evaluate(() => document.documentElement.clientWidth);
+  ok("a chave cabe na tela do celular", !!caixa && caixa.x >= 0 && caixa.x + caixa.width <= tela + 0.5, JSON.stringify(caixa));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  await page.locator("[data-conversa-id]").first().click();
+  await page.waitForTimeout(1200);
+  ok("na conversa do celular, o fundo é o de Natal", (await papel(page)) === "natal");
+  const rola = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  ok("a tela não rola de lado", !rola);
+  ok("a tela não estourou", !estouros.length, estouros.join(" | "));
+  await ctx.close();
+}
+{
+  const { ctx, page } = await abrir({ natal: "sempre", reduzir: true });
+  const anima = await page.evaluate(() => {
+    const f = document.querySelector("[data-floco]"); return f ? getComputedStyle(f).animationName : null;
+  });
+  ok("com menos movimento, a neve fica parada", anima === "none", String(anima));
+  await ctx.close();
+}
+
+// 6. Os pontinhos da linha do número, centralizados
+console.log("\n6. Os pontinhos (·) da linha do número ficam no meio da linha");
+{
+  const { ctx, page } = await abrir({ natal: undefined, largura: 1920, altura: 900 });
+  await page.locator("[data-conversa-id]").first().click();
+  await page.waitForTimeout(1200);
+  const medidas = await page.evaluate(() => {
+    const topo = document.querySelector("[data-topo-conversa]"); if (!topo) return null;
+    const pontos = [...topo.querySelectorAll("span")].filter((s) => s.children.length === 0 && s.textContent.trim() === "·");
+    return pontos.map((p) => {
+      const r = p.getBoundingClientRect();
+      const vizinho = p.nextElementSibling || p.parentElement;
+      const v = vizinho.getBoundingClientRect();
+      return { meioDoPonto: r.top + r.height / 2, meioDoVizinho: v.top + v.height / 2 };
+    });
+  });
+  ok("há pontinhos na linha do número", !!medidas && medidas.length >= 2, JSON.stringify(medidas));
+  ok("cada pontinho está no meio da altura do selo ao lado (até 2 pontos)",
+     !!medidas && medidas.length >= 2 && medidas.every((m) => Math.abs(m.meioDoPonto - m.meioDoVizinho) <= 2), JSON.stringify(medidas));
+  await ctx.close();
+}
+
+await nav.close();
+console.log(`\n${feitas - falhas}/${feitas} conferências passaram`);
+process.exit(falhas ? 1 : 0);
