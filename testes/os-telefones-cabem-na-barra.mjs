@@ -106,7 +106,7 @@ const medir = (page) => page.evaluate(() => {
   }));
   const pe = lista.querySelector("[data-telefones-continuam]");
   const divisor = lista.querySelector("[data-linhas-desativadas]");
-  const deBaixo = [...barra.querySelectorAll("[data-abrir-tarefas], [data-abrir-esperando], [aria-label='Mídias, documentos e links'], [data-controle-de-atendimento]")]
+  const deBaixo = [...barra.querySelectorAll("[data-abrir-tarefas], [data-abrir-esperando], [aria-label='Mídias, documentos e links']")]
     .map((el) => ({ qual: el.getAttribute("aria-label") || el.getAttribute("title") || el.tagName, ...r(el), pintado: pintado(el) }));
   const foto = [...barra.querySelectorAll("[role='button']")].find((el) => /configura/i.test(el.getAttribute("title") || ""));
   return {
@@ -127,6 +127,8 @@ const vaos = (cs) => cs.slice(1).map((c, i) => c.top - cs[i].bottom);
 const arred = (n) => Math.round(n * 10) / 10;
 
 // ------------------------------------------------------------------
+// o círculo medido na cena 1, sem a faixa: a régua da cena da faixa
+let tamSemFaixa = null;
 console.log("\n1. Na altura da tela do Rodrigo (585), os 8 telefones de Acordos cabem sem rolar");
 {
   const { ctx, page, estouros } = await abrir({ altura: 585 });
@@ -141,6 +143,7 @@ console.log("\n1. Na altura da tela do Rodrigo (585), os 8 telefones de Acordos 
   ok("todos PINTADOS no meio (nada por cima)", cs.length === 8 && cs.every((c) => c.pintado),
      cs.filter((c) => !c.pintado).map((c) => c.nome).join(", "));
   const tam = cs.length ? cs[0].w : 0;
+  if (tamSemFaixa === null) tamSemFaixa = tam;
   console.log(`  (medido: círculo de ${arred(tam)} pontos, vão de ${arred(vaos(cs)[0] || 0)}, lista de ${m ? arred(m.lista.clientHeight) : "?"})`);
   ok("o círculo encolheu (menor que 42)", cs.length > 0 && tam < 41.5, `${arred(tam)}`);
   ok("e só o necessário: não abaixo de 26, nem de 30 nesta altura", tam >= 30, `${arred(tam)}`);
@@ -242,7 +245,7 @@ console.log("\n4. A faixa vermelha no alto encolhe a barra, e os telefones conti
   ok("os 8 continuam cabendo, sem rolar", cs.length === 8 && !m.lista.rola && cs.every((c) => c.pintado && c.bottom <= m.lista.bottom + 0.5),
      m ? `${m.lista.scrollHeight} em ${m.lista.clientHeight}` : "");
   console.log(`  (medido com a faixa: círculo de ${cs[0] ? arred(cs[0].w) : "?"} pontos)`);
-  ok("e ficaram um pouco menores do que sem a faixa", cs.length === 8 && cs[0].w >= 26 && cs[0].w < 34, cs[0] ? `${arred(cs[0].w)}` : "");
+  ok("e ficaram um pouco menores do que sem a faixa", cs.length === 8 && tamSemFaixa > 0 && cs[0].w >= 26 && cs[0].w < tamSemFaixa - 0.5, cs[0] ? `${arred(cs[0].w)} (sem a faixa, ${arred(tamSemFaixa || 0)})` : "");
   await ctx.close();
 }
 

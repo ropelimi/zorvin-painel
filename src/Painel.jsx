@@ -14,7 +14,7 @@ import {
   Image as ImageIcon, Video,
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
-  Loader2, Headset, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
+  Loader2, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
@@ -18864,23 +18864,9 @@ export default function Painel({ sessao }) {
              style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", color: midiasAberta ? "#fff" : "#aebac1", background: midiasAberta ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
           <Images size={22} />
         </button>
-        {/* O CONTROLE DE ATENDIMENTO DO VANTORO (23/10), pedido do Rodrigo: a
-            tela de lá com as conversas abertas pela ordem de quem espera há
-            mais tempo. É um LINK, e não uma tela daqui: ela mora no Vantoro,
-            abre numa aba nova com o login de lá, e o Zorvin continua aberto
-            onde estava. Só com Vantoro, pela régua dos três estados de
-            `temVantoro.js`: sem ele, um ícone que leva a um sistema que a
-            instalação não tem é o programa quebrado. */}
-        {temVantoro === true && (
-          <a data-controle-de-atendimento href={enderecoNoVantoro("/cadastro/atendimento/")}
-             target="_blank" rel="noopener noreferrer"
-             title="Controle de atendimento (abre o Vantoro numa aba nova)"
-             aria-label="Controle de atendimento, no Vantoro"
-             style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, display: "flex", alignItems: "center",
-                      justifyContent: "center", color: "#aebac1", textDecoration: "none", flexShrink: 0 }}>
-            <Headset size={22} />
-          </a>
-        )}
+        {/* O ícone do Controle de atendimento do Vantoro (23/10) saiu em 01/12,
+            a pedido do Rodrigo: "Remova esse ícone, quase não utilizamos". A
+            prova `o-controle-de-atendimento-do-vantoro` confere que ele não volta. */}
         {/* A engrenagem saiu daqui. Ela e a foto logo abaixo faziam a MESMA
             coisa — abrir as Configurações — coladas uma na outra, e dois botões
             idênticos lado a lado não dão duas opções: dão a dúvida de qual é

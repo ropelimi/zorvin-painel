@@ -426,7 +426,7 @@ não é integração de outro cliente — é o programa quebrado.
 | Aba "Notas no Vantoro" | some |
 | Processos que a nota oferece, e a nota que sobe para a ficha | somem |
 | Link da Esteira ("por qual telefone falar") | nunca chega — degrada sozinho |
-| Ícone do Controle de atendimento, na barra lateral (23/10) | some |
+| Ícone do Controle de atendimento, na barra lateral (23/10) | some (e desde 01/12 não existe mais, com ou sem Vantoro) |
 
 **Quem responde é a PONTE**, por `GET /vantoro/status` — que já existia, aberta
 e com CORS, e nunca tinha sido chamada. Não é uma variável do painel, pela mesma
@@ -587,6 +587,17 @@ sem o selo; o selo também nos sem conversa; a linha sem quebrar no celular.
   dentro do cartão.
 
 ## O Controle de atendimento do Vantoro, a um clique (23/10)
+
+**O ícone saiu em 01/12**, a pedido do Rodrigo, com a foto da barra: *"Remova
+esse ícone, quase não utilizamos."* A tela continua no Vantoro, e o
+`enderecoNoVantoro` continua servindo o link da ficha completa. Com um ícone a
+menos embaixo, os telefones da barra ganharam espaço: na tela dele, os círculos
+passaram de 34 para 38 pontos. A prova `o-controle-de-atendimento-do-vantoro`
+foi INVERTIDA, e não apagada: confere que o ícone não volta (com Vantoro, com a
+ponte falhando e no celular) e que a ficha completa continua com o endereço
+certo. A cena da faixa de `os-telefones-cabem-na-barra` deixou de comparar com
+o 34 escrito à mão e compara com o círculo medido sem a faixa. O que está
+escrito abaixo é a história.
 
 Pedido do Rodrigo: *"Preciso de um ícone que leve para a tela de Controle de
 Atendimento, do Vantoro"* (`https://app.vantoro.com.br/cadastro/atendimento/`).

@@ -1,21 +1,22 @@
-// O ÍCONE DO CONTROLE DE ATENDIMENTO DO VANTORO (23/10).
+// O ÍCONE DO CONTROLE DE ATENDIMENTO DO VANTORO SAIU DA BARRA (01/12).
 //
-// Pedido do Rodrigo: um ícone na barra lateral que leve à tela "Controle de
-// atendimento" do Vantoro (https://app.vantoro.com.br/cadastro/atendimento/).
-// É um LINK para outro sistema, e esta prova confere o que faz dele um link
-// certo:
+// Ele entrou em 23/10, a pedido do Rodrigo: um link na barra lateral para a
+// tela "Controle de atendimento" do Vantoro. Em 01/12, com a foto da barra:
+// "Remova esse ícone, quase não utilizamos."
 //
-//   1. com Vantoro ele está na barra, aponta para a tela pedida e abre numa
-//      ABA NOVA — o Zorvin continua aberto onde estava;
-//   2. sem Vantoro ele não aparece (a ponte diz se há Vantoro, e não uma
-//      variável do painel);
-//   3. quando a pergunta à ponte FALHA, ele aparece: a régua dos três estados
-//      de `temVantoro.js`, a armadilha nº 2 do CLAUDE.md;
-//   4. enquanto a ponte não respondeu, ele espera escondido;
-//   5. no celular ele também está na barra, com o alvo de dedo de 40px;
-//   6. e a ficha completa do cliente sai do MESMO endereço do Vantoro.
+// Esta prova foi INVERTIDA, e não apagada: escrita ao contrário, é ela que
+// impede o ícone de voltar numa limpeza futura. Ela confere que:
+//
+//   1. com Vantoro, o ícone não está na barra, e nada na tela leva ao
+//      Controle de atendimento;
+//   2. nem quando a pergunta à ponte falha (o estado em que ele aparecia);
+//   3. nem no celular;
+//   4. o resto da barra continua (as Mídias, as Tarefas);
+//   5. e a ficha completa do cliente continua saindo do endereço do Vantoro
+//      (`enderecoNoVantoro`, que o ícone também usava).
 //
 // O Vantoro de verdade não é tocado: a rede para ele é respondida aqui.
+
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -73,83 +74,23 @@ const icone = (page) => page.locator("[data-controle-de-atendimento]");
 const barraDesenhou = async (page) => (await page.locator('[title="Mídias, documentos e links"]').count()) === 1;
 
 // ------------------------------------------------------------------
-console.log("\nCom Vantoro, o ícone está na barra e abre a tela pedida numa aba nova");
-{
-  const { ctx, page, estouros } = await abrirPainel("tem");
-  await page.waitForTimeout(900);
-  const quantos = await icone(page).count();
-  ok("o ícone está na barra lateral", quantos === 1 && await icone(page).isVisible(), `${quantos} ícones`);
-  ok("ele aponta para o Controle de atendimento do Vantoro",
-     (await icone(page).getAttribute("href").catch(() => null)) === TELA_PEDIDA,
-     String(await icone(page).getAttribute("href").catch(() => null)));
-  ok("ele abre numa aba nova, sem dar ao Vantoro acesso a esta aba",
-     (await icone(page).getAttribute("target").catch(() => null)) === "_blank"
-     && /noopener/.test((await icone(page).getAttribute("rel").catch(() => "")) || ""));
-  ok("ele diz o que é, para quem passa o mouse e para o leitor de tela",
-     /Controle de atendimento/.test((await icone(page).getAttribute("title").catch(() => "")) || "")
-     && /Controle de atendimento/.test((await icone(page).getAttribute("aria-label").catch(() => "")) || ""));
+const nadaLevaAoControle = (page) => page.evaluate(() =>
+  ![...document.querySelectorAll("a[href]")].some((a) => a.getAttribute("href").includes("/cadastro/atendimento")));
 
-  // O CLIQUE DE VERDADE. Guardado: sem o ícone, `click()` esperaria 30 s e
-  // estouraria a prova inteira, e uma prova que estoura não diz QUAL
-  // conferência viu o defeito.
-  let aba = null;
-  if (quantos === 1) {
-    [aba] = await Promise.all([
-      ctx.waitForEvent("page", { timeout: 8000 }).catch(() => null),
-      icone(page).click(),
-    ]);
-    if (aba) await aba.waitForURL(TELA_PEDIDA, { timeout: 8000 }).catch(() => {});
-  }
-  ok("clicar abre uma aba nova na tela pedida", aba !== null && aba.url() === TELA_PEDIDA,
-     aba ? aba.url() : "nenhuma aba nova");
-  ok("e o Zorvin continua aberto onde estava, com a lista de conversas",
-     page.url().startsWith(ENDERECO) && await page.locator("[data-conversa-nome]").first().isVisible());
-  ok("sem erro de JavaScript no caminho", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\nSem Vantoro, o ícone não aparece");
-{
-  const { ctx, page } = await abrirPainel("nao-tem");
+for (const [titulo, status, larg, alt] of [
+  ["Com Vantoro, no computador", "tem", 1500, 900],
+  ["A ponte respondendo 500", "quebrada", 1500, 900],
+  ["A ponte sem rede", "sem-rede", 1500, 900],
+  ["Com Vantoro, no celular", "tem", 390, 844],
+]) {
+  console.log(`\n${titulo}: o ícone não está na barra`);
+  const { ctx, page, estouros } = await abrirPainel(status, { largura: larg, altura: alt });
   await page.waitForTimeout(900);
   ok("a barra lateral desenhou", await barraDesenhou(page));
-  ok("e o ícone do Controle de atendimento não está nela", await icone(page).count() === 0);
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\nA pergunta à ponte que falha MOSTRA o ícone (falha não é ausência)");
-for (const [nome, status] of [["a ponte respondendo 500", "quebrada"], ["a ponte sem rede", "sem-rede"]]) {
-  const { ctx, page } = await abrirPainel(status);
-  await page.waitForTimeout(900);
-  ok(`${nome}: o ícone aparece`, await icone(page).count() === 1);
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\nEnquanto a ponte não respondeu, ele espera escondido");
-{
-  const { ctx, page } = await abrirPainel("demora", { demoraMs: 3000 });
-  await page.waitForTimeout(800);
-  ok("a barra lateral desenhou antes da resposta", await barraDesenhou(page));
-  ok("e o ícone ainda não está nela", await icone(page).count() === 0);
-  await page.waitForTimeout(3500);
-  ok("quando a ponte responde que há Vantoro, ele aparece", await icone(page).count() === 1);
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\nNo celular, ele também está na barra, com o alvo de dedo");
-{
-  const { ctx, page } = await abrirPainel("tem", { largura: 390, altura: 844 });
-  await page.waitForTimeout(900);
-  const caixa = await icone(page).boundingBox().catch(() => null);
-  ok("o ícone está na barra do celular", caixa !== null && await icone(page).isVisible());
-  ok("com pelo menos 40×40px, o alvo de dedo desta tela",
-     caixa !== null && caixa.width >= 40 && caixa.height >= 40,
-     caixa ? `${Math.round(caixa.width)}×${Math.round(caixa.height)}` : "sem ícone");
-  ok("e cabe na tela", caixa !== null && caixa.y + caixa.height <= 844 && caixa.x >= 0);
+  ok("o ícone do Controle de atendimento não está nela", await icone(page).count() === 0);
+  ok("e nenhum link leva ao Controle de atendimento", await nadaLevaAoControle(page));
+  ok("as Tarefas continuam na barra", await page.locator("[data-abrir-tarefas]").count() === 1);
+  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
