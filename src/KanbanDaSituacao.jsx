@@ -30,7 +30,7 @@ import { List, Hourglass, UserRound } from "lucide-react";
 import { supabase } from "./supabase";
 import { ABAS_DA_SITUACAO } from "./abasDaSituacao.js";
 import { nomeDoContato } from "./contato.js";
-import { diasDesde, corDaEspera } from "./espera.js";
+import { diasDesde, corDaEspera, AMBAR_DO_SELO } from "./espera.js";
 import { recortarPelosResponsaveis } from "./responsaveisDaLista.js";
 
 /** Quantos cartões cada coluna traz de uma vez. */
@@ -152,7 +152,7 @@ export default function KanbanDaSituacao({
                   <span data-numero-da-coluna={n}
                         style={{ minWidth: 20, height: 20, padding: "0 6px", boxSizing: "border-box", borderRadius: 10,
                                  fontSize: 11.5, fontWeight: 700, lineHeight: "20px", textAlign: "center",
-                                 background: k === "aguardando" && n > 0 ? "#d97706" : C.divider,
+                                 background: k === "aguardando" && n > 0 ? AMBAR_DO_SELO : C.panel,
                                  color: k === "aguardando" && n > 0 ? "#fff" : C.textSecondary }}>{n}</span>
                 )}
               </header>
@@ -207,7 +207,7 @@ export default function KanbanDaSituacao({
                           {c.nao_lidas > 0 && (
                             <span data-nao-lidas-no-cartao={c.nao_lidas}
                                   style={{ marginLeft: "auto", minWidth: 18, height: 18, padding: "0 5px", boxSizing: "border-box", borderRadius: 9,
-                                           background: C.green, color: "#fff", fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center" }}>{c.nao_lidas}</span>
+                                           background: C.botao, color: "#fff", fontSize: 11, fontWeight: 700, lineHeight: "18px", textAlign: "center" }}>{c.nao_lidas}</span>
                           )}
                         </span>
                       )}

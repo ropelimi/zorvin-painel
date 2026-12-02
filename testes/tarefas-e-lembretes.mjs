@@ -507,8 +507,11 @@ console.log("\n9. Os selos da linha do número NÃO se sobrepõem");
 // cabeçalho, que soma à conta da fila. A 1400 com a ficha a fila agora recolhe
 // no ⋮, e a linha do número ganha espaço para os selos escritos; a 1440 sem a
 // ficha, a fila solta come o espaço que os deixava escritos.
-for (const [largura, ficha, forma] of [[1280, "nao", "sim"], [1366, "nao", "sim"], [1400, "sim", "nao"],
-                                       [1440, "nao", "sim"], [1600, "sim", "sim"], [1920, "sim", "nao"]]) {
+// E O FUNIL DE ETAPAS SAIU (02/12): a etapa deixou a linha, e ficam DOIS
+// selos (o responsável e a tarefa). Com um a menos, eles ficam escritos em
+// mais larguras; só a 1366 sem a ficha a linha ainda os aperta.
+for (const [largura, ficha, forma] of [[1280, "nao", "nao"], [1366, "nao", "sim"], [1400, "sim", "nao"],
+                                       [1440, "nao", "nao"], [1600, "sim", "nao"], [1920, "sim", "nao"]]) {
   const { ctx, page } = await abrirPainel({ largura, ficha });
   await abrirConversa(page, NOMES.a);
   const m = await page.evaluate(() => {
@@ -530,7 +533,7 @@ for (const [largura, ficha, forma] of [[1280, "nao", "sim"], [1366, "nao", "sim"
     return { selos: sel.length, sobre, pintado, cortado: sel.some((e) => e.scrollWidth > e.clientWidth + 1),
              fora: rs.some((r) => r.right > l.right + 0.5), compacto: sel[0] && sel[0].getAttribute("data-selo-compacto") };
   });
-  ok(`${largura} (ficha ${ficha}): os três selos estão lá`, m && m.selos === 3, JSON.stringify(m));
+  ok(`${largura} (ficha ${ficha}): os dois selos estão lá (sem a etapa)`, m && m.selos === 2, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): nenhum por cima do outro`, m && !m.sobre && m.pintado, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): nenhum cortado nem fora da linha`, m && !m.cortado && !m.fora, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): ${forma === "sim" ? "em ícone" : "escritos"}`, m && m.compacto === forma, JSON.stringify(m));
