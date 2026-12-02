@@ -233,7 +233,13 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
      /\(\d{2}\)\s*\d/.test(doTelefone), doTelefone);
 
   // 2. O DEPARTAMENTO. Ele decide quais telefones a pessoa alcança.
-  ok("o departamento continua escrito no topo", /deptos?\./i.test(texto), texto.slice(0, 200));
+  //    DESDE 02/12 ELE MORA NO ALTO DA BARRA LATERAL, como um ícone (pedido do
+  //    Rodrigo: a linha do topo da lista saiu para ganhar espaço). Invertida, e
+  //    não apagada: a linha não volta ao topo, e o departamento continua dito,
+  //    no rótulo do ícone.
+  ok("o departamento não ocupa mais uma linha no topo da lista", !/deptos?\./i.test(texto), texto.slice(0, 200));
+  const rotuloDoDepto = await page.locator("[data-barra-lateral] [data-trocar-departamento]").first().getAttribute("aria-label").catch(() => null);
+  ok("e o ícone da barra lateral diz o departamento de agora", /Agora: \S/.test(rotuloDoDepto || "") && !/Agora: nenhum/.test(rotuloDoDepto || ""), rotuloDoDepto);
 
   // 3. A ORDEM DA LISTA. Ela mudou de lugar — saiu da fita e subiu para a
   //    linha dos ícones —, e mudar de lugar é onde um controle se perde.

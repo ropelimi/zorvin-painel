@@ -302,13 +302,13 @@ if (vale("5")) {
   ok("o Esc no menu do “/” apaga o “/”", (await page.locator(caixa).first().inputValue().catch(() => "x")) === "");
   ok("e a conversa continua aberta", await temCaixa(page));
   if (!(await temCaixa(page))) await abrirConversa(page, D.alvo);
-  ok("abri o menu de departamentos", await clicar(page, 'button[title="Trocar de departamento"]'));
+  ok("abri o menu de departamentos", await clicar(page, 'button[data-trocar-departamento]'));
   await page.waitForTimeout(400);
-  const aberto = await page.locator('button[title="Trocar de departamento"]').first().getAttribute("aria-expanded").catch(() => null);
+  const aberto = await page.locator('button[data-trocar-departamento]').first().getAttribute("aria-expanded").catch(() => null);
   ok("ele abriu", aberto === "true", `aria-expanded ${aberto}`);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
-  const depois = await page.locator('button[title="Trocar de departamento"]').first().getAttribute("aria-expanded").catch(() => null);
+  const depois = await page.locator('button[data-trocar-departamento]').first().getAttribute("aria-expanded").catch(() => null);
   ok("o Esc fecha o menu de departamentos", depois === "false", `aria-expanded ${depois}`);
   ok("e a conversa continua aberta", await temCaixa(page));
   await ctx.close();
