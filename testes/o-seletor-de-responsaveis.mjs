@@ -307,7 +307,9 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   ok("diz o que ele faz: a seção “Responsável” do painel de filtros",
      !/MOSTRAR AS CONVERSAS DE/.test(menu.texto) &&
      /Responsável/.test(await page.locator('[data-filtro-secao-botao="responsavel"]').innerText().catch(() => "")), menu.texto.slice(0, 80));
-  ok("oferece “Todos os responsáveis”", menu.todos && /Todos os responsáveis/.test(menu.texto));
+  // (02/12, a gaveta) "Todos os responsáveis" virou o "Limpar selecionados" do
+  // pé da seção (o mesmo `data-responsaveis-todos`).
+  ok("oferece “Limpar selecionados” (era “Todos os responsáveis”)", menu.todos && /Limpar selecionados/.test(menu.texto));
   ok("“Sem responsável” vem primeiro, depois você, depois a equipe pelo nome",
      JSON.stringify(menu.ordem) === JSON.stringify(["sem", EU, ISA, JEN]), JSON.stringify(menu.ordem));
   ok("você aparece como você", /Rodrigo Sousa \(você\)/.test(menu.texto));
@@ -320,7 +322,10 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   const resumoDoRascunho = await page.locator('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]').textContent().catch(() => "");
   ok("(02/12) antes do Pronto, a seção diz a Jenifer e o botão continua sem filtro",
      /JENIFER/.test(resumoDoRascunho || "") && r.rotulo === "Todos", JSON.stringify({ resumoDoRascunho, rotulo: r.rotulo }));
-  // (02/12) O ESC DESCARTA O RASCUNHO: fecha o painel sem aplicar nada.
+  // (02/12) O ESC DESCARTA O RASCUNHO: fecha o painel sem aplicar nada. Desde
+  // a gaveta, o primeiro Esc fecha a seção aberta e o segundo, o painel.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
   r = await retrato(page);
@@ -755,8 +760,12 @@ console.log("\n10. A pesquisa no menu, o Esc em degraus e o clique fora");
        && (await campo.first().inputValue().catch(() => "?")) === "");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
+    ok("o segundo Esc fecha a seção (02/12, a gaveta), e o painel continua",
+       (await page.locator("[data-menu-responsaveis]").count()) === 0 && (await retrato(page)).menu);
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
     let r = await retrato(page);
-    ok("o segundo Esc fecha o menu", !r.menu);
+    ok("o terceiro Esc fecha o painel", !r.menu);
     ok("e a conversa aberta atrás dele continua aberta", /JOANA/.test(r.topo), r.topo.slice(0, 40));
     await abrirMenu(page);
     ok("aberto de novo, a pesquisa vem vazia", (await campo.first().inputValue().catch(() => "?")) === "");

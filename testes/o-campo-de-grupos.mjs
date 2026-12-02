@@ -109,6 +109,9 @@ console.log("\n(02/12) O filtro de grupos saiu do painel de Filtros");
   ok("e as etiquetas continuam aqui dentro",
      (await page.locator("[data-menu-mais-filtros] [data-etiqueta-da-seta]").count()) > 0
        && /Gerenciar etiquetas/.test(texto), texto.slice(0, 300));
+  // Desde a gaveta (02/12), o primeiro Esc fecha a seção e o segundo, o painel.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
   ok("e fechar sem o Pronto não liga filtro nenhum",
