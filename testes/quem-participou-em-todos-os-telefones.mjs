@@ -86,7 +86,7 @@ console.log("\n1. A colega que respondeu em dois telefones, filtrada do SAC");
   await page.waitForTimeout(3500);
   const l = await linhas(page);
   const ids = l.map((x) => x.id);
-  ok("as três conversas dela aparecem", [DAQUI, ...DE_FORA].every((id) => ids.includes(id)), JSON.stringify(ids));
+  ok("as três conversas dela aparecem", ids.length >= 3 && [DAQUI, ...DE_FORA].every((id) => ids.includes(id)), JSON.stringify(ids));
   ok("e só elas", l.length === 3, JSON.stringify(ids));
   const deFora = l.filter((x) => DE_FORA.includes(x.id));
   ok("as de fora com o selo “Arquivo”", deFora.length === 2 && deFora.every((x) => x.selo === "Arquivo"), JSON.stringify(deFora));
@@ -95,7 +95,7 @@ console.log("\n1. A colega que respondeu em dois telefones, filtrada do SAC");
   ok("e a deste telefone vem primeiro", ids[0] === DAQUI, JSON.stringify(ids));
   const chamadas = await page.evaluate(() => globalThis.__CHAMADAS_DE_QUEM || []);
   ok("as duas funções foram perguntadas em todos os telefones",
-     ["atendentes_do_telefone", "conversas_por_atendente"].every((f) =>
+     chamadas.length >= 2 && ["atendentes_do_telefone", "conversas_por_atendente"].every((f) =>
        chamadas.some((c) => c.nome === f && c.args && c.args.p_todos_os_telefones === true)),
      JSON.stringify(chamadas.map((c) => [c.nome, c.args && c.args.p_todos_os_telefones])));
 
