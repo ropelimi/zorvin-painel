@@ -426,7 +426,7 @@ não é integração de outro cliente — é o programa quebrado.
 | Aba "Notas no Vantoro" | some |
 | Processos que a nota oferece, e a nota que sobe para a ficha | somem |
 | Link da Esteira ("por qual telefone falar") | nunca chega — degrada sozinho |
-| Ícone do Controle de atendimento, na barra lateral (23/10) | some |
+| Ícone do Controle de atendimento, na barra lateral (23/10) | some (e desde 01/12 não existe mais, com ou sem Vantoro) |
 
 **Quem responde é a PONTE**, por `GET /vantoro/status` — que já existia, aberta
 e com CORS, e nunca tinha sido chamada. Não é uma variável do painel, pela mesma
@@ -587,6 +587,17 @@ sem o selo; o selo também nos sem conversa; a linha sem quebrar no celular.
   dentro do cartão.
 
 ## O Controle de atendimento do Vantoro, a um clique (23/10)
+
+**O ícone saiu em 01/12**, a pedido do Rodrigo, com a foto da barra: *"Remova
+esse ícone, quase não utilizamos."* A tela continua no Vantoro, e o
+`enderecoNoVantoro` continua servindo o link da ficha completa. Com um ícone a
+menos embaixo, os telefones da barra ganharam espaço: na tela dele, os círculos
+passaram de 34 para 38 pontos. A prova `o-controle-de-atendimento-do-vantoro`
+foi INVERTIDA, e não apagada: confere que o ícone não volta (com Vantoro, com a
+ponte falhando e no celular) e que a ficha completa continua com o endereço
+certo. A cena da faixa de `os-telefones-cabem-na-barra` deixou de comparar com
+o 34 escrito à mão e compara com o círculo medido sem a faixa. O que está
+escrito abaixo é a história.
 
 Pedido do Rodrigo: *"Preciso de um ícone que leve para a tela de Controle de
 Atendimento, do Vantoro"* (`https://app.vantoro.com.br/cadastro/atendimento/`).
@@ -4004,6 +4015,84 @@ a etiqueta "Bli…"): as etiquetas sem cortar, todas, e o nome completo, com um
 
 Prova: `o-cabecalho-mostra-o-nome-e-as-etiquetas`, 34 conferências (1280, 1000
 e o celular a 390).
+
+## O tema natalino (01/12)
+
+Pedido do Rodrigo: *"quero que crie um tema natalino, que seja ligado por
+padrão para todos do escritório, com a possibilidade de quem quiser remover o
+tema possa fazer isso em Configurações > Aparência"*, e *"o nosso Quazar e a
+Vanda precisam entrar no espírito natalino também"*. As contas moram em
+`src/natal.js`.
+
+| onde | no Natal |
+|---|---|
+| o fundo da conversa | flocos, estrelas, pinheirinhos e presentes em traço fino (`data-papel-de-parede="natal"`), tão apagados quanto os pontinhos de sempre |
+| a tela de "Selecione uma conversa" | o Quazar e a Vanda de gorro, "Boas festas! 🎄 O Quazar e a Vanda desejam um feliz Natal." (`data-boas-festas-frase`) e uma neve leve (`data-neve-de-natal`) |
+| o rosto do Quazar, em todo lugar | de gorro de Papai Noel (`data-gorro-de-natal`): a moldura do desenho cresce (`viewBox` `-20 -36 280 280`) e o rosto encolhe dentro dela, e o tamanho na tela não muda |
+| o rosto da Vanda, em todo lugar | `public/vanda-natal.svg`: o mesmo desenho, com o gorro por cima. **Mudou o `vanda.svg`, muda o de Natal junto** |
+| Configurações > Aparência | a chave **Tema natalino** (`data-chave-tema-natal`) |
+
+- **Ligado por padrão** (`!== "nao"`, a régua da tarja e da ficha fixa), e a
+  escolha é **do navegador**, como o som do aviso;
+- **só na época, de 01/12 a 06/01 (Dia de Reis)**: fora dela o tema some
+  sozinho, e a chave some da tela. A escolha de quem desligou fica guardada
+  para o ano seguinte;
+- **um lugar só, com quem ouve** (`useTemaNatal`, `useSyncExternalStore`): a
+  chave tira o gorro de todos os rostos na hora, e outra guia acompanha pelo
+  evento `storage`;
+- **a neve só na tela inicial**, e não na conversa aberta, onde passaria por
+  cima do que se lê. Ela fica atrás do texto (`zIndex: -1` dentro de um
+  `isolation`), não pega clique, e para quem pediu ao computador menos
+  movimento fica parada;
+- **nada mudou nas bolhas, nos botões nem nas cores do tema**: o Natal mora no
+  fundo e nos dois rostos, e a tela continua a do WhatsApp Web.
+
+### Os enfeites, e o verde na frente (01/12, o segundo pedido)
+
+*"Pode enfeitar bem o Zorvin. Coloque alguns personagens, presentes, árvores
+de Natal, etc. Mude os ícones, coisas assim, sem prejudicar as informações
+para não atrapalhar os usuários. Prefira a cor verde ao invés do vermelho."*
+Os desenhos moram em `src/EnfeitesDeNatal.jsx`, todos em SVG, sem arquivo para
+baixar.
+
+| onde | o enfeite |
+|---|---|
+| os gorros do Quazar e da Vanda | **verdes**, com o pompom e a faixa brancos |
+| o alto da lista e o da conversa | luzinhas verdes, douradas e brancas, que piscam devagar (`data-luzinhas`, 12 pontos, sem pegar clique) |
+| a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, a Vanda, e o **Quazar de corpo inteiro** (`src/QuazarDeCorpoInteiro.jsx`, pedido "deixa o Quazar inteiro, corpo inteiro"): **o desenho é o da apresentação dele** ("O Quazar precisa ser fiel a imagem que criamos em sua apresentação"), copiado caminho por caminho do slide de abertura: o corpo claro, o colete marrom com a camisa em V e os botões dourados, a gola, uma asa na cintura e a outra fazendo joia, as patas laranja, e o gorro verde por cima (`data-cabeca-do-quazar`, `data-colete-do-quazar`, `data-joia-do-quazar`). Mudou o desenho da apresentação, muda aqui junto. A frase de boas festas em verde |
+| o sino das Tarefas, na barra | o sino de Natal, dourado, com laço verde (`data-sino-de-natal`): continua sino |
+| a sua foto, no pé da barra | um gorrinho verde (`data-gorro-na-foto`) |
+| a aba escolhida (Novos, Em Atendimento, Finalizados) | o risco de baixo listrado de verde, como uma bengala doce |
+
+**A régua dos enfeites:** não pegam clique, não cobrem botão nem texto e não
+mudam o tamanho de nada; o ícone trocado diz a mesma coisa. O vermelho só
+aparece pequeno (uma bola da árvore, o laço do sino). A prova confere, no meio
+de cada botão do alto, que o que está pintado é o botão, e não as luzinhas.
+
+**A bancada desliga o tema** (`__NATAL = "nunca"`, em `src/bancada.js`), e a
+prova que quer o Natal pede `"sempre"`: sem isso, toda prova rodada em dezembro
+mediria outra tela que a de janeiro.
+
+**Junto, da verificação do layout:** os pontinhos (`·`) da linha do número, no
+alto da conversa, ficavam no alto da linha, e não no meio (o selo ao lado é
+mais alto que a letra, e o pontinho esticava junto). Hoje cada um tem
+`alignSelf: "center"`.
+
+Prova: `o-tema-natalino`, 46 conferências em seis cenas: dezembro sem escolha
+guardada (o fundo, as boas festas, a neve atrás do texto, os dois gorros, o
+rosto do botão com os mesmos 28 pontos, e a neve fora da conversa aberta); a
+chave em Configurações > Aparência (desliga na hora, guarda, recarrega e
+religa); fora da época (nada, nem a chave); a bancada sem a bandeira; o celular
+a 390, com menos movimento; e os pontinhos no meio da linha.
+
+**11 sabotagens e 11 pegas**, rodadas uma a uma: o padrão desligado; sem a
+época; a Vanda sem o gorro; o gorro sem a moldura maior (cortado); a neve sem o
+menos movimento; a neve por cima do texto; a chave sem avisar os rostos; a
+bancada sem desligar; a chave fora da época; o fundo de sempre com a marca de
+Natal; e os pontinhos no alto. **Duas vazaram na primeira rodada, e as duas
+eram da prova**: ela lia a marca do fundo, e não o desenho; e media a caixa do
+pontinho, que o flex estica, e não onde o caractere está desenhado (hoje, por
+um `Range`).
 
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 

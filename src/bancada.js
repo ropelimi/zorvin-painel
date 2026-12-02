@@ -43,6 +43,10 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 //  esperando o segundo.
 // ============================================================
 
+// O TEMA NATALINO (01/12) NA BANCADA: desligado, a não ser que a prova peça
+// ("sempre"). Sem isso, toda prova rodada em dezembro veria o gorro do
+// Quazar e o fundo de Natal, e mediria outra tela que a de janeiro.
+if (typeof globalThis !== "undefined" && globalThis.__NATAL === undefined) globalThis.__NATAL = "nunca";
 /** A resposta que o `postgrest-js` devolve quando a consulta é ABORTADA.
  *
  *  Copiada da forma dele, e não inventada: sem CÓDIGO nenhum (`code: ""`) e com

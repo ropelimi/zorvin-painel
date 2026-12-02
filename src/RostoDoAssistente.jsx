@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { useTemaNatal } from "./natal.js";
 
 // O ROSTO DO QUAZAR (05/11), o assistente oficial do Zorvin: um pato malandro,
 // de óculos escuros e topete, de frente. Ver "O Quazar" no CLAUDE.md.
@@ -20,8 +21,12 @@ import { useId } from "react";
 /** O rosto, quadrado: `tamanho` em pixels. */
 export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null }) {
   const p = "zq" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  // NO NATAL (01/12), O GORRO: a moldura cresce para cima e para os lados, e o
+  // rosto encolhe um pouco dentro dela (86%), para o gorro caber sem ser
+  // cortado. O tamanho na tela continua o mesmo: nada em volta se mexe.
+  const natal = useTemaNatal();
   return (
-    <svg data-rosto-do-assistente viewBox="0 0 240 240" width={tamanho} height={tamanho}
+    <svg data-rosto-do-assistente data-natal={natal ? "" : undefined} viewBox={natal ? "-20 -36 280 280" : "0 0 240 240"} width={tamanho} height={tamanho}
          role={titulo ? "img" : undefined} aria-label={titulo || undefined} aria-hidden={titulo ? undefined : true}
          focusable="false" style={{ flexShrink: 0, display: "block", ...(style || {}) }}>
       <defs>
@@ -61,6 +66,19 @@ export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null })
       <ellipse cx="134" cy="160" rx="4" ry="2.6" fill="#9C620C"/>
       <path d="M86 180 C104 187 130 187 150 179 C156 176 160 172 162 166" fill="none" stroke="#9C620C" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round"/>
       <path d="M94 192 C108 201 132 201 146 192 C144 204 132 210 120 210 C108 210 96 204 94 192 Z" fill="#E38E14" stroke="#9C620C" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round"/>
+      {natal && <GorroDoQuazar />}
     </svg>
+  );
+}
+
+// O gorro de Natal, VERDE (o Rodrigo prefere o verde ao vermelho), sobre o topete, com a ponta caindo para a direita.
+export function GorroDoQuazar() {
+  return (
+    <g data-gorro-de-natal>
+      <path d="M50 44 C58 -2 110 -30 162 -28 C198 -26 222 -4 232 26 C220 22 208 24 198 32 C196 36 194 40 192 44 Z" fill="#1F9D55" stroke="#0E6B37" strokeWidth="6" strokeLinejoin="round"/>
+      <path d="M96 -2 C120 -18 150 -22 176 -16" fill="none" stroke="#6FE3A0" strokeWidth="6" strokeLinecap="round" opacity="0.6"/>
+      <rect x="38" y="32" width="164" height="34" rx="17" transform="rotate(-6 120 49)" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
+      <circle cx="236" cy="30" r="18" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
+    </g>
   );
 }

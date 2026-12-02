@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="vanda-titulo">
+  <title id="vanda-titulo">Vanda, a IA do Vantoro (com gorro de Natal)</title>
+  <!-- Vanda (24/11): a vaga-lume que ilumina cada intimação. De frente, inteira: um par de asas
+       translúcidas atrás dos ombros, a roupinha grafite com o broche "V", dois bracinhos (um acena)
+       e a lanterna acesa embaixo. Cores da marca: dourado #b6862c, grafite #14161b, creme #f6efdf. -->
+  <defs>
+    <radialGradient id="vd-brilho" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe7a3" stop-opacity=".95"/>
+      <stop offset=".45" stop-color="#f3c45a" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#f3c45a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="vd-luz" cx="0.5" cy="0.62" r="0.62">
+      <stop offset="0" stop-color="#fffbe6"/>
+      <stop offset=".5" stop-color="#ffe08a"/>
+      <stop offset="1" stop-color="#f0b84e"/>
+    </radialGradient>
+    <linearGradient id="vd-roupa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3f4a"/>
+      <stop offset="1" stop-color="#1b1e25"/>
+    </linearGradient>
+    <linearGradient id="vd-escudo" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4c86c"/>
+      <stop offset="1" stop-color="#c98a2a"/>
+    </linearGradient>
+    <linearGradient id="vd-asa" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#dfe8f2" stop-opacity=".5"/>
+    </linearGradient>
+  </defs>
+
+  <!-- o brilho da lanterna -->
+  <circle cx="120" cy="196" r="46" fill="url(#vd-brilho)"/>
+
+  <!-- um par de asas, atrás dos ombros -->
+  <g stroke="#b9c6d4" stroke-width="1.8" fill="url(#vd-asa)">
+    <path d="M106 132 C92 96 62 70 40 74 C22 78 26 104 46 122 C64 138 92 142 106 140 Z"/>
+    <path d="M134 132 C148 96 178 70 200 74 C218 78 214 104 194 122 C176 138 148 142 134 140 Z"/>
+  </g>
+  <g stroke="#b9c6d4" stroke-width="1.2" fill="none" opacity=".85" stroke-linecap="round">
+    <path d="M104 136 C88 114 70 96 50 88"/><path d="M102 138 C86 128 66 118 46 112"/>
+    <path d="M136 136 C152 114 170 96 190 88"/><path d="M138 138 C154 128 174 118 194 112"/>
+  </g>
+
+  <!-- a lanterna: a ponta do corpo, acesa, logo abaixo da roupinha -->
+  <ellipse cx="120" cy="194" rx="27" ry="24" fill="url(#vd-luz)" stroke="#d29a35" stroke-width="2.2"/>
+  <ellipse cx="111" cy="203" rx="7" ry="4.5" fill="#ffffff" opacity=".75"/>
+
+  <!-- a roupinha (um vestidinho grafite, com a barra dourada) -->
+  <path d="M100 122 C108 118 132 118 140 122 C148 136 154 158 156 176 C142 186 98 186 84 176 C86 158 92 136 100 122 Z"
+        fill="url(#vd-roupa)" stroke="#b6862c" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M88 170 C104 179 136 179 152 170" fill="none" stroke="#e8c88a" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M104 130 C108 140 112 156 112 168" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity=".1"/>
+  <!-- o broche "V" no peito -->
+  <circle cx="120" cy="146" r="10" fill="#f6efdf" stroke="#b6862c" stroke-width="2"/>
+  <path d="M115.4 142 l4.6 9 l4.6 -9" fill="none" stroke="#b6862c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- dois bracinhos: um acena, o outro descansa -->
+  <g stroke="#b6862c" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M98 134 C86 142 80 154 78 166"/>
+    <path d="M142 132 C158 128 170 120 178 108"/>
+  </g>
+  <circle cx="77" cy="169" r="6.5" fill="#f6efdf" stroke="#b6862c" stroke-width="2.4"/>
+  <circle cx="180" cy="104" r="6.5" fill="#f6efdf" stroke="#b6862c" stroke-width="2.4"/>
+  <g stroke="#ffd76a" stroke-width="2.2" stroke-linecap="round">
+    <path d="M190 96 l5 -4"/><path d="M192 106 l6 1"/>
+  </g>
+
+  <!-- antenas, com a pontinha enrolada -->
+  <g stroke="#b6862c" stroke-width="3" stroke-linecap="round" fill="none">
+    <path d="M108 52 C102 36 92 24 80 20 C74 18 72 24 77 26"/>
+    <path d="M132 52 C138 36 148 24 160 20 C166 18 168 24 163 26"/>
+  </g>
+
+  <!-- o capuz dourado sobre a cabeça (a marca do vaga-lume) -->
+  <path d="M120 44 C152 44 168 64 168 90 C168 112 150 124 120 124 C90 124 72 112 72 90 C72 64 88 44 120 44 Z" fill="url(#vd-escudo)" stroke="#9c6a20" stroke-width="2.2"/>
+  <path d="M92 62 C100 52 112 49 124 49" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity=".35"/>
+
+  <!-- rosto -->
+  <ellipse cx="120" cy="94" rx="34" ry="24" fill="#f6efdf"/>
+  <ellipse cx="106" cy="92" rx="8.5" ry="10" fill="#14161b"/>
+  <ellipse cx="134" cy="92" rx="8.5" ry="10" fill="#14161b"/>
+  <circle cx="109" cy="88" r="3.2" fill="#ffffff"/>
+  <circle cx="137" cy="88" r="3.2" fill="#ffffff"/>
+  <circle cx="104" cy="96" r="1.5" fill="#ffffff" opacity=".85"/>
+  <circle cx="132" cy="96" r="1.5" fill="#ffffff" opacity=".85"/>
+  <g stroke="#14161b" stroke-width="2.2" stroke-linecap="round">
+    <path d="M97 84 l-5 -3"/><path d="M99 80 l-3 -5"/>
+    <path d="M143 84 l5 -3"/><path d="M141 80 l3 -5"/>
+  </g>
+  <circle cx="94" cy="105" r="4.8" fill="#f2b8a8" opacity=".8"/>
+  <circle cx="146" cy="105" r="4.8" fill="#f2b8a8" opacity=".8"/>
+  <path d="M112 105 q8 8 16 0" fill="none" stroke="#14161b" stroke-width="2.4" stroke-linecap="round"/>
+
+  <!-- faíscas de luz -->
+  <g fill="#ffd76a">
+    <circle cx="64" cy="206" r="2.6"/><circle cx="52" cy="194" r="1.8"/><circle cx="178" cy="214" r="2.4"/><circle cx="188" cy="190" r="2"/>
+    <path d="M200 52 l2 6 l6 2 l-6 2 l-2 6 l-2 -6 l-6 -2 l6 -2 Z"/>
+    <path d="M40 54 l1.5 4.5 l4.5 1.5 l-4.5 1.5 l-1.5 4.5 l-1.5 -4.5 l-4.5 -1.5 l4.5 -1.5 Z"/>
+  </g>
+  <!-- o gorro de Natal, verde (01/12): sobre o capuz, com a ponta caindo para a direita -->
+  <g id="gorro-de-natal">
+    <path d="M80 54 C84 20 114 2 146 4 C170 6 186 22 192 42 C184 40 176 42 170 48 C168 50 166 52 164 54 Z" fill="#1f9d55" stroke="#0e6b37" stroke-width="2.6" stroke-linejoin="round"/>
+    <path d="M104 16 C118 8 136 6 152 10" fill="none" stroke="#6fe3a0" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+    <rect x="72" y="46" width="96" height="20" rx="10" transform="rotate(-5 120 56)" fill="#ffffff" stroke="#c9ced3" stroke-width="2.4"/>
+    <circle cx="194" cy="44" r="11" fill="#ffffff" stroke="#c9ced3" stroke-width="2.4"/>
+  </g>
+</svg>
