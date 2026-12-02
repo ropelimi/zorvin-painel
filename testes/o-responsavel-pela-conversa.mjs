@@ -29,7 +29,7 @@
 //      por `elementFromPoint`, e não pelo retângulo: um ancestral com
 //      `overflow: hidden` recortaria o menu sem o retângulo saber (foi o que
 //      aconteceu com o menu de etiquetas em 29/09).
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -183,8 +183,10 @@ console.log("\nSem a coluna no banco, o painel não oferece o que não pode grav
      (await page.locator("[data-minhas-opcao]").count()) === 0);
   // O CONTRASTE: o menu abriu de verdade. Sem esta, a de cima passaria num
   // menu que não abriu.
-  ok("(o menu de filtros abriu — Grupos está lá)",
-     (await page.locator("[data-grupos-opcao]").count()) > 0);
+  // (02/12) "Grupos" saiu da seção Tags; o contraste passou a ser a própria
+  // lista de etiquetas, com o "Limpar selecionadas".
+  ok("(o menu de filtros abriu — a lista de etiquetas e o “Limpar selecionadas” estão lá)",
+     (await page.locator("[data-menu-mais-filtros]").count()) > 0 && (await page.locator("[data-limpar-tags]").count()) > 0);
   ok("sem erro de JavaScript no caminho", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -372,7 +374,10 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
   ok("e NÃO oferece mais “Minhas conversas”", (await page.locator("[data-minhas-opcao]").count()) === 0);
   const textoDaGaveta = await page.locator("[data-menu-mais-filtros]").first().innerText().catch(() => "");
   ok("nem pelo nome", textoDaGaveta.length > 0 && !/Minhas conversas/.test(textoDaGaveta), textoDaGaveta);
-  ok("e o resto da gaveta continua (os grupos)", (await page.locator("[data-grupos-opcao]").count()) === 1);
+  // (02/12) INVERTIDA: "Grupos" também saiu da gaveta (agora só etiquetas);
+  // o resto que continua é o "Limpar selecionadas".
+  ok("(02/12) e a gaveta é só de etiquetas: sem “Grupos”, com o “Limpar selecionadas”",
+     (await page.locator("[data-grupos-opcao]").count()) === 0 && (await page.locator("[data-limpar-tags]").count()) === 1);
   await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(300);
 
@@ -381,7 +386,8 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
     await abrirFiltros(page, "responsavel");
     await page.waitForTimeout(300);
     const deu = await clicarSeExiste(page, '[data-responsavel-opcao="u1"]');
-    await page.keyboard.press("Escape").catch(() => {});
+    // (02/12) a escolha só vale com o "Pronto" (o Esc descartaria).
+    await aplicarFiltros(page);
     await page.waitForTimeout(2500);
     return deu;
   }

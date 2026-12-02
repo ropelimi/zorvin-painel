@@ -6,7 +6,7 @@
 // por etiqueta — só enxerga essas 200. Num telefone com 1.200 conversas, o
 // resto simplesmente não existe para essas duas funções, e nada na tela diz
 // isso: o filtro mostra uma lista curta com cara de lista inteira.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 const URL = ENDERECO;
 let falhas = 0, feitas = 0;
@@ -69,6 +69,8 @@ console.log("\nO filtro por etiqueta");
   await abrirFiltros(page, "tags");
   await page.waitForTimeout(400);
   await page.locator('[data-etiqueta-da-seta="t-urgente"]').click();
+  // Desde 02/12 o filtro só vale depois do "Pronto".
+  await aplicarFiltros(page);
   await page.waitForTimeout(2500);
 
   const nomes = await nomesNaTela();
@@ -87,7 +89,11 @@ console.log("\nUma etiqueta não é a outra");
 {
   await abrirFiltros(page, "tags");
   await page.waitForTimeout(400);
+  // Desde 02/12 as tags se somam: "Limpar selecionadas" tira a Urgente antes,
+  // e só o "Pronto" troca o filtro.
+  await page.locator("[data-limpar-tags]").click({ timeout: 5000 }).catch(() => {});
   await page.locator('[data-etiqueta-da-seta="t-aguardando"]').click();
+  await aplicarFiltros(page);
   await page.waitForTimeout(2500);
   const nomes = await nomesNaTela();
   ok("filtrar por outra etiqueta mostra só as dela", nomes.length === 1,

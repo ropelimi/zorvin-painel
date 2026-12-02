@@ -23,7 +23,7 @@
 //   * sem conversa nenhuma, nenhum "Sugerido", e o título diz isso;
 //   * a leitura das mensagens que falha é dita, e não vira sugestão chutada;
 //   * cada telefone com conversa diz em qual aba ela mora (09/11): aberta
-//     ("Novos", "Em Atendimento") ou finalizada ("Finalizados", "Arquivada");
+//     ("Novas", "Em Atendimento") ou finalizada ("Finalizadas", "Arquivada");
 //     sem o 028 só a arquivada tem selo, e a janela funciona como antes.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
@@ -172,9 +172,9 @@ async function abrir(ct, { quebrar = false, largura = 1400, sem028 = false } = {
   corDoEmAtendimento = por("a7").corSit;
   ok("1: o Acordos 1 diz que a conversa está em atendimento", por("a7").situacao === "aberto" && por("a7").seloSit === "Em Atendimento",
      JSON.stringify([por("a7").situacao, por("a7").seloSit]));
-  ok("1: o SAC diz que está finalizada", por("a5").situacao === "finalizado" && por("a5").seloSit === "Finalizados",
+  ok("1: o SAC diz que está finalizada", por("a5").situacao === "finalizado" && por("a5").seloSit === "Finalizadas",
      JSON.stringify([por("a5").situacao, por("a5").seloSit]));
-  ok("1: o Arquivo diz Arquivada, e não Finalizados", por("a13").situacao === "arquivada" && por("a13").seloSit === "Arquivada",
+  ok("1: o Arquivo diz Arquivada, e não Finalizadas", por("a13").situacao === "arquivada" && por("a13").seloSit === "Arquivada",
      JSON.stringify([por("a13").situacao, por("a13").seloSit]));
   ok("1: o título explica aberta e finalizada",
      /em aberto/i.test(por("a7").tituloSit) && /finalizada/i.test(por("a5").tituloSit) && /arquivada/i.test(por("a13").tituloSit),
@@ -200,7 +200,7 @@ async function abrir(ct, { quebrar = false, largura = 1400, sem028 = false } = {
 }
 
 // ---- 2. o cliente respondeu por último ----
-// (corDoEmAtendimento vem da cena 1: o Novos tem de ter outra cor.)
+// (corDoEmAtendimento vem da cena 1: o Novas tem de ter outra cor.)
 {
   const { ctx, estouros, ler } = await abrir(C2);
   const e = await ler();
@@ -211,11 +211,11 @@ async function abrir(ct, { quebrar = false, largura = 1400, sem028 = false } = {
   ok("2: o SAC diz Cliente respondeu", /^Cliente respondeu · /.test(por("a5").ultima), por("a5").ultima);
   ok("2: o Acordos 1 diz Nossa última mensagem", /^Nossa última mensagem · /.test(por("a7").ultima), por("a7").ultima);
   ok("2: o título fala de dois", /já conversam com este cliente · 2/i.test(e.titulos[0]?.texto || ""), JSON.stringify(e.titulos));
-  ok("2: o SAC diz Novos (aberta, ninguém respondeu)", por("a5").situacao === "aguardando" && por("a5").seloSit === "Novos",
+  ok("2: o SAC diz Novas (aberta, ninguém respondeu)", por("a5").situacao === "aguardando" && por("a5").seloSit === "Novas",
      JSON.stringify([por("a5").situacao, por("a5").seloSit]));
-  ok("2: o Acordos 1 diz Finalizados", por("a7").situacao === "finalizado" && por("a7").seloSit === "Finalizados",
+  ok("2: o Acordos 1 diz Finalizadas", por("a7").situacao === "finalizado" && por("a7").seloSit === "Finalizadas",
      JSON.stringify([por("a7").situacao, por("a7").seloSit]));
-  ok("2: o Novos tem uma cor própria (âmbar), diferente da finalizada e da Em Atendimento",
+  ok("2: o Novas tem uma cor própria (âmbar), diferente da finalizada e da Em Atendimento",
      !!por("a5").corSit && por("a5").corSit !== por("a7").corSit && por("a5").corSit !== corDoEmAtendimento,
      JSON.stringify([por("a5").corSit, por("a7").corSit, corDoEmAtendimento]));
   ok("2: sem erro na tela", estouros.length === 0, estouros.join(" | "));

@@ -282,7 +282,7 @@ export function QuazarANoite({ cx, C, depId, linha, temColuna, aoMudar, aoAvisar
         <br />
         <b>Valendo, ele responde de verdade:</b> espera 1 minuto depois da última mensagem do cliente (para
         responder tudo de uma vez), se apresenta pelo nome e conversa enquanto o cliente escrever. A
-        resposta aparece na conversa com o rosto dele, e o cliente continua em Novos, esperando a equipe.
+        resposta aparece na conversa com o rosto dele, e o cliente continua em Novas, esperando a equipe.
       </div>
       {!linha ? (
         <div data-quazar-sem-linha style={{ fontSize: 13, color: C.textSecondary }}>

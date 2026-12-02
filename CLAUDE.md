@@ -3147,6 +3147,16 @@ busca."*
   (`listaDeTodosOsTelefones`): o selo do telefone, as deste telefone primeiro, e
   o clique que leva ao telefone dela;
 - **o número do Quazar e da Vanda** conta todos os telefones, com o 080.
+- **o número de cada um é "deste telefone/de todos"** (02/12, pedido do
+  Rodrigo: *"algo como 30/100 que significa 30 conversas no telefone que está
+  selecionado … e 100 conversas no total em todos os telefones"*), no Quazar,
+  na Vanda e em cada pessoa (`data-numero-de-quem`, com
+  `data-conversas-no-telefone` e `data-conversas-total`), com o `title` dizendo
+  os dois por extenso. A lista das pessoas pede `atendentes_do_telefone` duas
+  vezes (todos os telefones, e depois só este); a segunda que falha deixa só o
+  total. **A ordem continua pelo total.** Num banco sem o 080, um número só,
+  deste telefone. A abertura do painel não ganha rodada de rede (a `partida`
+  passou);
 
 Prova: `quem-participou-em-todos-os-telefones`, 18 conferências (a colega com
 conversas em dois telefones: o número, as três linhas com o selo, a deste
@@ -6305,6 +6315,42 @@ responsável, tags e ordem ao padrão; **"Pronto"** fecha.
   `testes/navegador.mjs`.
 
 Prova: `a-fileira-de-icones-e-os-filtros`.
+
+### O filtro só vale no "Pronto", e as tags com várias escolhas (02/12, a segunda rodada)
+
+Pedido do Rodrigo, com duas fotos: *"No 'Filtro' pode remover
+'Departamentos'. Em 'Tags' pode remover essas opções [Todas as conversas, Com
+tarefa para hoje, Grupos], deixando apenas tags e com a possibilidade de
+escolher mais de uma tag, e inclua a opção 'Limpar selecionadas'. E tudo que
+eu selecionar no filtro, não é para já filtrar, o filtro deve valer apenas
+após o usuário clicar no botão 'Pronto'."* E, no mesmo dia: *"'Novos' e
+'Finalizados' mude os nomes para 'Novas' e 'Finalizadas'."*
+
+| | agora |
+|---|---|
+| Departamentos | saiu do painel; trocar de departamento continua no prédio da barra lateral |
+| Tags | só as etiquetas, cada uma com uma caixa de marcar (`data-etiqueta-da-seta`); várias podem ser marcadas, e vale a conversa com QUALQUER uma delas, em todos os telefones; **Limpar selecionadas** (`data-limpar-tags`) desmarca todas |
+| "Com tarefa para hoje" e "Grupos" | saíram; a foto da tela que voltar com eles volta em "Tudo" (`FILTROS_QUE_SAIRAM`) |
+| escolher | muda só o **rascunho** (`rascunhoDosFiltros`): nada filtra e nada fecha |
+| **Pronto** (`data-aplicar-filtros`) | aplica o rascunho e fecha |
+| o X, o Esc, o clique fora | descartam o rascunho |
+| Limpar filtros | limpa o rascunho, e vale no Pronto |
+| o resumo de cada seção | diz o rascunho; o botão Filtros e o número dele, o que está valendo |
+
+- **O filtro das etiquetas guarda "tag:<id>,<id>"** (`idsDasTagsDoFiltro`): a
+  leitura no banco pede `.in("tag_id", …)` e tira as conversas repetidas.
+- **Os ícones da fileira ficaram menores** (pedido do Rodrigo, com a foto:
+  *"Deixa os ícones um pouco menores, faça de uma forma que fique um visual
+  premium"*): a pastilha de 30×24 virou um círculo de 24, o desenho tem 13
+  pontos e traço mais fino, o número 10,5; o escolhido troca a borda grossa
+  por um contorno de 1 ponto e uma sombra suave na cor dele.
+- **As abas se chamam Novas, Em Atendimento e Finalizadas**
+  (`ABAS_DA_SITUACAO`); os valores do banco não mudaram. Os "Finalizados" do
+  Painel de números continuam: lá são protocolos.
+- **As provas abrem e aplicam pelo `escolherNoFiltro` e pelo `aplicarFiltros`**
+  (`testes/navegador.mjs`). As que escolhiam e esperavam a lista mudar na hora
+  passaram a apertar "Pronto"; as cenas dos filtros de grupos e de tarefas e
+  da seção de departamentos foram INVERTIDAS (a opção não volta).
 
 ## O funil é o quadro das três abas (02/12)
 

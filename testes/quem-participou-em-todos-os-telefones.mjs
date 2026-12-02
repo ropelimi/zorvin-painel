@@ -62,7 +62,7 @@ async function abrir(bandeiras = {}) {
   return { ctx, page, estouros };
 }
 
-/** Abre o menu "Quem participou" e devolve o número ao lado da Tessa. */
+/** Abre o menu "Quem participou" e devolve o número ao lado da Tessa ("deste telefone/de todos"). */
 async function abrirMenu(page) {
   if (!(await page.locator("[data-menu-quem]").count())) {
     await clicar(page, '[data-grupo="quem"]');
@@ -71,8 +71,9 @@ async function abrirMenu(page) {
   return page.evaluate((nome) => {
     const el = [...document.querySelectorAll("[data-menu-quem] [data-quem]")].find((x) => x.getAttribute("data-quem") === nome);
     if (!el) return null;
-    const m = el.textContent.match(/(\d+)\s*$/);
-    return m ? Number(m[1]) : null;
+    const n = el.querySelector("[data-numero-de-quem]");
+    if (!n) return null;
+    return { texto: n.textContent.trim(), titulo: n.getAttribute("title") || "" };
   }, NOME);
 }
 
@@ -81,7 +82,10 @@ console.log("\n1. A colega que respondeu em dois telefones, filtrada do SAC");
   const { ctx, page, estouros } = await abrir();
   const n = await abrirMenu(page);
   ok("o menu oferece a Tessa", n !== null);
-  ok("e o número ao lado dela conta as conversas dos dois telefones", n === 3, String(n));
+  // O NÚMERO É "DESTE TELEFONE/DE TODOS" (02/12, pedido do Rodrigo: "30/100").
+  ok("e o número ao lado dela diz 1 neste telefone e 3 em todos", n && n.texto === "1/3", JSON.stringify(n));
+  ok("com o title dizendo o que é cada número",
+     Boolean(n) && /1 conversa neste telefone, de 3 conversas em todos os telefones/.test(n.titulo), JSON.stringify(n));
   ok("escolhi a Tessa", await clicar(page, `[data-menu-quem] [data-quem="${NOME}"]`));
   await page.waitForTimeout(3500);
   const l = await linhas(page);
@@ -113,7 +117,7 @@ console.log("\n2. Num banco sem o 080, só o telefone aberto, como antes");
 {
   const { ctx, page, estouros } = await abrir({ __QUEM_SO_NO_TELEFONE: true });
   const n = await abrirMenu(page);
-  ok("o menu oferece a Tessa, contando só este telefone", n === 1, String(n));
+  ok("o menu oferece a Tessa, com um número só, deste telefone", n && n.texto === "1" && !n.titulo, JSON.stringify(n));
   ok("escolhi a Tessa", await clicar(page, `[data-menu-quem] [data-quem="${NOME}"]`));
   await page.waitForTimeout(3500);
   const l = await linhas(page);

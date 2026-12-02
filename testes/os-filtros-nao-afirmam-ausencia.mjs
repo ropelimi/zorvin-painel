@@ -27,11 +27,16 @@
 // O QUE ESTA PROVA GUARDA, filtro por filtro: enquanto procura, "procurando";
 // se falhou, a falha (com a faixa); só depois da resposta, a frase de
 // ausência DAQUELE filtro — e o contraste de cada um, com o banco respondendo.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 //
 // DESDE 02/12 a gaveta da seta é a seção Tags do painel de Filtros, "Não
 // lidas" e "Arquivadas" são ícones da fileira, e "Tudo" (o filtro desligado)
-// é a opção "Todas as conversas" da seção Tags (`semFiltro`).
+// é a seção Tags sem nenhuma marcada (`semFiltro`).
+//
+// (02/12, segunda rodada) Pedido do Rodrigo: a seção Tags ficou só com as
+// etiquetas, várias de uma vez, e nada vale antes do "Pronto". "Grupos" e
+// "Com tarefa para hoje" saíram do painel: as cenas 3 e 4 foram INVERTIDAS
+// (conferem que as opções não voltam).
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -74,15 +79,25 @@ async function irPara(page, telefone) {
   await page.waitForTimeout(3000);
   return r;
 }
+/** Desmarca as etiquetas do rascunho (o botão só liga com alguma marcada). */
+async function limparTags(page) {
+  const b = page.locator("[data-painel-de-filtros] [data-limpar-tags]");
+  if ((await b.count()) && (await b.first().isEnabled())) await clicar(page, "[data-painel-de-filtros] [data-limpar-tags]");
+}
+/** Só esta etiqueta escolhida, e "Pronto" — desde 02/12 as tags somam e só
+ *  valem no Pronto. */
 async function naGaveta(page, seletor) {
   if (!(await abrirFiltros(page, "tags"))) return false;
-  return clicar(page, seletor);
+  await limparTags(page);
+  const r = await clicar(page, seletor);
+  await page.waitForTimeout(100);
+  return r && (await aplicarFiltros(page));
 }
-/** O filtro desligado: a aba de sempre, e "Todas as conversas" nas Tags. */
+/** O filtro desligado: a aba de sempre, e nenhuma etiqueta nas Tags. */
 async function semFiltro(page) {
   await clicar(page, '[data-icone-da-lista="aberto"]');
   await page.waitForTimeout(200);
-  await naGaveta(page, "[data-todas-as-tags]");
+  if (await abrirFiltros(page, "tags")) { await limparTags(page); await aplicarFiltros(page); }
 }
 const recado = (page) => page.evaluate(() => {
   const r = document.querySelector("[data-recado-da-lista]");
@@ -133,82 +148,23 @@ console.log("\n1 e 2. “Minhas conversas” saiu da gaveta (06/11)");
 }
 
 // ==================================================================
-console.log("\n3. “Grupos”");
+console.log("\n3 e 4. “Grupos” e “Com tarefa para hoje” saíram do painel (02/12)");
+// INVERTIDAS, e não apagadas. (02/12) pedido do Rodrigo: a seção Tags dos
+// Filtros ficou só com as etiquetas. As cenas conferiam que os filtros de
+// grupos e de tarefas procuravam, diziam a falha e o teto de mil tarefas; sem
+// as opções na tela, esses estados não se alcançam mais. O que fica é a
+// garantia de que elas não voltam.
 {
   const { ctx, page, estouros } = await abrir();
-  ok("fui a um telefone sem grupo", await irPara(page, "Acordos 2"));
-  await lento(page, "contatos", 2500);
-  await filmarRecado(page);
-  ok("escolhi “Grupos”", await naGaveta(page, "[data-grupos-opcao]"));
-  await page.waitForTimeout(600);
-  const durante = await marca(page);
-  ok("com o banco ainda no ar, a lista diz que procura — e não “Nenhum grupo”", durante === "procurando-filtro", String(durante));
-  const quadros = await filme(page);
-  ok("e em nenhum desenho antes da resposta ela disse “nenhum grupo”", quadros.length > 0 && !quadros.includes("sem-grupo"),
-     JSON.stringify(quadros));
-  await page.waitForTimeout(4500);
-  ok("com a resposta, aí sim: nenhum grupo neste telefone", (await marca(page)) === "sem-grupo", String(await marca(page)));
-  ok("e nada de faixa, com tudo respondendo", (await faixa(page)) === 0);
-
-  await normal(page);
-  await semFiltro(page);
-  await page.waitForTimeout(600);
-  await quebrar(page, ["contatos"]);
-  await naGaveta(page, "[data-grupos-opcao]");
-  await page.waitForTimeout(2500);
-  ok("a leitura que falhou não vira “Nenhum grupo neste telefone.”", (await marca(page)) === "falhou-filtro", String(await marca(page)));
-  ok("e a faixa âmbar acende", (await faixa(page)) === 1);
+  ok("abri a seção Tags", await abrirFiltros(page, "tags"));
+  const texto = await page.locator("[data-painel-de-filtros]").innerText().catch(() => "");
+  ok("a seção Tags existe e mostra as etiquetas", (await page.locator("[data-menu-mais-filtros]").count()) === 1
+     && (await page.locator("[data-painel-de-filtros] [data-etiqueta-da-seta]").count()) > 0);
+  ok("e não oferece mais “Grupos”", (await page.locator("[data-grupos-opcao]").count()) === 0 && !/\bGrupos\b/.test(texto), texto.slice(0, 200));
+  ok("nem “Com tarefa para hoje”", (await page.locator("[data-tarefas-opcao]").count()) === 0 && !/tarefa para hoje/i.test(texto));
+  ok("nem “Todas as conversas”", (await page.locator("[data-todas-as-tags]").count()) === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
-}
-
-// ==================================================================
-console.log("\n4. “Com tarefa para hoje”");
-{
-  const tarefa = (id, conversa, para = "u2") => ({ id, conversa_id: conversa, texto: `Ligar (${id})`,
-    vence_em: new Date(AGORA - 3600e3).toISOString(), para_quem: para, criada_por: "u1",
-    criada_em: new Date(AGORA - 86400e3).toISOString(), feita_em: null, feita_por: null });
-  const { ctx, page, estouros } = await abrir({ semente: { zorvin_tarefas: [tarefa("tf-fundo", "a13-c900")] } });
-  ok("fui ao telefone de 1.200 conversas", await irPara(page, "Arquivo"));
-  // A TABELA DAS TAREFAS NÃO RESPONDE: era "Procurando…" para sempre.
-  await quebrar(page, ["zorvin_tarefas"]);
-  ok("escolhi “Com tarefa para hoje”", await naGaveta(page, "[data-tarefas-opcao]"));
-  await page.waitForTimeout(2500);
-  ok("a leitura que falhou não fica em “Procurando…” para sempre", (await marca(page)) === "falhou-filtro", String(await marca(page)));
-  ok("e a faixa âmbar acende", (await faixa(page)) === 1);
-
-  // AS TAREFAS VÊM, E A CONVERSA DELA (fora das páginas) NÃO: era "Nenhuma
-  // conversa deste telefone com tarefa", com a tarefa a uma consulta dali.
-  await normal(page);
-  await semFiltro(page);
-  await page.waitForTimeout(600);
-  await quebrar(page, ["conversas"]);
-  await naGaveta(page, "[data-tarefas-opcao]");
-  await page.waitForTimeout(2500);
-  ok("a conversa da tarefa que não veio não vira “nenhuma conversa com tarefa”", (await marca(page)) === "falhou-filtro",
-     String(await marca(page)));
-
-  // E O CONTRASTE: com tudo respondendo, a conversa lá do fundo aparece.
-  await normal(page);
-  await semFiltro(page);
-  await page.waitForTimeout(600);
-  await clicar(page, "[data-tentar-leituras]");
-  await page.waitForTimeout(1500);
-  await naGaveta(page, "[data-tarefas-opcao]");
-  await page.waitForTimeout(2500);
-  ok("com o banco respondendo, a conversa da tarefa aparece", (await idsNaLista(page)).includes("a13-c900"),
-     JSON.stringify(await idsNaLista(page)));
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-
-  // MIL TAREFAS: o teto da consulta, e a tela diz que pode haver mais.
-  const mil = Array.from({ length: 1000 }, (_, i) => tarefa(`tf-mil-${i}`, `cv-de-outro-${i}`));
-  const outra = await abrir({ semente: { zorvin_tarefas: mil } });
-  await naGaveta(outra.page, "[data-tarefas-opcao]");
-  // Mil conversas a procurar são sete idas de 150 — e cada uma demora.
-  await outra.page.waitForTimeout(8000);
-  ok("com mil tarefas, a tela diz que pode haver mais", (await outra.page.locator("[data-corte-do-filtro]").count()) === 1);
-  await outra.ctx.close();
 }
 
 // ==================================================================

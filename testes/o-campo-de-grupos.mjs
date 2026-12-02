@@ -34,7 +34,10 @@
 // DESDE 02/12 a seta e a fita saíram: os grupos moram na seção Tags do painel
 // de Filtros, e é o botão "Filtros" que diz quando há filtro ligado. As
 // conferências da fita viraram conferências da fileira de ícones (uma linha)
-// e do botão (sem número desligado, "Grupos" no título ligado).
+// e do botão (sem número desligado).
+// (02/12, segunda rodada) O filtro "Grupos" SAIU do painel, a pedido do
+// Rodrigo: esta prova passou a conferir que a opção não volta e que os grupos
+// continuam na lista e na busca.
 import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -77,7 +80,7 @@ const abrirMenu = async () => {
 };
 
 // ------------------------------------------------------------------
-console.log("\nOs grupos estão no painel de Filtros, e a fileira de cima continua numa linha só");
+console.log("\nO botão Filtros existe, e a fileira de cima continua numa linha só");
 {
   ok("o botão Filtros existe", await page.locator("[data-filtros-botao]").count() === 1);
   const f = await fita();
@@ -87,137 +90,58 @@ console.log("\nOs grupos estão no painel de Filtros, e a fileira de cima contin
 }
 
 // ------------------------------------------------------------------
-console.log("\nA setinha abre o menu, com Grupos e com as etiquetas");
+console.log("\n(02/12) O filtro de grupos saiu do painel de Filtros");
+// INVERTIDA, e não apagada. (02/12) pedido do Rodrigo: a seção Tags ficou só
+// com as etiquetas (várias de uma vez, valendo no "Pronto"), e "Grupos" saiu.
+// As cenas que escolhiam "Grupos", desfaziam, achavam o grupo da posição
+// ~1150 pelo filtro e conferiam a frase "sem-grupo" não têm mais como ser
+// alcançadas pela tela. O que fica: a opção não volta, as etiquetas
+// continuam, e os grupos continuam na lista de sempre — e o grupo lá do
+// fundo continua achável, agora pela busca.
 {
   await abrirMenu();
-  ok("o menu abre", await page.locator("[data-menu-mais-filtros]").count() === 1);
+  ok("a seção Tags abre", await page.locator("[data-menu-mais-filtros]").count() === 1);
   const texto = (await page.locator("[data-menu-mais-filtros]").innerText()).replace(/\s+/g, " ");
-  ok("e oferece Grupos", /Grupos/.test(texto), texto.slice(0, 200));
-  // AS ETIQUETAS NÃO PODEM TER SUMIDO NO CAMINHO. Elas tinham pílula própria
-  // antes desta mudança; se a seta as engoliu sem levá-las junto, um recurso
-  // inteiro do painel desapareceu sem ninguém pedir.
+  ok("e não oferece mais Grupos", (await page.locator("[data-grupos-opcao]").count()) === 0
+     && !/\bGrupos\b/.test(texto), texto.slice(0, 200));
+  ok("nem o contador de grupos com não lidas", (await page.locator("[data-nao-lidas-grupos]").count()) === 0);
+  // AS ETIQUETAS NÃO PODEM TER SUMIDO NO CAMINHO.
   ok("e as etiquetas continuam aqui dentro",
-     /Todas as conversas/.test(texto) && /Gerenciar etiquetas/.test(texto),
-     texto.slice(0, 300));
-  // O CONTADOR, como no WhatsApp Web: responde "vale a pena entrar agora?"
-  // antes do clique.
-  const selo = page.locator("[data-nao-lidas-grupos]");
-  ok("e diz quantos grupos têm mensagem não lida",
-     await selo.count() === 1 && Number(await selo.innerText()) > 0,
-     `achei ${await selo.count()}`);
+     (await page.locator("[data-menu-mais-filtros] [data-etiqueta-da-seta]").count()) > 0
+       && /Gerenciar etiquetas/.test(texto), texto.slice(0, 300));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
+  ok("e fechar sem o Pronto não liga filtro nenhum",
+     (await page.locator("[data-painel-de-filtros]").count()) === 0 && ((await fita()) || {}).estado === "nenhum");
 }
 
 // ------------------------------------------------------------------
-console.log("\nEscolhendo Grupos, a lista mostra só os grupos");
+console.log("\nOs grupos continuam na lista de sempre, misturados às conversas");
 {
-  const antes = await nomesNaLista();
-  ok("antes, a lista tem gente que não é grupo",
-     antes.length > 1 && antes.some((n) => !/EQUIPE|MUTIRÃO/.test(n)),
-     JSON.stringify(antes.slice(0, 4)));
-
-  await abrirMenu();
-  await page.locator("[data-grupos-opcao]").click();
-  await page.waitForTimeout(1600);
-
-  const depois = await nomesNaLista();
-  ok("o grupo está na lista", depois.some((n) => n.includes(GRUPO_PERTO)),
-     JSON.stringify(depois));
-  // E NADA ALÉM DELE. Sem esta, "mostrar os grupos" passaria numa tela que não
-  // filtrou nada e só por acaso tinha o grupo no alto.
-  //
-  // O TAMANHO VAI NA MESMA CONDIÇÃO, e isto não é enfeite: `[].every(...)` é
-  // `true` — verdade vazia. Sem ele, uma tela que filtrou até não sobrar NADA
-  // passaria nesta conferência, e ela é justamente a que existe para dizer que
-  // a lista está certa. Foi a vigia `provas-que-reprovam` que pegou, no CI: eu
-  // a tinha rodado ANTES de escrever esta prova, e não depois.
-  ok("e mais ninguém",
-     depois.length > 0 && depois.every((n) => /EQUIPE|MUTIRÃO/.test(n)),
-     JSON.stringify(depois));
-
-  // LIGADA, A SETA ESCREVE O QUE ESTÁ VALENDO. Uma lista que ficou curta sem
-  // nada na tela dizendo por quê é a lista que parece quebrada.
-  const f = await fita();
-  ok("o botão Filtros diz que há um filtro, e o título diz Grupos",
-     f && f.estado === "ligados" && /1/.test(f.txt) && /Grupos/.test(f.titulo), JSON.stringify(f));
-  ok("e a fileira CONTINUA numa linha só", f && f.linhas === 1, JSON.stringify(f));
+  const nomes = await nomesNaLista();
+  ok("o grupo recente está na lista", nomes.some((n) => n.includes(GRUPO_PERTO)), JSON.stringify(nomes.slice(0, 8)));
+  ok("junto de gente que não é grupo", nomes.some((n) => !/EQUIPE|MUTIRÃO/.test(n)), JSON.stringify(nomes.slice(0, 4)));
 }
 
 // ------------------------------------------------------------------
-console.log("\nE dá para desfazer, pelo mesmo caminho por onde se ligou");
+console.log("\nE o grupo que está a cinco páginas de distância continua achável, pela busca");
 {
-  // O DESFAZER MORA NO MENU, e não num "×" na pílula. A pílula é o gatilho do
-  // menu desde sempre — é assim que ela se comporta com uma etiqueta escolhida
-  // —, e dar a ela dois significados conforme o filtro que está ligado faria o
-  // mesmo clique abrir um menu num caso e apagar o filtro no outro.
-  //
-  // Escrevi a prova esperando o "×" primeiro, e ela reprovou com a lista
-  // filtrada na mão: era a prova descrevendo um desenho que o painel não tem.
-  await abrirMenu();
-  ok("o item de grupos está marcado", await page.evaluate(() =>
-       document.querySelector("[data-grupos-opcao]")?.getAttribute("aria-selected") === "true"));
-  await page.locator("[data-grupos-opcao]").click();
-  await page.waitForTimeout(1600);
-  const voltou = await nomesNaLista();
-  ok("desmarcando, a lista inteira volta",
-     voltou.length > 1 && voltou.some((n) => !/EQUIPE|MUTIRÃO/.test(n)),
-     JSON.stringify(voltou.slice(0, 4)));
-  // E A PÍLULA VOLTA A SER SETA — senão a tela continuaria dizendo que filtra
-  // alguma coisa depois de ter parado.
-  const f = await fita();
-  ok("e o botão volta a não dizer filtro nenhum", f && f.estado === "nenhum" && f.txt === "Filtros", JSON.stringify(f));
-}
-
-// ------------------------------------------------------------------
-console.log("\nE o grupo que está a cinco páginas de distância também aparece");
-{
-  // O TELEFONE DE 1200 CONVERSAS. O grupo dele está na posição ~1150, muito
-  // além das 200 que a primeira página traz: filtrar só o que está carregado
-  // não o alcança nunca.
   const alvo = page.locator('[data-telefone="Arquivo"]');
   ok("achei o telefone do fundo", await alvo.count() > 0);
   await alvo.first().click();
   await page.waitForTimeout(2500);
-
   const carregadas = await nomesNaLista();
-  // O RETRATO DE ANTES, e é ele que dá sentido ao resto: o grupo NÃO está na
-  // lista carregada. Sem esta conferência, a de baixo passaria num telefone em
-  // que ele estava na tela desde o começo.
+  // O RETRATO DE ANTES: sem ele, a conferência de baixo passaria num telefone
+  // em que o grupo estava na tela desde o começo.
   ok("o grupo do fundo NÃO está entre as conversas carregadas",
-     !carregadas.some((n) => n.includes(GRUPO_FUNDO)),
-     `${carregadas.length} carregadas`);
-
-  await abrirMenu();
-  await page.locator("[data-grupos-opcao]").click();
-  await page.waitForTimeout(2500);
-
-  const comFiltro = await nomesNaLista();
-  ok("e mesmo assim ele aparece quando se filtra por grupos",
-     comFiltro.some((n) => n.includes(GRUPO_FUNDO)), JSON.stringify(comFiltro));
-}
-
-// ------------------------------------------------------------------
-console.log("\nE um telefone sem grupo nenhum diz isso, em vez de mentir");
-{
-  // "NENHUMA CONVERSA AINDA" COM O FILTRO LIGADO seria sobre o telefone, e a
-  // pessoa acabou de ver a lista cheia dois cliques atrás. A frase tem de
-  // falar do que ela pediu.
-  const outro = page.locator('[data-telefone="Acordos 2"]');
-  if (await outro.count()) {
-    await outro.first().click();
-    await page.waitForTimeout(2000);
-    await abrirMenu();
-    await page.locator("[data-grupos-opcao]").click();
-    await page.waitForTimeout(2000);
-    const recado = page.locator("[data-recado-da-lista]");
-    const marca = await recado.count() ? await recado.getAttribute("data-recado-da-lista") : null;
-    ok("a tela diz que não há grupo NESTE telefone", marca === "sem-grupo",
-       `a marca era "${marca}"`);
-  } else {
-    ok("achei o segundo telefone para a conferência do vazio", false,
-       'não achei [data-telefone="Acordos 2"]');
+     carregadas.length > 0 && !carregadas.some((n) => n.includes(GRUPO_FUNDO)), `${carregadas.length} carregadas`);
+  const caixa = page.locator('input[placeholder*="Buscar por nome"]').first();
+  if (await caixa.count()) {
+    await caixa.fill("MUTIRÃO INSS");
+    await page.waitForTimeout(2500);
   }
+  const achadas = await nomesNaLista();
+  ok("procurando pelo nome, ele aparece", achadas.some((n) => n.includes(GRUPO_FUNDO)), JSON.stringify(achadas));
 }
 
 console.log(`\nerros de página: ${erros.length}`);

@@ -30,7 +30,7 @@
 //      por quê, e não haveria onde desmarcá-la.
 //
 // Os nomes são de mentira (o repositório é público).
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -290,7 +290,10 @@ console.log("\n3. Quem sai no meio do dia: a renovação da sessão relê a equi
   await opcoesDoSeletor(page, { fechar: false });
   await clicar(page, `[data-menu-responsaveis] [data-responsavel-opcao="${EU}"]`);
   await clicar(page, `[data-menu-responsaveis] [data-responsavel-opcao="${SAIU}"]`);
-  const escolhidos = await opcoesDoSeletor(page);
+  const escolhidos = await opcoesDoSeletor(page, { fechar: false });
+  // (02/12) a escolha só vale com o "Pronto" (o Esc a descartaria).
+  await aplicarFiltros(page);
+  await page.waitForTimeout(250);
   ok("escolhi você e ela no seletor", escolhidos.marcados.includes(EU) && escolhidos.marcados.includes(SAIU),
      JSON.stringify(escolhidos.marcados));
 
@@ -311,6 +314,10 @@ console.log("\n3. Quem sai no meio do dia: a renovação da sessão relê a equi
   const ainda = await opcoesDoSeletor(page, { fechar: false });
   ok("no seletor ela continua, MARCADA, porque está escolhida", ainda.marcados.includes(SAIU), JSON.stringify(ainda));
   await clicar(page, `[data-menu-responsaveis] [data-responsavel-opcao="${SAIU}"]`);
+  // (02/12) desmarcar também só vale com o "Pronto"; o painel reaberto mostra
+  // o que ficou aplicado.
+  await aplicarFiltros(page);
+  await page.waitForTimeout(250);
   const desmarcada = await opcoesDoSeletor(page);
   ok("e, desmarcada, ela sai do seletor", !desmarcada.ids.includes(SAIU), JSON.stringify(desmarcada.ids));
   ok("e você continua escolhido", desmarcada.marcados.includes(EU), JSON.stringify(desmarcada.marcados));

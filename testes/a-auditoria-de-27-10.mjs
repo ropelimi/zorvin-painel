@@ -37,7 +37,7 @@
 //  13h. o pré-cadastro criado não mostrava os telefones dele, e "conversar por
 //      este" colava "55" em dígitos que já tinham o 55;
 //  13i. o rascunho da ficha aparecia para a próxima pessoa que entrasse.
-import { abrirNavegador, ENDERECO, abrirATela, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirATela, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 import { campoDaPlanilha } from "../src/planilha.js";
 
 let falhas = 0, feitas = 0;
@@ -800,21 +800,17 @@ if (vale("13")) {
 if (vale("13b")) console.log("\n13b. Os filtros que falham dizem que falharam, e o “Tentar de novo” os refaz");
 const faixa = (page) => page.locator("[data-falha-de-leitura]").innerText().catch(() => "");
 if (vale("13b")) {
-  // OS GRUPOS: calada, a lista ficava com os grupos que por acaso estavam
-  // carregados, com cara de todos.
+  // OS GRUPOS — INVERTIDA em 02/12: a opção "Grupos" saiu da seção Tags (o
+  // Rodrigo pediu só etiquetas). O filtro ficou inalcançável pela tela, e com
+  // ele a leitura dos grupos de fora das páginas; as conferências da falha
+  // dos grupos e do "Tentar de novo" que os refazia caíram por isso. O que
+  // fica guardado é que a opção não volta numa limpeza futura.
   const { ctx, page } = await abrir();
-  await page.evaluate(() => { globalThis.__RECUSAR_LEITURA = ["contatos"]; });
-  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
+  ok("abri a seção Tags do painel de filtros", await abrirFiltros(page, "tags"));
   await page.waitForTimeout(300);
-  ok("liguei o filtro de grupos", await clicar(page, "[data-grupos-opcao]"));
-  await page.waitForTimeout(1500);
-  const f1 = await faixa(page);
-  ok("a falha dos grupos é dita na faixa", /todos os grupos deste telefone/.test(f1), f1);
-  await page.evaluate(() => { globalThis.__RECUSAR_LEITURA = []; });
-  ok("apertei “Tentar de novo”", await clicar(page, "[data-tentar-leituras]"));
-  await page.waitForTimeout(2000);
-  const f2 = await faixa(page);
-  ok("e ele refaz o filtro: a faixa deixa de falar dos grupos", !/grupos/.test(f2), f2);
+  ok("e a opção “Grupos” não está mais nela (02/12)",
+     (await page.locator("[data-menu-mais-filtros]").count()) === 1
+       && (await page.locator("[data-grupos-opcao]").count()) === 0);
   await ctx.close();
 }
 if (vale("13b")) {
@@ -832,25 +828,18 @@ if (vale("13b")) {
   await ctx.close();
 }
 if (vale("13b")) {
-  // AS TAREFAS: a segunda ida (as conversas com tarefa fora das páginas
-  // lidas) era só o console.
+  // AS TAREFAS — INVERTIDA em 02/12: "Com tarefa para hoje" saiu da seção
+  // Tags, e a segunda ida das tarefas (a que falhava calada) ficou sem porta
+  // na tela; as conferências da falha e do "Tentar de novo" caíram por isso.
+  // Mesmo com uma tarefa para hoje na bancada, a opção não aparece.
   const semente = { zorvin_tarefas: [{ id: "tar-aud", conversa_id: D.alvo, texto: "ligar para o cliente",
                                        vence_em: ha(60), para_quem: null, criada_em: ha(120), feita_em: null }] };
   const { ctx, page } = await abrir({ semente });
-  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
+  ok("abri a seção Tags (com uma tarefa para hoje na bancada)", await abrirFiltros(page, "tags"));
   await page.waitForTimeout(300);
-  const temTarefas = (await page.locator("[data-tarefas-opcao]").count()) > 0;
-  ok("o filtro “Com tarefa para hoje” existe nesta bancada", temTarefas);
-  await page.evaluate(() => { globalThis.__RECUSAR_LEITURA = ["conversas"]; });
-  if (temTarefas) await clicar(page, "[data-tarefas-opcao]");
-  await page.waitForTimeout(1500);
-  const f1 = await faixa(page);
-  ok("a falha da segunda ida das tarefas é dita na faixa", /as conversas com tarefa para hoje/.test(f1), f1);
-  await page.evaluate(() => { globalThis.__RECUSAR_LEITURA = []; });
-  await clicar(page, "[data-tentar-leituras]");
-  await page.waitForTimeout(2000);
-  const f2 = await faixa(page);
-  ok("e o “Tentar de novo” refaz as tarefas", !/tarefa para hoje/.test(f2), f2);
+  ok("e a opção “Com tarefa para hoje” não está mais nela (02/12)",
+     (await page.locator("[data-menu-mais-filtros]").count()) === 1
+       && (await page.locator("[data-tarefas-opcao], [data-todas-as-tags]").count()) === 0);
   await ctx.close();
 }
 if (vale("13b")) {
@@ -926,7 +915,9 @@ if (vale("13e")) {
   ok("as três do fundo não estão na lista carregada", antes.length === 0, JSON.stringify(antes));
   await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
   await page.waitForTimeout(300);
-  ok("filtrei pela Urgente", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
+  ok("marquei a Urgente", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
+  // Desde 02/12 o filtro só vale depois do "Pronto".
+  ok("e apertei Pronto", await aplicarFiltros(page));
   await page.waitForTimeout(3000);
   const linhas = await page.evaluate((ids) => ids.map((id) => {
     const el = document.querySelector(`[data-conversa-id="${id}"]`);

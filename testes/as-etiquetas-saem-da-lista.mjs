@@ -17,7 +17,7 @@
 //
 // A conversa que vem de fora das páginas (pelo filtro ou pela busca) é
 // conferida em `as-conversas-de-fora-tem-etiqueta`.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -120,6 +120,7 @@ console.log("\n1. No computador");
   ok("abri as tags do painel de filtros", await abrirFiltros(page, "tags"));
   await page.waitForTimeout(300);
   ok("escolhi “Aguardando cliente”", await clicar(page, '[data-etiqueta-da-seta="t-aguardando"]'));
+  ok("e apertei Pronto (02/12)", await aplicarFiltros(page));
   await page.waitForTimeout(2000);
   const filtradas = await linhas(page);
   ok("o filtro acha a conversa pela etiqueta, e não a outra",

@@ -9,10 +9,10 @@
 // 67 da prova da ponte. Aqui se prova a TELA:
 //
 //   1. as abas separam a lista, com o número de cada uma vindo do banco — as
-//      três, desde 20/10: "Finalizados" nasceu sem número e ganhou o seu a
+//      três, desde 20/10: "Finalizadas" nasceu sem número e ganhou o seu a
 //      pedido do Rodrigo;
 //   2. a aba vai ao BANCO — a conversa finalizada a mil páginas de distância
-//      aparece em "Finalizados", e não só as que estão carregadas;
+//      aparece em "Finalizadas", e não só as que estão carregadas;
 //   3. "Finalizar" é o "Já tratei": a mesma checklist, e quem finaliza é o
 //      banco, na mesma gravação do registro;
 //   4. o cliente que escreve depois de finalizado volta para "Em Atendimento" com
@@ -238,11 +238,11 @@ const marcos = (page) => page.evaluate(() => [...document.querySelectorAll("[dat
 console.log("\nAs três abas separam a lista, e o número de cada uma vem do banco");
 {
   const { ctx, page, estouros } = await abrirPainel();
-  // Desde 02/12 as abas são ÍCONES: o nome mora no `title` ("Novos: 3 — …").
+  // Desde 02/12 as abas são ÍCONES: o nome mora no `title` ("Novas: 3 — …").
   const abas = await page.evaluate(() => [...document.querySelectorAll("[data-aba-da-situacao]")]
     .map((b) => [b.getAttribute("data-aba-da-situacao"), (b.getAttribute("title") || "").split(/[:—]/)[0].trim()]));
   ok("há as três abas, na ordem do DataCrazy",
-     JSON.stringify(abas) === JSON.stringify([["aguardando", "Novos"], ["aberto", "Em Atendimento"], ["finalizado", "Finalizados"]]),
+     JSON.stringify(abas) === JSON.stringify([["aguardando", "Novas"], ["aberto", "Em Atendimento"], ["finalizado", "Finalizadas"]]),
      JSON.stringify(abas));
   ok("o painel abre em “Em Atendimento”, a lista de trabalho", (await abaAtiva(page)) === "aberto", await abaAtiva(page));
   let nomes = await nomesNaLista(page);
@@ -252,15 +252,15 @@ console.log("\nAs três abas separam a lista, e o número de cada uma vem do ban
   await page.waitForTimeout(800);
   const conta = await contaNoBanco(page, ADV);
   const nAg = await numeroDaAba(page, "aguardando"), nAb = await numeroDaAba(page, "aberto");
-  ok("o número de “Novos” é o do banco, e fica em alerta", nAg && nAg.n === conta.aguardando && nAg.n > 0 && nAg.alerta,
+  ok("o número de “Novas” é o do banco, e fica em alerta", nAg && nAg.n === conta.aguardando && nAg.n > 0 && nAg.alerta,
      JSON.stringify([nAg, conta.aguardando]));
   ok("o de “Em Atendimento” é o do banco, e sem alerta", nAb && nAb.n === conta.aberto && !nAb.alerta, JSON.stringify([nAb, conta.aberto]));
-  // INVERTIDA EM 20/10, e não apagada: "Finalizados" nasceu sem número (só
+  // INVERTIDA EM 20/10, e não apagada: "Finalizadas" nasceu sem número (só
   // cresce, e um número que nunca zera se aprende a não ler), e o Rodrigo
   // pediu o número. Escrita ao contrário, ela é o que impede o número de sumir
   // de novo numa limpeza futura.
   const nFz = await numeroDaAba(page, "finalizado");
-  ok("o de “Finalizados” também é o do banco, e sem alerta",
+  ok("o de “Finalizadas” também é o do banco, e sem alerta",
      nFz && nFz.n === conta.finalizado && nFz.n > 0 && !nFz.alerta, JSON.stringify([nFz, conta.finalizado]));
   // INVERTIDA EM 02/12, e não apagada: "Não lidas" virou um ícone da fileira
   // que vale para AS TRÊS ABAS (antes a pílula filtrava a lista da aba, e
@@ -273,12 +273,12 @@ console.log("\nAs três abas separam a lista, e o número de cada uma vem do ban
 
   await irParaAba(page, "aguardando");
   nomes = await nomesNaLista(page);
-  ok("“Novos” mostra quem ninguém atendeu", nomes.includes(ALICE) && !nomes.includes(BRUNO), JSON.stringify(nomes.slice(0, 6)));
+  ok("“Novas” mostra quem ninguém atendeu", nomes.includes(ALICE) && !nomes.includes(BRUNO), JSON.stringify(nomes.slice(0, 6)));
   const pilulaAg = await naoLidasDoIcone(page);
   ok("e o ícone “Não lidas” não muda com a aba", pilulaAg === String(somaNl), `${pilulaAg} / ${somaNl}`);
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
-  ok("“Finalizados” mostra a finalizada, e só ela", nomes.length === 1 && nomes[0] === FLAVIA, JSON.stringify(nomes));
+  ok("“Finalizadas” mostra a finalizada, e só ela", nomes.length === 1 && nomes[0] === FLAVIA, JSON.stringify(nomes));
   ok("sem erro de JavaScript no caminho", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -326,7 +326,7 @@ console.log("\nMarcar como lida muda o número da pílula da aba, e quem avisa �
 // ==================================================================
 //  2. A ABA VAI AO BANCO — a finalizada a mil páginas de distância
 // ==================================================================
-console.log("\nA aba vai ao banco: a finalizada parada há 1300 horas aparece em “Finalizados”");
+console.log("\nA aba vai ao banco: a finalizada parada há 1300 horas aparece em “Finalizadas”");
 {
   const { ctx, page, estouros } = await abrirPainel();
   const achou = await clicar(page, '[data-telefone="Arquivo"]');
@@ -335,7 +335,7 @@ console.log("\nA aba vai ao banco: a finalizada parada há 1300 horas aparece em
   ok("em “Em Atendimento”, ele não está (está finalizado)", !(await nomesNaLista(page)).includes(ZE));
   await irParaAba(page, "finalizado");
   const nomes = await nomesNaLista(page);
-  ok("e em “Finalizados” ele aparece — a lista veio do banco recortada pela aba",
+  ok("e em “Finalizadas” ele aparece — a lista veio do banco recortada pela aba",
      nomes.length === 1 && nomes[0] === ZE, JSON.stringify(nomes.slice(0, 5)));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
@@ -401,7 +401,7 @@ console.log("\n“Finalizar” é a checklist do “Já tratei”, e o banco fin
   ok("e “Em Atendimento” diz o número de agora", (await numeroDaAba(page, "aberto"))?.n === conta.aberto,
      JSON.stringify([await numeroDaAba(page, "aberto"), conta.aberto]));
   await irParaAba(page, "finalizado");
-  ok("em “Finalizados” ela está", (await nomesNaLista(page)).includes(BRUNO));
+  ok("em “Finalizadas” ela está", (await nomesNaLista(page)).includes(BRUNO));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -433,7 +433,7 @@ console.log("\nO cliente que escreve depois de finalizado volta para “Em Atend
   ok("no banco: em aberto, com um protocolo novo", b.situacao === "aberto" && novo && novo !== P.fz, JSON.stringify(b));
   ok("e a finalização de antes continua registrada", b.atendimentos.find((a) => a.protocolo === P.fz)?.finalizado
      && b.tratamentos.length === 1 && !b.tratamentos[0].desfeito, JSON.stringify(b));
-  ok("na tela, ela saiu de “Finalizados”", !(await nomesNaLista(page)).includes(FLAVIA));
+  ok("na tela, ela saiu de “Finalizadas”", !(await nomesNaLista(page)).includes(FLAVIA));
   ok("e o cabeçalho voltou a oferecer “Finalizar”", (await page.locator('[data-ja-tratei="tratar"]').count()) > 0);
   m = await marcos(page);
   ok("a conversa mostra os dois: o protocolo finalizado E o novo, aberto pelo cliente",
@@ -499,7 +499,7 @@ console.log("\n“Reabrir para continuar” abre um protocolo novo e não apaga 
   ok("a janela fechou", !(await page.locator("[data-reabrir-janela]").count()));
   const m = await marcos(page);
   ok("o marco diz quem reabriu", m.some((x) => x.p === b.protocolo && x.texto.includes("reaberto por Rodrigo Sousa")), JSON.stringify(m));
-  ok("ela saiu de “Finalizados”", !(await nomesNaLista(page)).includes(FLAVIA));
+  ok("ela saiu de “Finalizadas”", !(await nomesNaLista(page)).includes(FLAVIA));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -658,7 +658,7 @@ console.log("\nO banco que recusa é dito, e a tela não finge ter mudado de aba
   const b = await banco(page, "cv-fz");
   ok("e nada mudou no banco — nem um protocolo órfão",
      b.situacao === "finalizado" && b.protocolo === P.fz && b.atendimentos.length === 1, JSON.stringify(b));
-  ok("e a conversa continua em “Finalizados”", (await nomesNaLista(page)).includes(FLAVIA));
+  ok("e a conversa continua em “Finalizadas”", (await nomesNaLista(page)).includes(FLAVIA));
   await ctx.close();
 }
 {
@@ -742,7 +742,7 @@ console.log("\nA busca procura nas três abas, e a linha diz em qual cada conver
     return l ? { selo: l.querySelector("[data-selo-da-situacao]")?.textContent || null } : null;
   }, FLAVIA);
   ok("buscando, a finalizada aparece", Boolean(linha), JSON.stringify(await nomesNaLista(page)));
-  ok("e a linha diz em qual aba ela mora — pelo nome da aba", linha && linha.selo === "Finalizados", JSON.stringify(linha));
+  ok("e a linha diz em qual aba ela mora — pelo nome da aba", linha && linha.selo === "Finalizadas", JSON.stringify(linha));
   await page.locator('input[placeholder^="Buscar por nome"]').fill("BRUNO DO");
   await page.waitForTimeout(2500);
   const doBruno = await page.evaluate((n) => {
@@ -865,7 +865,7 @@ console.log("\nO tempo real: o que um colega finaliza sai da aba, e o que ele re
     .some((x) => x.tabela === "conversas" && /situacao/.test(x.colunas || "")));
   await page.evaluate(() => { globalThis.__DIARIO = null; });
   ok("(o aviso perguntou ao banco de quem é a conversa, e em qual aba ela está)", pediuAConversa);
-  ok("a mensagem nova numa conversa de “Novos” não relê a lista de “Em Atendimento”", releituras === 0,
+  ok("a mensagem nova numa conversa de “Novas” não relê a lista de “Em Atendimento”", releituras === 0,
      `${releituras} releitura(s) da lista`);
   ok("(e ela continua fora de “Em Atendimento”)", !(await nomesNaLista(page)).includes(ALICE));
   await ctx.close();
@@ -898,7 +898,7 @@ console.log("\nNo celular: as abas cabem, com alvo de dedo, e o “Finalizar” 
 // ==================================================================
 console.log("\nA aba vazia diz o que mora nela, pelo nome de hoje");
 {
-  // A ALICE, a única que ninguém atendeu, passa a ter sido atendida: "Novos"
+  // A ALICE, a única que ninguém atendeu, passa a ter sido atendida: "Novas"
   // fica vazia.
   const { ctx, page, estouros } = await abrirPainel({ ajustar: (s) => {
     s.conversas.find((c) => c.id === "cv-ag").situacao = "aberto";
@@ -908,7 +908,7 @@ console.log("\nA aba vazia diz o que mora nela, pelo nome de hoje");
     const r = document.querySelector("[data-recado-da-lista]");
     return r ? { tipo: r.getAttribute("data-recado-da-lista"), texto: (r.innerText || "").trim() } : null;
   });
-  ok("“Novos” vazia diz que não há cliente novo, e o que mora ali",
+  ok("“Novas” vazia diz que não há cliente novo, e o que mora ali",
      recado && recado.tipo === "sem-conversa-aguardando"
      && recado.texto === "Nenhum cliente novo. Aqui ficam os clientes que a equipe ainda não atendeu.", JSON.stringify(recado));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -922,7 +922,7 @@ console.log("\nA aba vazia diz o que mora nela, pelo nome de hoje");
 //  conversas que ninguém finalizou (passa de mil no escritório) ele não cabe
 //  num terço da fileira: 118px contra 109 no computador. Com os poucos números
 //  da bancada a conta não aparece, e é por isso que esta cena força os de
-//  verdade — e, desde 20/10, também o de "Finalizados", que só cresce: com
+//  verdade — e, desde 20/10, também o de "Finalizadas", que só cresce: com
 //  quatro dígitos nele.
 //
 //  NO COMPUTADOR o número fica ao lado do nome, e nenhuma aba entra na folga
@@ -963,7 +963,7 @@ console.log("\nOs nomes e os três números cabem inteiros, com os números do e
                                         numero: caixa(b.querySelector("[data-numero-da-aba]")) })) };
     });
     ok(`a ${largura}px, os três nomes inteiros, com os três números, no title`,
-       Boolean(m) && JSON.stringify(m.titulos) === JSON.stringify(["Novos: 214", "Em Atendimento: 1523", "Finalizados: 4812"]),
+       Boolean(m) && JSON.stringify(m.titulos) === JSON.stringify(["Novas: 214", "Em Atendimento: 1523", "Finalizadas: 4812"]),
        JSON.stringify(m && m.titulos));
     ok(`a ${largura}px, e na tela os três números, encurtados acima de mil`,
        Boolean(m) && JSON.stringify(m.numeros) === JSON.stringify(["214", "1,5k", "4,8k"]), JSON.stringify(m && m.numeros));
@@ -1027,7 +1027,7 @@ console.log("\nNo celular, o desenho da aba não pula quando o número chega");
 //
 //  A conta do banco deixa de fora as arquivadas, como a lista. Arquivar não
 //  muda a aba da conversa, e a conta só era pedida de novo quando a aba
-//  mudava: arquivar uma finalizada a tirava da lista e deixava "Finalizados"
+//  mudava: arquivar uma finalizada a tirava da lista e deixava "Finalizadas"
 //  contando com ela. Três caminhos: o gesto desta tela; a colega que arquiva
 //  uma conversa que está na lista; e a que desarquiva uma que está fora dela
 //  (a tela a viu num aviso antes, e é dessa memória que sai o "antes").
@@ -1052,7 +1052,7 @@ console.log("\nArquivar tira a conversa do número da aba — o gesto desta tela
   await irParaAba(page, "finalizado");
   let conta = await contaNoBanco(page, ADV);
   let n = await numeroDaAba(page, "finalizado");
-  ok("“Finalizados” começa com as duas", Boolean(n) && n.n === 2 && conta.finalizado === 2, JSON.stringify([n, conta.finalizado]));
+  ok("“Finalizadas” começa com as duas", Boolean(n) && n.n === 2 && conta.finalizado === 2, JSON.stringify([n, conta.finalizado]));
 
   // 1. O GESTO DESTA TELA: o ⋮ da linha → Arquivar. O ⋮ é achado a partir da
   //    linha da FLAVIA, e não pelo papel: a linha também é um botão, e o nome
@@ -1074,7 +1074,7 @@ console.log("\nArquivar tira a conversa do número da aba — o gesto desta tela
   conta = await contaNoBanco(page, ADV);
   n = await numeroDaAba(page, "finalizado");
   ok("arquivada por esta tela, ela sai da lista", !(await nomesNaLista(page)).includes(FLAVIA));
-  ok("e sai do número de “Finalizados”", Boolean(n) && n.n === 1 && conta.finalizado === 1, JSON.stringify([n, conta.finalizado]));
+  ok("e sai do número de “Finalizadas”", Boolean(n) && n.n === 1 && conta.finalizado === 1, JSON.stringify([n, conta.finalizado]));
 
   // 2. A COLEGA ARQUIVA UMA QUE ESTÁ NA LISTA desta tela.
   const ouvintes = await daColega("cv-ab", true);
@@ -1083,7 +1083,7 @@ console.log("\nArquivar tira a conversa do número da aba — o gesto desta tela
   conta = await contaNoBanco(page, ADV);
   n = await numeroDaAba(page, "finalizado");
   ok("arquivada pela colega, ela sai da lista", !(await nomesNaLista(page)).includes(BRUNO));
-  ok("e sai do número de “Finalizados”", Boolean(n) && n.n === 0 && conta.finalizado === 0, JSON.stringify([n, conta.finalizado]));
+  ok("e sai do número de “Finalizadas”", Boolean(n) && n.n === 0 && conta.finalizado === 0, JSON.stringify([n, conta.finalizado]));
 
   // 3. A COLEGA DESARQUIVA UMA QUE ESTÁ FORA DA LISTA: em "Em Atendimento", a
   //    do BRUNO (finalizada) não está na lista. A tela a viu no aviso de
@@ -1094,7 +1094,7 @@ console.log("\nArquivar tira a conversa do número da aba — o gesto desta tela
   await page.waitForTimeout(3500);
   conta = await contaNoBanco(page, ADV);
   n = await numeroDaAba(page, "finalizado");
-  ok("desarquivada pela colega, ela volta ao número de “Finalizados”, mesmo fora da lista",
+  ok("desarquivada pela colega, ela volta ao número de “Finalizadas”, mesmo fora da lista",
      Boolean(n) && n.n === 1 && conta.finalizado === 1, JSON.stringify([n, conta.finalizado]));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();

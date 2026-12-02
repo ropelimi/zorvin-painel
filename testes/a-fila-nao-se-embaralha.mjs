@@ -23,7 +23,7 @@
 //      contraste: sem ele, uma tela que ignorasse o tempo real inteiro
 //      passaria nas duas de cima;
 //   4. em "Antigas", a mesma coisa — o outro sentido também era sobrescrito.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -114,6 +114,8 @@ async function escolherOrdem(page, chave) {
   const opcao = page.locator(`[data-ordem-opcao="${chave}"]`);
   if (!(await opcao.count())) return false;
   await opcao.first().click();
+  // (02/12) Nada vale antes do "Pronto": escolher a ordem só mexe no rascunho.
+  if (!(await aplicarFiltros(page))) return false;
   await page.waitForTimeout(1800);
   return true;
 }

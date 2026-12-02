@@ -7,8 +7,8 @@
 // conversa certa — e a direita dizia "Selecione uma conversa". A tela da
 // direita não guarda a conversa aberta: ela a procura na LISTA carregada, e a
 // lista é a da aba de agora. O painel abre sempre em "Em Atendimento"; o link
-// de uma conversa em "Novos" ou em "Finalizados" não tinha onde ser achado. É
-// quase todo link do Controle de atendimento, cuja primeira aba é "Novos".
+// de uma conversa em "Novas" ou em "Finalizadas" não tinha onde ser achado. É
+// quase todo link do Controle de atendimento, cuja primeira aba é "Novas".
 //
 // E não era só a aba: uma conversa da aba certa que não cabe na primeira
 // página também não estava na lista, pelo mesmo caminho.
@@ -126,7 +126,7 @@ for (const chave of casos) {
 // A mesma tela da direita, a mesma lista recortada pela aba, outra porta: o
 // histórico troca de telefone e abre a conversa que já existe ali. Relato de
 // 22/10, na tela de Audiências do Vantoro: a conversa de audiência quase
-// sempre está em "Finalizados" — o aviso do robô abre o atendimento, a equipe
+// sempre está em "Finalizadas" — o aviso do robô abre o atendimento, a equipe
 // finaliza depois da confirmação. Aqui o cliente fala com o "Acordos 1", e no
 // "Arquivo" a conversa dele já foi finalizada.
 {

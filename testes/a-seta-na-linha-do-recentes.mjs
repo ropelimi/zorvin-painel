@@ -25,7 +25,7 @@
 //   6. o menu da ordem (agora dentro do painel) cabe na tela, e a tela não
 //      rola de lado;
 //   7. no computador, a mesma fileira numa linha, e nenhuma fita.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -145,9 +145,11 @@ for (const largura of [390, 360]) {
   await abrirFiltros(page, "tags");
   const escolheu = await page.locator("[data-menu-mais-filtros] button", { hasText: "Aguardando cliente" }).first()
     .click({ timeout: 4000 }).then(() => true).catch(() => false);
+  // Desde 02/12 a etiqueta marcada só vale depois do "Pronto".
+  const aplicou = await aplicarFiltros(page);
   await page.waitForTimeout(800);
   let m = await medir(page);
-  ok(`a ${largura}: escolhi a etiqueta "Aguardando cliente"`, escolheu
+  ok(`a ${largura}: escolhi a etiqueta "Aguardando cliente"`, escolheu && aplicou
      && /Aguardando cliente/.test(await page.locator("[data-filtros-botao]").first().getAttribute("aria-label").catch(() => "")));
   ok(`a ${largura}, com a etiqueta: os ícones numa linha só, dentro`, !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
   await clicar(page, '[data-grupo="quem"]');

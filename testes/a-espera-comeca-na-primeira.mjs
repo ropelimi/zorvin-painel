@@ -27,7 +27,7 @@
 // E a terceira metade, que não é sobre ordem: SEM O SQL RODADO, a ordem nova
 // nem é oferecida. Ela pede uma coluna que não existe, e uma consulta que
 // falha não devolve "sem ordem" — devolve lista de conversas NENHUMA.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -151,6 +151,8 @@ async function escolherOrdem(page, chave) {
   const opcao = page.locator(`[data-ordem-opcao="${chave}"]`);
   if (!(await opcao.count())) return false;
   await opcao.first().click();
+  // (02/12) Nada vale antes do "Pronto": escolher a ordem só mexe no rascunho.
+  if (!(await aplicarFiltros(page))) return false;
   await page.waitForTimeout(1800);
   return true;
 }

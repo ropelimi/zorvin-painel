@@ -13,7 +13,7 @@
 //   2. o filtro da seta oferece a automática, e filtra por ela;
 //   3. em Configurações → Etiquetas a automática diz "Vem do Vantoro", sem
 //      os botões de editar e apagar, e as da equipe continuam com os dois.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -85,6 +85,7 @@ console.log("\n2. O filtro da seta");
   const seta = await opcoes("[data-etiqueta-da-seta]");
   ok("a seta oferece a etiqueta automática para filtrar", seta.includes(AUTO), JSON.stringify(seta));
   ok("escolhi “Blindagem parcial”", await clicar(`[data-etiqueta-da-seta="${AUTO}"]`));
+  ok("e apertei Pronto (02/12)", await aplicarFiltros(page));
   await page.waitForTimeout(2000);
   const ids = await page.evaluate(() => [...document.querySelectorAll("[data-conversa-id]")].map((el) => el.getAttribute("data-conversa-id")));
   ok("o filtro acha a conversa pela etiqueta automática, e não a outra", ids.includes("ev-bl") && !ids.includes("ev-ou"), JSON.stringify(ids));

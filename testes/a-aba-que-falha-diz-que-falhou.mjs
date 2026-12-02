@@ -15,7 +15,7 @@
 //
 // O QUE ESTA PROVA GUARDA
 //
-//   1. trocar para "Finalizados" com a leitura falhando diz que falhou, com o
+//   1. trocar para "Finalizadas" com a leitura falhando diz que falhou, com o
 //      código, e não "Carregando…";
 //   2. entrar nas arquivadas com a leitura falhando diz que falhou;
 //   3. sem o 028, entrar nas arquivadas com a leitura falhando não diz
@@ -82,12 +82,12 @@ async function clicar(page, seletor) {
 const entrarNasArquivadas = (page) => clicar(page, "[data-icone-arquivadas]");
 
 // ==================================================================
-console.log("\n1. Trocar para “Finalizados” com a leitura falhando");
+console.log("\n1. Trocar para “Finalizadas” com a leitura falhando");
 {
   const { ctx, page, estouros } = await abrir();
   ok("a lista do telefone de 1.200 conversas chegou", (await page.locator("[data-conversa-nome]").count()) > 0);
   await quebrarALeitura(page, true);
-  ok("cliquei em “Finalizados”", await clicar(page, '[data-aba-da-situacao="finalizado"]'));
+  ok("cliquei em “Finalizadas”", await clicar(page, '[data-aba-da-situacao="finalizado"]'));
   await page.waitForTimeout(2500);
   const r = await recado(page);
   ok("o recado é o da falha, e não “Carregando as conversas…”", r && r.marca === "falhou-aba", JSON.stringify(r));
