@@ -15,6 +15,11 @@
 //
 // HOJE SÃO 188px no computador e 281 no celular (eram 283 e 315).
 //
+// E DESDE 02/12 SÃO 175 E 205, JÁ CONTANDO A FILEIRA: as abas, a fita "Tudo ·
+// Não lidas · ⌄" e a linha "Arquivadas" viraram UMA fileira de ícones, e a
+// ordem foi para o painel de Filtros. Antes disso eram 188 + 37 da fileira das
+// abas no computador (225) e 281 + 45 no celular (326).
+//
 // O CONTROLE DA ORDEM PASSOU A TER DOIS ENDEREÇOS, um por layout, e por isso
 // esta prova roda em DUAS larguras. No computador ele fica na linha da marca,
 // e é isso que tira a quinta pílula da fita. No celular ele fica na fita, e é
@@ -32,7 +37,7 @@
 //
 // O NÚMERO é o caso mais grave dos três: é ele que o cliente vê chegar no
 // WhatsApp dele, e responder pelo número errado não tem desfazer.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -54,77 +59,65 @@ await page.waitForTimeout(1200);
 // ------------------------------------------------------------------
 console.log("\nO topo cabe na altura do WhatsApp Web, e não no dobro dela");
 {
-  // A FILEIRA DAS ABAS (Aguardando, Em aberto, Finalizados — 19/10) É
-  // DESCONTADA, e medida à parte logo abaixo. Ela é nova, foi pedida pelo
-  // Rodrigo com a tela do DataCrazy ao lado, e entra por cima do que estes
-  // 205px medem: o que eles pegam é a volta dos recheios e das faixas de
-  // antes, e isso continua sendo pego. Sem descontá-la, o teto teria de subir
-  // e deixaria de pegar justamente isso.
+  // DESDE 02/12 A FILEIRA NÃO É MAIS DESCONTADA: ela é a única faixa de
+  // filtros (os ícones), e entra na conta inteira. O teto desceu de 205 (sem a
+  // fileira) para 190 (com ela): o topo de antes, com as abas e a fita, media
+  // 225, e um teto que não reprova o de antes é decoração.
   const alturas = await page.evaluate(() => {
     const topo = document.querySelector("[data-topo-da-coluna]");
     const primeira = document.querySelector("[data-conversa-nome]");
     if (!topo || !primeira) return null;
-    const abas = document.querySelector("[data-abas-da-situacao]");
-    const daFileira = abas ? abas.getBoundingClientRect().height + (parseFloat(getComputedStyle(abas).marginBottom) || 0)
-                           + (parseFloat(getComputedStyle(abas).marginTop) || 0) : 0;
+    const fileira = document.querySelector("[data-icones-da-lista]");
     return {
-      doAltoAteAPrimeiraConversa:
-        Math.round(primeira.getBoundingClientRect().top - topo.getBoundingClientRect().top - daFileira),
-      daFileira: Math.round(daFileira), temAbas: Boolean(abas),
+      doAltoAteAPrimeiraConversa: Math.round(primeira.getBoundingClientRect().top - topo.getBoundingClientRect().top),
+      daFileira: fileira ? Math.round(fileira.getBoundingClientRect().height) : null,
     };
   });
   ok("consegui medir a coluna", !!alturas, "não achei o topo ou a primeira conversa");
-  // E A FILEIRA TEM TETO PRÓPRIO: uma linha de abas, e não duas. Medida em
-  // 19/10: 30px de abas mais 7 de vão.
-  ok("a fileira das abas existe e cabe numa linha (menos de 40px)",
-     alturas && alturas.temAbas && alturas.daFileira < 40, JSON.stringify(alturas));
-
-  // O TETO É 205, e o número tem procedência: 283 era o de antes, 188 é o de
-  // agora, ~147 é o do WhatsApp Web. Um teto colado em 188 reprovaria por meio
-  // pixel de fonte noutra máquina; um teto em 260 deixaria uma faixa inteira
-  // voltar sem ninguém notar.
-  //
-  // COMEÇOU EM 215 E DESCEU. Com 215, a sabotagem que devolvia os recheios
-  // antigos media 215 cravados e PASSAVA — o teto tinha ficado um pixel largo
-  // demais para pegar exatamente o que ele existe para pegar. Teto que não
-  // reprova o defeito que motivou a mudança é decoração.
+  // A FILEIRA TEM TETO PRÓPRIO: uma linha de ícones, com o número embaixo.
+  // Medida em 02/12: 56px, com o vão de baixo.
+  ok("a fileira de ícones existe e cabe numa linha (menos de 60px)",
+     alturas && alturas.daFileira != null && alturas.daFileira < 60, JSON.stringify(alturas));
   const h = alturas && alturas.doAltoAteAPrimeiraConversa;
-  ok("do alto até a primeira conversa cabem menos de 205px", h != null && h < 205,
+  ok("do alto até a primeira conversa, com a fileira, cabem menos de 190px", h != null && h < 190,
      `medi ${h}px`);
 }
 
 // ------------------------------------------------------------------
-console.log("\nE a fita de filtros cabe numa linha só");
+console.log("\nA fita de filtros saiu, e a fileira de ícones cabe numa linha só");
 {
-  // ISTO É O QUE MAIS REGRIDE. Basta acrescentar uma pílula para a fita
-  // quebrar de novo, e a segunda linha não avisa que nasceu — ela só empurra
-  // a lista para baixo. Medir "estão todas na mesma altura" pega isso; medir
-  // a altura da fita não pegaria, porque uma pílula mais baixa compensaria.
+  // ISTO É O QUE MAIS REGRIDE. A fita "Tudo · Não lidas · ⌄" quebrava em
+  // duas linhas com uma pílula a mais. Desde 02/12 ela não existe (conferência
+  // invertida: não volta), e o que pode quebrar agora é a fileira de ícones.
+  ok("a fita de filtros não existe mais", (await page.locator("[data-fita-de-filtros]").count()) === 0);
   const linhas = await page.evaluate(() => {
-    const fita = document.querySelector("[data-fita-de-filtros]");
-    if (!fita) return null;
-    const topos = [...fita.children].map((c) => Math.round(c.getBoundingClientRect().top));
-    return { quantasLinhas: new Set(topos).size, quantasPilulas: topos.length };
+    const f = document.querySelector("[data-icones-da-lista]");
+    if (!f) return null;
+    const topos = [...f.children].map((c) => Math.round(c.getBoundingClientRect().top));
+    return { quantasLinhas: new Set(topos).size, quantos: topos.length };
   });
-  ok("achei a fita de filtros", !!linhas);
-  ok("as pílulas estão todas na mesma linha",
-     linhas && linhas.quantasLinhas === 1,
-     linhas && `${linhas.quantasPilulas} pílulas em ${linhas.quantasLinhas} linhas`);
+  ok("achei a fileira de ícones", !!linhas && linhas.quantos >= 6, JSON.stringify(linhas));
+  ok("os ícones estão todos na mesma linha", linhas && linhas.quantasLinhas === 1,
+     linhas && `${linhas.quantos} ícones em ${linhas.quantasLinhas} linhas`);
 
-  // E COM O CONTADOR GRANDE TAMBÉM. A bancada tem 9 não lidas; o escritório
-  // tinha 164 no dia do pedido, e três dígitos são ~10px a mais. Uma fita que
-  // só cabe com um dígito quebra no primeiro dia movimentado.
-  const comTresDigitos = await page.evaluate(() => {
-    const fita = document.querySelector("[data-fita-de-filtros]");
-    const naoLidas = [...fita.children].find((c) => /Não lidas/.test(c.innerText));
-    if (!naoLidas) return null;
-    naoLidas.innerHTML = naoLidas.innerHTML.replace(/\d+/, "164");
-    const topos = [...fita.children].map((c) => Math.round(c.getBoundingClientRect().top));
-    return { linhas: new Set(topos).size, diz: naoLidas.innerText.trim() };
+  // E COM O NÚMERO GRANDE TAMBÉM. O escritório passa de mil conversas: o
+  // número encurta ("1,2k"), mas o pior caso é quatro caracteres embaixo de
+  // cada ícone. Nenhum ícone pode transbordar nem ir para outra linha.
+  const comNumeroGrande = await page.evaluate(() => {
+    const f = document.querySelector("[data-icones-da-lista]");
+    if (!f) return null;
+    for (const b of f.children) { const n = b.children[1]; if (n) n.textContent = "1,2k"; }
+    const topos = [...f.children].map((c) => Math.round(c.getBoundingClientRect().top));
+    const transborda = [...f.children].filter((b) => b.scrollWidth > b.clientWidth + 1).length;
+    return { linhas: new Set(topos).size, transborda };
   });
-  ok("e continuam numa linha só com o contador de três dígitos",
-     comTresDigitos && comTresDigitos.linhas === 1,
-     JSON.stringify(comTresDigitos));
+  ok("e continuam numa linha só, sem transbordar, com o número de quatro caracteres",
+     comNumeroGrande && comNumeroGrande.linhas === 1 && comNumeroGrande.transborda === 0,
+     JSON.stringify(comNumeroGrande));
+  // O texto dos números foi trocado à mão: a página é recarregada.
+  await page.reload();
+  await page.waitForSelector("[data-conversa-nome]");
+  await page.waitForTimeout(1200);
 }
 
 // ------------------------------------------------------------------
@@ -169,39 +162,12 @@ console.log("\nE a marca não ficou cortada para caber");
      marca && /Ropelimi/.test(marca.diz) && /Zorvin/.test(marca.diz),
      marca && marca.diz);
 
-  // E A CONTA VALE PARA A ORDEM MAIS LARGA, não para a que está ligada.
-  //
-  // A pílula da ordem escreve "Recentes" (53px de texto), "Antigas" (44) ou
-  // "Esperando" (62) — ela MUDA de largura conforme o que a pessoa escolheu.
-  // Medir só com a de hoje aprovaria um topo que corta a marca no dia em que
-  // alguém trocar para a fila de espera, e ninguém ligaria uma coisa à outra.
-  // Aqui a régua soma a diferença da mais larga antes de comparar.
-  const pior = await page.evaluate(() => {
-    const linha = document.querySelector("[data-linha-da-marca]");
-    const botao = linha && linha.querySelector("[data-ordem]");
-    if (!botao) return null;
-    const cs = getComputedStyle(botao);
-    const regua = document.createElement("span");
-    regua.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font}`;
-    document.body.appendChild(regua);
-    const larguras = {};
-    for (const t of ["Recentes", "Antigas", "Esperando"]) {
-      regua.textContent = t;
-      larguras[t] = regua.getBoundingClientRect().width;
-    }
-    regua.remove();
-    const agora = larguras[botao.innerText.replace(/\s+/g, " ").trim()];
-    const maior = Math.max(...Object.values(larguras));
-    const caixa = linha.children[0];
-    const dentro = caixa.firstElementChild || caixa;
-    return {
-      cresceria: Math.round(maior - (agora ?? maior)),
-      sobraAgora: Math.round(caixa.getBoundingClientRect().width - dentro.scrollWidth),
-    };
-  });
-  ok("achei a pílula da ordem para medir o pior caso", !!pior);
-  ok("e a marca continua cabendo com a ordem MAIS LARGA ligada",
-     pior && pior.sobraAgora - pior.cresceria >= 0, JSON.stringify(pior));
+  // A ORDEM SAIU DA LINHA DA MARCA EM 02/12 (foi para o painel de Filtros).
+  // A conta do "pior caso" — a pílula mais larga, "Esperando", apertando a
+  // marca — deixou de existir; invertida: a pílula não volta para cá.
+  ok("a ordem não mora mais na linha da marca",
+     (await page.locator("[data-linha-da-marca] [data-ordem]").count()) === 0
+     && (await page.locator("[data-ordem]").count()) === 0);
 }
 
 // ------------------------------------------------------------------
@@ -216,7 +182,7 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
   ok("a linha do telefone existe", await linhaDoTelefone.count() === 1);
   const doTelefone = (await linhaDoTelefone.innerText()).replace(/\s+/g, " ");
   // O RÓTULO SAIU EM 04/11, a pedido do Rodrigo, e o lugar dele virou o
-  // seletor de responsáveis (prova `o-seletor-de-responsaveis`). A
+  // seletor de responsáveis (desde 02/12, o botão Filtros) (prova `o-seletor-de-responsaveis`). A
   // conferência foi INVERTIDA, e não apagada: é ela que impede o rótulo de
   // voltar numa limpeza futura. O que ela protegia — a linha dizer qual
   // telefone está aberto — continua conferido logo abaixo, pelo nome e pelo
@@ -224,7 +190,7 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
   ok("e ela não diz mais ATENDENDO COMO", !/ATENDENDO COMO/i.test(doTelefone), doTelefone);
   const semOSeletor = await linhaDoTelefone.evaluate((el) => {
     const copia = el.cloneNode(true);
-    copia.querySelectorAll("[data-seletor-de-responsaveis]").forEach((s) => s.remove());
+    copia.querySelectorAll("[data-filtros-da-lista]").forEach((s) => s.remove());
     return (copia.textContent || "").replace(/\s+/g, " ").trim();
   });
   ok("e o nome do telefone continua escrito",
@@ -241,42 +207,20 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
   const rotuloDoDepto = await page.locator("[data-barra-lateral] [data-trocar-departamento]").first().getAttribute("aria-label").catch(() => null);
   ok("e o ícone da barra lateral diz o departamento de agora", /Agora: \S/.test(rotuloDoDepto || "") && !/Agora: nenhum/.test(rotuloDoDepto || ""), rotuloDoDepto);
 
-  // 3. A ORDEM DA LISTA. Ela mudou de lugar — saiu da fita e subiu para a
-  //    linha dos ícones —, e mudar de lugar é onde um controle se perde.
-  const ordem = page.locator("[data-ordem]");
-  ok("o controle da ordem continua na tela", await ordem.count() === 1);
-  const dizOrdem = (await ordem.innerText()).trim();
-  // UM BOTÃO QUE SÓ TROCA E NÃO CONTA EM QUE ESTADO ESTÁ transforma "achei
-  // estranho" em "está quebrado". A palavra encurtou de "Mais recentes" para
-  // "Recentes" para caber aqui em cima; sumir ela não era opção.
-  ok("e continua ESCREVENDO qual ordem está valendo, não só um desenho",
+  // 3. A ORDEM DA LISTA. Desde 02/12 ela mora no painel de Filtros, numa
+  //    seção própria, e mudar de lugar é onde um controle se perde.
+  ok("o painel de Filtros abre na seção Ordem", await abrirFiltros(page, "ordem"));
+  const dizOrdem = await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "");
+  // UM CONTROLE QUE NÃO CONTA EM QUE ESTADO ESTÁ transforma "achei estranho"
+  // em "está quebrado": a seção escreve a ordem que está valendo.
+  ok("e a seção ESCREVE qual ordem está valendo, não só um desenho",
      /recentes|antigas/i.test(dizOrdem) && dizOrdem.length >= 7, `dizia: "${dizOrdem}"`);
+  ok("com as opções da ordem", (await page.locator("[data-menu-ordem] [data-ordem-opcao]").count()) >= 2);
 
-  // E O MENU DELE AINDA ABRE DENTRO DA COLUNA.
-  //
-  // Escrevi esta conferência medindo a JANELA primeiro, e a sabotagem passou:
-  // um menu de 244px empurrado para `left: 120` termina em 364px, que cabe
-  // numa janela de 1360 com folga de sobra. Só que a coluna acaba em 360 — o
-  // menu estaria derramando por cima da conversa aberta, que é exatamente o
-  // defeito. A régua é a COLUNA, e não a janela.
-  // E NO COMPUTADOR ELE MORA NA LINHA DA MARCA — é isso que tira a quinta
-  // pílula da fita e a faz caber numa linha. As duas metades da mesma decisão
-  // têm de estar conferidas, senão "mora na fita no celular" passaria também
-  // numa versão que o deixou na fita nos dois.
-  const ondeMoraPC = await page.evaluate(() => {
-    const b = document.querySelector("[data-ordem]");
-    return { naLinhaDaMarca: !!b.closest("[data-linha-da-marca]"),
-             naFita: !!b.closest("[data-fita-de-filtros]") };
-  });
-  ok("no computador ele mora na linha da marca, e não na fita",
-     ondeMoraPC.naLinhaDaMarca && !ondeMoraPC.naFita, JSON.stringify(ondeMoraPC));
-
-  await ordem.click();
-  await page.waitForTimeout(350);
-  const menu = page.locator("[data-menu-ordem]");
-  ok("o menu da ordem abre", await menu.count() === 1);
+  // E O PAINEL ABRE DENTRO DA COLUNA, sem derramar por cima da conversa. A
+  // régua é a COLUNA, e não a janela (a lição do menu da ordem de 16/09).
   const cabe = await page.evaluate(() => {
-    const m = document.querySelector("[data-menu-ordem]");
+    const m = document.querySelector("[data-painel-de-filtros]");
     const col = document.querySelector("[data-topo-da-coluna]");
     if (!m || !col) return null;
     const b = m.getBoundingClientRect(), c = col.getBoundingClientRect();
@@ -312,16 +256,11 @@ console.log("\nE no CELULAR, onde a régua é outra");
 
   const m = await p2.evaluate(() => {
     const linha = document.querySelector("[data-linha-da-marca]");
-    const fita = document.querySelector("[data-fita-de-filtros]");
+    const fileira = document.querySelector("[data-icones-da-lista]");
     const topo = document.querySelector("[data-topo-da-coluna]");
     const prim = document.querySelector("[data-conversa-nome]");
-    if (!linha || !fita || !topo || !prim) return null;
+    if (!linha || !fileira || !topo || !prim) return null;
     const caixa = linha.children[0];
-    // A FILEIRA DAS ABAS, descontada e medida à parte — ver a cena do
-    // computador. No celular ela tem 40px de alvo de dedo.
-    const abas = document.querySelector("[data-abas-da-situacao]");
-    const daFileira = abas ? abas.getBoundingClientRect().height + (parseFloat(getComputedStyle(abas).marginBottom) || 0)
-                           + (parseFloat(getComputedStyle(abas).marginTop) || 0) : 0;
     // O ALVO DE DEDO: o menor dos botões desta linha não pode ter encolhido.
     const botoes = [...linha.querySelectorAll("button")]
       .map((b) => Math.round(Math.min(b.getBoundingClientRect().width, b.getBoundingClientRect().height)));
@@ -330,61 +269,42 @@ console.log("\nE no CELULAR, onde a régua é outra");
       conteudo: Math.round(caixa.firstElementChild.scrollWidth),
       diz: caixa.innerText.replace(/\s+/g, " ").trim(),
       menorBotao: Math.min(...botoes),
-      linhasDaFita: new Set([...fita.children].map((c) => Math.round(c.getBoundingClientRect().top))).size,
-      altura: Math.round(prim.getBoundingClientRect().top - topo.getBoundingClientRect().top - daFileira),
-      daFileira: Math.round(daFileira), temAbas: Boolean(abas),
+      linhasDaFileira: new Set([...fileira.children].map((c) => Math.round(c.getBoundingClientRect().top))).size,
+      daFileira: Math.round(fileira.getBoundingClientRect().height),
+      altura: Math.round(prim.getBoundingClientRect().top - topo.getBoundingClientRect().top),
+      fita: !!document.querySelector("[data-fita-de-filtros]"),
     };
   });
   ok("consegui medir o topo no celular", !!m);
-  ok("a fileira das abas existe no celular e cabe numa linha (menos de 50px)",
-     m && m.temAbas && m.daFileira < 50, m && JSON.stringify({ daFileira: m.daFileira }));
+  ok("a fileira de ícones existe no celular e cabe numa linha (menos de 60px)",
+     m && m.linhasDaFileira === 1 && m.daFileira < 60, m && JSON.stringify({ daFileira: m.daFileira, linhas: m.linhasDaFileira }));
   ok("a marca cabe inteira também no celular",
      m && m.conteudo <= m.caixa + 1, JSON.stringify(m));
   ok("e continua escrevendo o nome todo",
      m && /Ropelimi/.test(m.diz) && /Zorvin/.test(m.diz), m && m.diz);
-  // E ISTO NÃO PODE SER O PREÇO DAQUILO. Apertar o botão até a marca caber
-  // seria trocar um defeito que se vê por um que se sente: toque que erra.
   ok("e os botões continuam com 40px de alvo de dedo",
      m && m.menorBotao >= 40, m && `o menor tinha ${m.menorBotao}px`);
-  // NO CELULAR A FITA CONTINUA EM DUAS LINHAS, e isto está medido, não
-  // suposto: o vão útil ali são 307px e as quatro pílulas pedem 324. Na `main`
-  // eram duas linhas também, com CINCO pílulas — então não piorou; o que não
-  // pode é virar TRÊS, que é onde uma pílula nova empurraria. Apertar as
-  // quatro até caberem deixaria 2px de folga e quebraria no primeiro contador
-  // de três dígitos, que é o dia movimentado.
-  ok("a fita não passa de duas linhas no celular", m && m.linhasDaFita <= 2,
-     m && `${m.linhasDaFita} linhas`);
-  // E O TOPO ENCOLHEU AQUI TAMBÉM: 315px na `main`, 281 agora. O teto em 300
-  // fica entre os dois — cabe o que é, reprova o que era.
-  ok("e o topo do celular cabe em menos de 300px", m && m.altura < 300,
+  // A FITA DO CELULAR (duas linhas até 24/11, uma depois) SAIU EM 02/12.
+  ok("a fita de filtros não existe mais no celular", m && !m.fita);
+  // E O TOPO ENCOLHEU AQUI TAMBÉM: 326px com as abas e a fita (281 + 45),
+  // 205 agora, já com a fileira. O teto em 225 cabe o que é e reprova o que era.
+  ok("e o topo do celular, com a fileira, cabe em menos de 225px", m && m.altura < 225,
      m && `medi ${m.altura}px`);
 
-  // A ORDEM EXISTE NO CELULAR TAMBÉM, e escreve o estado como no computador —
-  // só que morando na fita, que é onde ESTE layout tem folga. Um controle que
-  // some num tamanho de tela é um recurso que metade da equipe não tem.
-  const ordemCel = p2.locator("[data-ordem]");
-  ok("o controle da ordem existe no celular", await ordemCel.count() === 1);
-  ok("e escreve a ordem aqui também",
-     /recentes|antigas/i.test((await ordemCel.innerText()).trim()),
-     `dizia: "${(await ordemCel.innerText()).trim()}"`);
-  // E ELE ESTÁ NA FITA, e não na linha da marca: é disso que depende a marca
-  // caber. Conferir só "existe" deixaria passar a versão que o põe de volta lá
-  // em cima e corta o nome de novo.
-  const ondeMora = await p2.evaluate(() => {
-    const b = document.querySelector("[data-ordem]");
-    return { naLinhaDaMarca: !!b.closest("[data-linha-da-marca]"),
-             naFita: !!b.closest("[data-fita-de-filtros]") };
+  // A ORDEM EXISTE NO CELULAR TAMBÉM, no mesmo painel de Filtros: um controle
+  // que some num tamanho de tela é um recurso que metade da equipe não tem.
+  ok("o painel de Filtros abre na seção Ordem no celular", await abrirFiltros(p2, "ordem"));
+  const resumoCel = () => p2.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "");
+  ok("e escreve a ordem aqui também", /recentes|antigas/i.test(await resumoCel()), `dizia: "${await resumoCel()}"`);
+  const painelCel = await p2.evaluate(() => {
+    const b = document.querySelector("[data-painel-de-filtros]")?.getBoundingClientRect();
+    return b ? { l: Math.round(b.left), r: Math.round(b.right), tela: document.documentElement.clientWidth } : null;
   });
-  ok("e no celular ele mora na fita, não na linha da marca",
-     ondeMora.naFita && !ondeMora.naLinhaDaMarca, JSON.stringify(ondeMora));
-
-  await ordemCel.click();
-  await p2.waitForTimeout(350);
-  await p2.locator('[data-ordem-opcao="antigas"]').click();
+  ok("e o painel cabe na tela do celular", painelCel && painelCel.l >= 0 && painelCel.r <= painelCel.tela + 1, JSON.stringify(painelCel));
+  await p2.locator('[data-ordem-opcao="antigas"]').click({ timeout: 5000 }).catch(() => {});
   await p2.waitForTimeout(1200);
-  ok("e trocar por ele funciona no celular",
-     /antigas/i.test((await ordemCel.innerText()).trim()),
-     `dizia: "${(await ordemCel.innerText()).trim()}"`);
+  await abrirFiltros(p2, "ordem");
+  ok("e trocar por ele funciona no celular", /antigas/i.test(await resumoCel()), `dizia: "${await resumoCel()}"`);
 
   ok("sem erro de JavaScript no celular", errosCel.length === 0, errosCel.join(" | "));
   await cel.close();

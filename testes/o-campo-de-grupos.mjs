@@ -31,7 +31,11 @@
 // que a seta ABSORVEU as etiquetas em vez de ficar ao lado delas — e é também
 // o que o WhatsApp Web faz, onde aquela seta é a gaveta dos filtros que não
 // cabem na linha.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+// DESDE 02/12 a seta e a fita saíram: os grupos moram na seção Tags do painel
+// de Filtros, e é o botão "Filtros" que diz quando há filtro ligado. As
+// conferências da fita viraram conferências da fileira de ícones (uma linha)
+// e do botão (sem número desligado, "Grupos" no título ligado).
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -57,34 +61,29 @@ const nomesNaLista = () => page.evaluate(() =>
   [...document.querySelectorAll("[data-conversa-nome]")]
     .map((e) => e.getAttribute("data-conversa-nome") || e.textContent.trim()));
 
-/** Quantas linhas a fita de filtros ocupa, e o que há nela. */
+/** A fileira de ícones (quantas linhas) e o botão Filtros (estado e título). */
 const fita = () => page.evaluate(() => {
-  const f = document.querySelector("[data-fita-de-filtros]");
-  if (!f) return null;
-  const filhos = [...f.children].map((c) => ({
-    w: Math.round(c.getBoundingClientRect().width),
-    t: Math.round(c.getBoundingClientRect().top),
-    txt: (c.innerText || "").trim(),
-  }));
-  return { linhas: new Set(filhos.map((x) => x.t)).size, filhos };
+  const f = document.querySelector("[data-icones-da-lista]");
+  const b = document.querySelector("[data-filtros-botao]");
+  if (!f || !b) return null;
+  const linhas = new Set([...f.children].map((c) => Math.round(c.getBoundingClientRect().top))).size;
+  return { linhas, estado: b.getAttribute("data-filtros-botao"), txt: (b.innerText || "").trim(),
+           titulo: b.getAttribute("title") || "" };
 });
 
 const abrirMenu = async () => {
-  await page.locator("[data-mais-filtros]").click();
-  await page.waitForTimeout(350);
+  await abrirFiltros(page, "tags");
+  await page.waitForTimeout(250);
 };
 
 // ------------------------------------------------------------------
-console.log("\nA setinha está no fim da fita, e a fita continua numa linha só");
+console.log("\nOs grupos estão no painel de Filtros, e a fileira de cima continua numa linha só");
 {
-  ok("a setinha existe", await page.locator("[data-mais-filtros]").count() === 1);
+  ok("o botão Filtros existe", await page.locator("[data-filtros-botao]").count() === 1);
   const f = await fita();
-  ok("a fita cabe numa linha", f && f.linhas === 1, JSON.stringify(f));
-  // DESLIGADA ELA É SÓ A SETA, e isso não é economia de gosto: escrita, ela
-  // custa 84px num vão que tem 78 de sobra. É a diferença entre caber e
-  // quebrar a fita em duas linhas de novo, no dia seguinte ao conserto.
-  const so = f && f.filhos[f.filhos.length - 1];
-  ok("e desligada ela não gasta uma palavra", so && so.txt === "", JSON.stringify(so));
+  ok("a fileira de ícones cabe numa linha", f && f.linhas === 1, JSON.stringify(f));
+  // DESLIGADO, o botão não diz número nenhum: só "Filtros".
+  ok("e desligado o botão não gasta um número", f && f.estado === "nenhum" && f.txt === "Filtros", JSON.stringify(f));
 }
 
 // ------------------------------------------------------------------
@@ -140,10 +139,9 @@ console.log("\nEscolhendo Grupos, a lista mostra só os grupos");
   // LIGADA, A SETA ESCREVE O QUE ESTÁ VALENDO. Uma lista que ficou curta sem
   // nada na tela dizendo por quê é a lista que parece quebrada.
   const f = await fita();
-  const pilula = f && f.filhos[f.filhos.length - 1];
-  ok("a seta virou uma pílula escrita", pilula && /Grupos/.test(pilula.txt),
-     JSON.stringify(pilula));
-  ok("e a fita CONTINUA numa linha só", f && f.linhas === 1, JSON.stringify(f));
+  ok("o botão Filtros diz que há um filtro, e o título diz Grupos",
+     f && f.estado === "ligados" && /1/.test(f.txt) && /Grupos/.test(f.titulo), JSON.stringify(f));
+  ok("e a fileira CONTINUA numa linha só", f && f.linhas === 1, JSON.stringify(f));
 }
 
 // ------------------------------------------------------------------
@@ -168,8 +166,7 @@ console.log("\nE dá para desfazer, pelo mesmo caminho por onde se ligou");
   // E A PÍLULA VOLTA A SER SETA — senão a tela continuaria dizendo que filtra
   // alguma coisa depois de ter parado.
   const f = await fita();
-  const so = f && f.filhos[f.filhos.length - 1];
-  ok("e a pílula volta a ser só a seta", so && so.txt === "", JSON.stringify(so));
+  ok("e o botão volta a não dizer filtro nenhum", f && f.estado === "nenhum" && f.txt === "Filtros", JSON.stringify(f));
 }
 
 // ------------------------------------------------------------------

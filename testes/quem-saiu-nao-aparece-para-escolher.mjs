@@ -30,7 +30,7 @@
 //      por quê, e não haveria onde desmarcá-la.
 //
 // Os nomes são de mentira (o repositório é público).
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -169,10 +169,11 @@ async function quemPassarPara(page) {
   return { aberto, ids, origem, assumir };
 }
 
-/** O seletor de responsáveis: abre, lê as opções (e quais estão marcadas). */
+/** O seletor de responsáveis: abre, lê as opções (e quais estão marcadas).
+ *  Desde 02/12 ele é a seção Responsável do painel de Filtros. */
 async function opcoesDoSeletor(page, { fechar = true } = {}) {
   if (!(await page.locator("[data-menu-responsaveis]").count())) {
-    if (!(await clicar(page, "[data-responsaveis-botao]"))) return { aberto: false, ids: [], marcados: [] };
+    if (!(await abrirFiltros(page, "responsavel"))) return { aberto: false, ids: [], marcados: [] };
   }
   const aberto = await page.locator("[data-menu-responsaveis]").isVisible().catch(() => false);
   const ids = await valores(page, "data-responsavel-opcao", "[data-menu-responsaveis]");

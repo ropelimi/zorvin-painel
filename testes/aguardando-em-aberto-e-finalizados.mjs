@@ -199,6 +199,9 @@ const banco = (page, convId) => page.evaluate((id) => {
       .map((t) => ({ atendimento_id: t.atendimento_id || null, desfeito: Boolean(t.desfeito_em), desfeito_por: t.desfeito_por || null })),
   };
 }, convId);
+/** O número do ícone "Não lidas" (o inteiro, do atributo: o texto encurta acima de mil). */
+const naoLidasDoIcone = (page) => page.evaluate(() =>
+  document.querySelector('[data-aba="naolidas"] [data-numero-do-icone]')?.getAttribute("data-numero-do-icone") ?? null);
 /** A conta que o banco faria para a aba — para comparar com o número na tela. */
 const contaNoBanco = (page, adv) => page.evaluate((adv) => {
   const T = globalThis.__TABELAS;
@@ -235,8 +238,9 @@ const marcos = (page) => page.evaluate(() => [...document.querySelectorAll("[dat
 console.log("\nAs três abas separam a lista, e o número de cada uma vem do banco");
 {
   const { ctx, page, estouros } = await abrirPainel();
+  // Desde 02/12 as abas são ÍCONES: o nome mora no `title` ("Novos: 3 — …").
   const abas = await page.evaluate(() => [...document.querySelectorAll("[data-aba-da-situacao]")]
-    .map((b) => [b.getAttribute("data-aba-da-situacao"), (b.innerText || "").replace(/\d+/g, "").trim()]));
+    .map((b) => [b.getAttribute("data-aba-da-situacao"), (b.getAttribute("title") || "").split(/[:—]/)[0].trim()]));
   ok("há as três abas, na ordem do DataCrazy",
      JSON.stringify(abas) === JSON.stringify([["aguardando", "Novos"], ["aberto", "Em Atendimento"], ["finalizado", "Finalizados"]]),
      JSON.stringify(abas));
@@ -258,16 +262,20 @@ console.log("\nAs três abas separam a lista, e o número de cada uma vem do ban
   const nFz = await numeroDaAba(page, "finalizado");
   ok("o de “Finalizados” também é o do banco, e sem alerta",
      nFz && nFz.n === conta.finalizado && nFz.n > 0 && !nFz.alerta, JSON.stringify([nFz, conta.finalizado]));
-  const pilula = await page.evaluate(() => document.querySelector('[data-aba="naolidas"]')?.textContent || "");
-  ok("a pílula “Não lidas” conta as não lidas DA ABA, e não as do telefone",
-     pilula === `Não lidas ${conta.nl.aberto}` || (conta.nl.aberto === 0 && pilula === "Não lidas"),
-     `${pilula} / da aba: ${conta.nl.aberto}`);
+  // INVERTIDA EM 02/12, e não apagada: "Não lidas" virou um ícone da fileira
+  // que vale para AS TRÊS ABAS (antes a pílula filtrava a lista da aba, e
+  // contava só a aba). Escrita assim, ela impede o ícone de voltar a contar só
+  // uma aba, o que diria um número e mostraria outra lista.
+  const somaNl = conta.nl.aguardando + conta.nl.aberto + conta.nl.finalizado;
+  const pilula = await naoLidasDoIcone(page);
+  ok("o ícone “Não lidas” conta as não lidas das três abas, e não só as da aba aberta",
+     pilula === String(somaNl) && somaNl !== conta.nl.aberto, `${pilula} / três abas: ${somaNl} / da aba: ${conta.nl.aberto}`);
 
   await irParaAba(page, "aguardando");
   nomes = await nomesNaLista(page);
   ok("“Novos” mostra quem ninguém atendeu", nomes.includes(ALICE) && !nomes.includes(BRUNO), JSON.stringify(nomes.slice(0, 6)));
-  const pilulaAg = await page.evaluate(() => document.querySelector('[data-aba="naolidas"]')?.textContent || "");
-  ok("e a pílula passa a contar as dela", pilulaAg === `Não lidas ${conta.nl.aguardando}`, `${pilulaAg} / ${conta.nl.aguardando}`);
+  const pilulaAg = await naoLidasDoIcone(page);
+  ok("e o ícone “Não lidas” não muda com a aba", pilulaAg === String(somaNl), `${pilulaAg} / ${somaNl}`);
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
   ok("“Finalizados” mostra a finalizada, e só ela", nomes.length === 1 && nomes[0] === FLAVIA, JSON.stringify(nomes));
@@ -302,15 +310,16 @@ console.log("\nMarcar como lida muda o número da pílula da aba, e quem avisa �
   // aviso que volta não tem diferença nenhuma para ela.
   const { ctx, page } = await abrirPainel();
   await page.waitForTimeout(800);
-  const antes = await page.evaluate(() => document.querySelector('[data-aba="naolidas"]')?.textContent || "");
+  const antes = await naoLidasDoIcone(page);
   await abrirConversa(page, BRUNO);
   const marcou = await clicar(page, '[data-marcar="lida"]');
   ok("(o Bruno tinha não lida, e marquei como lida)", marcou);
   await page.waitForTimeout(3500);
   const conta = await contaNoBanco(page, ADV);
-  const depois = await page.evaluate(() => document.querySelector('[data-aba="naolidas"]')?.textContent || "");
-  ok("a pílula passa a dizer a conta de agora", depois !== antes
-     && depois === (conta.nl.aberto ? `Não lidas ${conta.nl.aberto}` : "Não lidas"), `${antes} → ${depois} / ${conta.nl.aberto}`);
+  const depois = await naoLidasDoIcone(page);
+  const soma = conta.nl.aguardando + conta.nl.aberto + conta.nl.finalizado;
+  ok("o ícone “Não lidas” passa a dizer a conta de agora", depois !== antes
+     && depois === String(soma), `${antes} → ${depois} / ${soma}`);
   await ctx.close();
 }
 
@@ -781,10 +790,15 @@ console.log("\nNa pasta de arquivadas não há aba: lá moram as arquivadas das 
     mensagens: [msg("arq1", "cv-arq", "contato", "ok", H(40))],
   };
   const { ctx, page } = await abrirPainel({ extra });
-  const atalho = page.locator('[role="button"]', { hasText: "Arquivadas" });
+  // Desde 02/12 o atalho é o ícone "Arquivadas" da fileira, e as abas são
+  // ícones vizinhos dele: dentro da pasta elas continuam à vista, mas nenhuma
+  // está escolhida — quem está é a pasta (era "as abas somem").
+  const atalho = page.locator("[data-icone-arquivadas]");
   ok("(há o atalho das arquivadas)", (await atalho.count()) > 0);
   if (await atalho.count()) { await atalho.first().click().catch(() => {}); await page.waitForTimeout(2000); }
-  ok("dentro da pasta, as abas somem", !(await page.locator("[data-abas-da-situacao]").count()));
+  ok("dentro da pasta, nenhuma aba está escolhida, e a pasta sim",
+     !(await page.locator("[data-aba-da-situacao][data-aba-ativa]").count())
+     && (await page.locator("[data-icone-arquivadas][data-icone-ativo]").count()) === 1);
   ok("e a arquivada finalizada está lá, mesmo com “Em Atendimento” escolhido antes",
      (await nomesNaLista(page)).includes("ARMANDO ARQUIVADO"), JSON.stringify(await nomesNaLista(page)));
   await ctx.close();
@@ -918,6 +932,11 @@ console.log("\nA aba vazia diz o que mora nela, pelo nome de hoje");
 //  ela já tem os 40px do alvo de dedo.
 // ==================================================================
 console.log("\nOs nomes e os três números cabem inteiros, com os números do escritório");
+// DESDE 02/12 as abas são ÍCONES (a fileira de ícones e o painel de filtros):
+// o nome mora no `title`, com o número inteiro, e o número na tela fica
+// embaixo do ícone, encurtado acima de mil ("1,5k"). O que esta cena guarda é
+// o mesmo de antes: nada cortado, nada fora da coluna, a página sem rolar de
+// lado, e o alvo de dedo no celular.
 {
   const GRANDE = { aguardando: 214, aberto: 1523, finalizado: 4812, nao_lidas: { aguardando: 12, aberto: 181, finalizado: 3 } };
   for (const [largura, altura] of [[1360, 900], [390, 844], [360, 740], [320, 640]]) {
@@ -928,40 +947,42 @@ console.log("\nOs nomes e os três números cabem inteiros, com os números do e
       if (!f) return null;
       const fr = f.getBoundingClientRect(), fs = getComputedStyle(f);
       const abas = [...document.querySelectorAll("[data-aba-da-situacao]")];
+      const icones = [...f.querySelectorAll("[data-icone-da-lista]")];
       const caixa = (el) => { if (!el) return null; const r = el.getBoundingClientRect();
         return { l: r.left, r: r.right, t: r.top, b: r.bottom }; };
       return { fileiraCabe: f.scrollWidth <= f.clientWidth + 1,
-               abasCabem: abas.every((b) => b.scrollWidth <= b.clientWidth + 1),
-               rotulos: abas.map((b) => (b.innerText || "").replace(/\s+/g, " ").trim()),
-               paginaDeLado: document.documentElement.scrollWidth > innerWidth + 1,
+               numerosCabem: abas.every((b) => { const n = b.querySelector("[data-numero-da-aba]");
+                 return !!n && n.scrollWidth <= n.clientWidth + 1 && n.getBoundingClientRect().right <= b.getBoundingClientRect().right + 0.5
+                   && n.getBoundingClientRect().left >= b.getBoundingClientRect().left - 0.5; }),
+               titulos: abas.map((b) => (b.getAttribute("title") || "").split(" — ")[0]),
+               numeros: abas.map((b) => (b.querySelector("[data-numero-da-aba]")?.textContent || "").trim()),
+               paginaDeLado: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
                dentro: { l: fr.left + parseFloat(fs.paddingLeft), r: fr.right - parseFloat(fs.paddingRight) },
-               abas: abas.map((b) => ({ aba: caixa(b), nome: caixa(b.querySelector("[data-nome-da-aba]")),
+               icones: icones.map(caixa),
+               abas: abas.map((b) => ({ aba: caixa(b), desenho: caixa(b.querySelector("span[aria-hidden]")),
                                         numero: caixa(b.querySelector("[data-numero-da-aba]")) })) };
     });
-    ok(`a ${largura}px, os três nomes inteiros, com os três números`,
-       Boolean(m) && JSON.stringify(m.rotulos) === JSON.stringify(["Novos 214", "Em Atendimento 1523", "Finalizados 4812"]),
-       JSON.stringify(m && m.rotulos));
-    ok(`a ${largura}px, nenhuma aba corta o nome, e a fileira cabe na coluna`, Boolean(m) && m.abasCabem && m.fileiraCabe, JSON.stringify(m));
+    ok(`a ${largura}px, os três nomes inteiros, com os três números, no title`,
+       Boolean(m) && JSON.stringify(m.titulos) === JSON.stringify(["Novos: 214", "Em Atendimento: 1523", "Finalizados: 4812"]),
+       JSON.stringify(m && m.titulos));
+    ok(`a ${largura}px, e na tela os três números, encurtados acima de mil`,
+       Boolean(m) && JSON.stringify(m.numeros) === JSON.stringify(["214", "1,5k", "4,8k"]), JSON.stringify(m && m.numeros));
+    ok(`a ${largura}px, nenhum número cortado, e a fileira cabe na coluna`, Boolean(m) && m.numerosCabem && m.fileiraCabe, JSON.stringify(m));
     ok(`a ${largura}px, a página não rola de lado`, Boolean(m) && !m.paginaDeLado, JSON.stringify(m));
     const abas = (m && m.abas) || [];
-    const completas = abas.length === 3 && abas.every((a) => a.aba && a.nome && a.numero);
-    ok(`a ${largura}px, nenhuma aba entra na folga da fileira`,
-       completas && abas[0].aba.l >= m.dentro.l - 0.5 && abas[2].aba.r <= m.dentro.r + 0.5,
-       JSON.stringify([m && m.dentro, abas.map((a) => a.aba)]));
-    if (celular) {
-      ok(`a ${largura}px (celular), o número fica embaixo do nome, no meio dele`,
-         abas.length === 3 && abas.every((a) => a.nome && a.numero && a.numero.t >= a.nome.b - 0.5
-           && Math.abs((a.numero.l + a.numero.r) / 2 - (a.nome.l + a.nome.r) / 2) < 1.5),
-         JSON.stringify(abas.map((a) => [a.nome, a.numero])));
-      ok(`a ${largura}px (celular), a aba não cresce: continua nos 40px do alvo de dedo`,
-         abas.length === 3 && abas.every((a) => a.aba && a.aba.b - a.aba.t <= 40.5),
-         JSON.stringify(abas.map((a) => a.aba && a.aba.b - a.aba.t)));
-    } else {
-      ok(`a ${largura}px (computador), o número fica ao lado do nome, na mesma linha`,
-         abas.length === 3 && abas.every((a) => a.nome && a.numero && a.numero.l >= a.nome.r - 0.5
-           && a.numero.t < a.nome.b && a.numero.b > a.nome.t),
-         JSON.stringify(abas.map((a) => [a.nome, a.numero])));
-    }
+    ok(`a ${largura}px, nenhum ícone entra na folga da fileira`,
+       Boolean(m) && m.icones.length === 6 && m.icones[0].l >= m.dentro.l - 0.5 && m.icones[5].r <= m.dentro.r + 0.5,
+       JSON.stringify([m && m.dentro, m && m.icones]));
+    ok(`a ${largura}px, o número fica embaixo do ícone, no meio dele`,
+       abas.length === 3 && abas.every((a) => a.desenho && a.numero && a.numero.t >= a.desenho.b - 0.5
+         && Math.abs((a.numero.l + a.numero.r) / 2 - (a.desenho.l + a.desenho.r) / 2) < 1.5),
+       JSON.stringify(abas.map((a) => [a.desenho, a.numero])));
+    // O alvo de dedo vale para o celular; no computador o ícone já tem a
+    // mesma altura (o desenho e o número), e a régua vale nos dois.
+    ok(`a ${largura}px, cada aba tem o alvo de dedo de 40px, e todas a mesma altura`,
+       abas.length === 3 && abas.every((a) => a.aba && a.aba.b - a.aba.t >= 39.5
+         && Math.abs((a.aba.b - a.aba.t) - (abas[0].aba.b - abas[0].aba.t)) < 0.5),
+       JSON.stringify(abas.map((a) => a.aba && a.aba.b - a.aba.t)));
     ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
     await ctx.close();
   }
@@ -974,7 +995,7 @@ console.log("\nOs nomes e os três números cabem inteiros, com os números do e
 //  o nome ficaria no meio da aba enquanto a conta não chega — ou quando ela
 //  falha — e subiria quando ela chegasse: um pulo a cada telefone escolhido.
 // ==================================================================
-console.log("\nNo celular, o nome da aba não pula quando o número chega");
+console.log("\nNo celular, o desenho da aba não pula quando o número chega");
 {
   const posicoes = async (contagemFalha) => {
     const { ctx, page, estouros } = await abrirPainel({ largura: 360, altura: 740, contagemFalha });
@@ -983,7 +1004,8 @@ console.log("\nNo celular, o nome da aba não pula quando o número chega");
       if (!f) return null;
       const t = f.getBoundingClientRect().top;
       return { numeros: f.querySelectorAll("[data-numero-da-aba]").length,
-               nomes: [...f.querySelectorAll("[data-nome-da-aba]")].map((n) => Math.round((n.getBoundingClientRect().top - t) * 10) / 10),
+               // O nome virou o desenho do ícone (02/12): é ele que não pode pular.
+               nomes: [...f.querySelectorAll("[data-aba-da-situacao] span[aria-hidden]")].map((n) => Math.round((n.getBoundingClientRect().top - t) * 10) / 10),
                altura: Math.round(f.getBoundingClientRect().height * 10) / 10 };
     });
     await ctx.close();
@@ -992,7 +1014,7 @@ console.log("\nNo celular, o nome da aba não pula quando o número chega");
   const sem = await posicoes(true), com = await posicoes(false);
   ok("com a conta falhando, as abas ficam sem número", Boolean(sem.r) && sem.r.numeros === 0, JSON.stringify(sem.r));
   ok("com a conta, os três números", Boolean(com.r) && com.r.numeros === 3, JSON.stringify(com.r));
-  ok("e o nome fica na mesma altura nos dois casos — o lugar do número é guardado",
+  ok("e o desenho fica na mesma altura nos dois casos — o lugar do número é guardado",
      Boolean(sem.r && com.r) && sem.r.nomes.length === 3 && JSON.stringify(sem.r.nomes) === JSON.stringify(com.r.nomes),
      JSON.stringify([sem.r && sem.r.nomes, com.r && com.r.nomes]));
   ok("e a fileira, na mesma altura", Boolean(sem.r && com.r) && sem.r.altura === com.r.altura,

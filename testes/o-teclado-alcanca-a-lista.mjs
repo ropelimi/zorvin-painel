@@ -146,15 +146,19 @@ console.log("\n3. Entrar e sair das arquivadas");
   const { ctx, page, estouros } = await abrir();
   ok("fui ao telefone de 1.200 conversas", await clicar(page.locator('[data-telefone="Arquivo"]')));
   await page.waitForTimeout(3000);
-  const atalho = page.locator('[role="button"]', { hasText: "Arquivadas" });
-  ok("a linha “Arquivadas” recebe o foco", await focar(page, atalho));
+  // Desde 02/12 a pasta é um ícone da fileira (`data-icone-arquivadas`), e
+  // sair dela é escolher outro ícone (a aba "Em Atendimento"): o cabeçalho
+  // de voltar saiu junto com a linha "Arquivadas".
+  const atalho = page.locator("[data-icone-arquivadas]");
+  ok("o ícone “Arquivadas” recebe o foco", await focar(page, atalho));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(1500);
-  ok("e Enter entra na pasta", (await page.locator("[data-vendo-arquivadas]").count()) === 1);
-  ok("o “voltar” da pasta recebe o foco", await focar(page, "[data-vendo-arquivadas]"));
+  ok("e Enter entra na pasta", (await page.locator('[data-icone-arquivadas][data-icone-ativo="sim"]').count()) === 1);
+  ok("o ícone “Em Atendimento” recebe o foco", await focar(page, '[data-icone-da-lista="aberto"]'));
   await page.keyboard.press("Enter");
   await page.waitForTimeout(1500);
-  ok("e Enter sai dela", (await page.locator("[data-vendo-arquivadas]").count()) === 0);
+  ok("e Enter sai dela", (await page.locator('[data-icone-arquivadas][data-icone-ativo="sim"]').count()) === 0
+     && (await page.locator('[data-icone-da-lista="aberto"][data-icone-ativo="sim"]').count()) === 1);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }

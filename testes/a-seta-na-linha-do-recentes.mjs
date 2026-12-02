@@ -1,32 +1,31 @@
 // A SETA DOS FILTROS NA LINHA DO "RECENTES", NO CELULAR (25/11)
+// — INVERTIDA EM 02/12, quando a fita saiu.
 //
-// Pedido do Rodrigo, com a foto do iPhone: a seta de "mais filtros" descia
-// sozinha para uma segunda linha, embaixo do "Tudo". "Essa seta precisa ficar
-// na mesma linha ali ao lado do 'Recentes'. Faça isso, mantendo tudo em uma
-// única linha."
+// Pedido do Rodrigo em 25/11, com a foto do iPhone: a seta de "mais filtros"
+// descia sozinha para uma segunda linha, embaixo do "Tudo". "Mantendo tudo em
+// uma única linha." Em 02/12 ele pediu mais: as abas viram ÍCONES, a fita
+// (Tudo · Não lidas · ordem · seta) sai, e os filtros (tags, ordem,
+// responsável, departamento) vão para o painel "Filtros". Esta prova guardava
+// a fita numa linha só; hoje guarda o que a substituiu, pelo mesmo motivo:
+// nada desce para uma segunda linha, nada é cortado, e nada faz a tela rolar
+// de lado.
 //
 // ------------------------------------------------------------
 // O QUE ESTA PROVA GUARDA
 //
-//   1. no celular, de 360 a 430, com "Não lidas 103": Tudo, Não lidas, a
-//      ordem e a seta numa linha só, a seta à direita da ordem, tudo pintado
-//      e dentro da fita, e nada cortado;
-//   2. a 360 com a palavra mais larga da ordem ("Esperando"): ainda uma linha
-//      e nada cortado;
-//   3. quando não cabe (quatro dígitos a 360, e um celular de 320): ainda uma
-//      linha, e quem cede é a PALAVRA "Não lidas" — o número, o "Tudo", a
-//      ordem e a seta ficam inteiros, e o `title` diz o número;
-//   4. a seta tem 40 pontos de alvo de dedo, e abre o menu;
-//   5. com uma etiqueta escolhida, ainda uma linha, e nada sai da fita; e o
-//      rastro de quem participou ganha uma linha própria, logo abaixo da fita,
-//      com o nome à vista (como quinta coisa da linha, a 360 ele e as pílulas
-//      viravam um desenho, um número e uma letra);
-//   6. o menu da ordem cabe na tela (ele saía 90 pontos para a direita, e a
-//      tela rolava de lado);
-//   7. no computador, nada muda: a fita quebra como sempre, e a ordem mora na
-//      linha da marca;
-//   8. a pílula continua se lendo "Não lidas 103".
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+//   1. a fita não volta (nem "Tudo", nem a seta, nem a pílula da ordem);
+//   2. no celular, de 320 a 430, com "Não lidas 103": os seis ícones numa
+//      linha só, dentro da coluna, pintados, e nenhum número cortado;
+//   3. com quatro dígitos a 320: o número encurta ("1,2k"), não corta, e o
+//      `title` diz o número inteiro;
+//   4. o botão Filtros tem 40 pontos de alvo de dedo, e abre as tags;
+//   5. com uma etiqueta escolhida, os ícones continuam numa linha; e o
+//      rastro de quem participou mora na linha própria, logo abaixo, com o
+//      nome à vista;
+//   6. o menu da ordem (agora dentro do painel) cabe na tela, e a tela não
+//      rola de lado;
+//   7. no computador, a mesma fileira numa linha, e nenhuma fita.
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -51,7 +50,7 @@ async function abrir({ largura, altura = 800, naoLidas = 103, ordem = "recentes"
   const estouros = [];
   page.on("pageerror", (e) => estouros.push(e.message));
   await page.goto(ENDERECO);
-  await page.waitForSelector("[data-fita-de-filtros]");
+  await page.waitForSelector("[data-icones-da-lista]");
   await page.waitForTimeout(2200);
   return { ctx, page, estouros };
 }
@@ -62,142 +61,95 @@ const clicar = async (page, sel) => {
   return l.click({ timeout: 4000 }).then(() => true).catch(() => false);
 };
 
-/** A fita medida: as linhas, quem está dentro, quem foi cortado, quem está pintado. */
+/** A fileira medida: as linhas, quem está dentro, quem foi cortado, quem está pintado. */
 function medir(page) {
   return page.evaluate(() => {
-    const f = document.querySelector("[data-fita-de-filtros]");
+    const f = document.querySelector("[data-icones-da-lista]");
     if (!f) return null;
-    const cs = getComputedStyle(f), fr = f.getBoundingClientRect();
-    const dentroDe = { esq: fr.left + parseFloat(cs.paddingLeft) - 0.5, dir: fr.right - parseFloat(cs.paddingRight) + 0.5 };
-    const itens = [...f.children].filter((e) => e.getBoundingClientRect().width > 0);
+    const fr = f.getBoundingClientRect();
+    const itens = [...f.querySelectorAll("[data-icone-da-lista]")];
     const caixas = itens.map((e) => e.getBoundingClientRect());
     const tops = new Set(caixas.map((r) => Math.round(r.top)));
     const pintado = (el) => {
-      if (!el) return false;
       const r = el.getBoundingClientRect();
       const q = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
       return !!q && (q === el || el.contains(q));
     };
-    // Cortado é o texto que passou da caixa (as reticências da palavra) OU que
-    // comeu o recheio da pílula. O scrollWidth sozinho não vê o segundo: o
-    // "Tudo" que encolhe 10 pontos deixa o texto colado na borda, e as duas
-    // contas continuam iguais.
-    const dentroDoRecheio = (el) => {
-      const b = el.getBoundingClientRect(), c = getComputedStyle(el), rg = document.createRange();
+    const cortado = (el) => {
+      if (!el || !el.textContent) return false;
+      const rg = document.createRange();
       rg.selectNodeContents(el);
-      const t = rg.getBoundingClientRect();
-      if (!t.width) return true;
-      return t.left >= b.left + parseFloat(c.borderLeftWidth) + parseFloat(c.paddingLeft) - 0.5
-          && t.right <= b.right - parseFloat(c.borderRightWidth) - parseFloat(c.paddingRight) + 0.5;
+      const t = rg.getBoundingClientRect(), b = el.closest("[data-icone-da-lista]").getBoundingClientRect();
+      return el.scrollWidth > el.clientWidth + 0.5 || t.left < b.left - 0.5 || t.right > b.right + 0.5;
     };
-    const cortado = (el) => !!el && (el.scrollWidth > el.clientWidth + 0.5 || !dentroDoRecheio(el));
-    const seta = f.querySelector("[data-mais-filtros]");
-    const ordem = f.querySelector("[data-ordem]");
-    const tudo = f.querySelector('[data-aba="tudo"]');
-    const nl = f.querySelector('[data-aba="naolidas"]');
-    const sr = seta?.getBoundingClientRect(), orr = ordem?.getBoundingClientRect();
+    const nl = f.querySelector('[data-icone-da-lista="naolidas"]');
     return {
       linhas: tops.size, itens: itens.length,
-      dentro: caixas.every((r) => r.left >= dentroDe.esq && r.right <= dentroDe.dir),
-      seta: sr ? { w: Math.round(sr.width), h: Math.round(sr.height), dir: Math.round(sr.right), top: Math.round(sr.top) } : null,
-      setaDentro: !!sr && sr.left >= dentroDe.esq && sr.right <= dentroDe.dir,
-      setaDepoisDaOrdem: !!sr && !!orr && sr.left >= orr.right - 0.5 && Math.abs(sr.top - orr.top) < 1,
-      ordemNaFita: !!ordem,
-      pintados: { tudo: pintado(tudo), nl: pintado(nl), ordem: pintado(ordem), seta: pintado(seta) },
-      cortados: { tudo: cortado(tudo), palavra: cortado(nl?.querySelector("[data-palavra-do-filtro]")),
-                  numero: cortado(nl?.querySelector("[data-numero-do-filtro]")), ordem: cortado(ordem) },
-      numero: nl?.querySelector("[data-numero-do-filtro]")?.textContent.trim() ?? null,
-      numeroInteiroNaTela: (() => {
-        const n = nl?.querySelector("[data-numero-do-filtro]"); if (!n) return false;
-        const r = n.getBoundingClientRect(), p = nl.getBoundingClientRect();
-        return r.left >= p.left && r.right <= p.right + 0.5;
-      })(),
-      texto: nl?.textContent ?? null, title: nl?.getAttribute("title") || "",
-      quebra: cs.flexWrap,
-      // A largura da tela é a do documento (clientWidth), e não innerWidth: no
-      // celular, o navegador alarga a janela visível até caber o que
-      // transbordou, e innerWidth passa a dizer 465 numa tela de 390.
+      dentro: caixas.every((r) => r.left >= fr.left - 0.5 && r.right <= fr.right + 0.5),
+      pintados: itens.map(pintado),
+      cortados: itens.map((e) => cortado(e.querySelector("[data-numero-do-icone]"))),
+      numero: nl?.querySelector("[data-numero-do-icone]")?.textContent.trim() ?? null,
+      title: nl?.getAttribute("title") || "",
+      fita: !!document.querySelector("[data-fita-de-filtros]") || !!document.querySelector('[data-aba="tudo"]')
+            || !!document.querySelector("[data-mais-filtros]") || !!document.querySelector("[data-ordem]"),
       rola: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      fundo: fr.bottom,
     };
   });
 }
 
-console.log("\n1. No celular, com \"Não lidas 103\": uma linha só, e nada cortado");
-for (const [largura, altura] of [[430, 932], [393, 852], [390, 844], [375, 812], [360, 740]]) {
+console.log("\n1. No celular, com \"Não lidas 104\": os ícones numa linha só, e nada cortado");
+for (const [largura, altura] of [[430, 932], [393, 852], [390, 844], [375, 812], [360, 740], [320, 640]]) {
   const { ctx, page, estouros } = await abrir({ largura, altura });
   const m = await medir(page);
-  ok(`a ${largura}: a fita está lá, com a ordem dentro`, !!m && m.ordemNaFita, JSON.stringify(m));
+  ok(`a ${largura}: a fileira está lá, com os seis ícones`, !!m && m.itens === 6, JSON.stringify(m));
   if (!m) { await ctx.close(); continue; }
+  ok(`a ${largura}: a fita de antes não volta`, !m.fita);
   ok(`a ${largura}: uma linha só`, m.linhas === 1, `${m.linhas} linhas`);
-  ok(`a ${largura}: a seta logo depois da ordem, na mesma altura`, m.setaDepoisDaOrdem, JSON.stringify(m.seta));
-  ok(`a ${largura}: tudo dentro da fita`, m.dentro && m.setaDentro);
-  ok(`a ${largura}: tudo pintado`, Object.values(m.pintados).every(Boolean) && Object.keys(m.pintados).length === 4,
-     JSON.stringify(m.pintados));
-  ok(`a ${largura}: nada cortado`, Object.values(m.cortados).every((v) => !v) && Object.keys(m.cortados).length === 4,
-     JSON.stringify(m.cortados));
-  ok(`a ${largura}: a seta com 40 pontos de alvo`, m.seta && m.seta.w >= 40 && m.seta.h >= 40, JSON.stringify(m.seta));
-  ok(`a ${largura}: a pílula se lê "Não lidas 103"`, m.texto === "Não lidas 103", String(m.texto));
+  ok(`a ${largura}: tudo dentro da coluna`, m.dentro);
+  ok(`a ${largura}: tudo pintado`, m.pintados.length === 6 && m.pintados.every(Boolean), JSON.stringify(m.pintados));
+  ok(`a ${largura}: nenhum número cortado`, m.cortados.length === 6 && m.cortados.every((v) => !v), JSON.stringify(m.cortados));
+  ok(`a ${largura}: as não lidas somam as três abas (104)`, m.numero === "104", String(m.numero));
   ok(`a ${largura}: a tela não rola de lado`, !m.rola);
   ok(`a ${largura}: sem erro de JavaScript`, estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
-console.log("\n2. A 360, com a palavra mais larga da ordem (\"Esperando\")");
+console.log("\n2. Quatro dígitos a 320: o número encurta, e não corta");
 {
-  const { ctx, page } = await abrir({ largura: 360, altura: 740, ordem: "esperando" });
+  const { ctx, page } = await abrir({ largura: 320, altura: 640, naoLidas: 1234, ordem: "esperando" });
   const m = await medir(page);
-  ok("a ordem diz \"Esperando\"", (await page.locator("[data-ordem]").first().textContent().catch(() => "")) === "Esperando");
-  ok("uma linha só", !!m && m.linhas === 1, JSON.stringify(m));
-  ok("tudo dentro da fita", !!m && m.dentro && m.setaDentro);
-  ok("nada cortado", !!m && Object.keys(m.cortados).length === 4 && Object.values(m.cortados).every((v) => !v),
-     JSON.stringify(m?.cortados));
+  ok("uma linha só, dentro", !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
+  ok("o número encurta para 1,2k", !!m && m.numero === "1,2k", String(m?.numero));
+  ok("nenhum número cortado", !!m && m.cortados.length === 6 && m.cortados.every((v) => !v), JSON.stringify(m?.cortados));
+  ok("o title diz o número inteiro", !!m && /Não lidas: 1235/.test(m.title), m?.title);
+  ok("a tela não rola de lado", !!m && !m.rola);
   await ctx.close();
 }
 
-console.log("\n3. Quando não cabe: a palavra \"Não lidas\" cede, e o resto fica inteiro");
-for (const [nome, largura, altura, naoLidas, ordem] of [
-  ["quatro dígitos e Esperando, a 360", 360, 740, 1234, "esperando"],
-  ["um celular de 320", 320, 640, 103, "recentes"],
-  ["quatro dígitos, a 320", 320, 640, 1234, "esperando"],
-]) {
-  const { ctx, page } = await abrir({ largura, altura, naoLidas, ordem });
-  const m = await medir(page);
-  ok(`${nome}: a fita está lá`, !!m);
-  if (!m) { await ctx.close(); continue; }
-  ok(`${nome}: uma linha só`, m.linhas === 1, `${m.linhas} linhas`);
-  ok(`${nome}: tudo dentro da fita, e a seta também`, m.dentro && m.setaDentro, JSON.stringify(m.seta));
-  ok(`${nome}: a palavra cede`, m.cortados.palavra === true, JSON.stringify(m.cortados));
-  ok(`${nome}: o número inteiro, na tela`, m.numero === String(naoLidas) && !m.cortados.numero && m.numeroInteiroNaTela,
-     `${m.numero} ${JSON.stringify(m.cortados)}`);
-  ok(`${nome}: o "Tudo" e a ordem inteiros`, !m.cortados.tudo && !m.cortados.ordem, JSON.stringify(m.cortados));
-  ok(`${nome}: a seta inteira, pintada, com 40 pontos`, m.pintados.seta && m.seta.w >= 40, JSON.stringify(m.seta));
-  ok(`${nome}: o title diz o número`, m.title === `Não lidas: ${naoLidas}`, m.title);
-  ok(`${nome}: a tela não rola de lado`, !m.rola);
-  await ctx.close();
-}
-
-console.log("\n4. A seta abre o menu, a 360");
+console.log("\n3. O botão Filtros, a 360");
 {
   const { ctx, page } = await abrir({ largura: 360, altura: 740 });
-  ok("o clique na seta abre o menu", await clicar(page, "[data-mais-filtros]")
-     && await page.locator("[data-menu-mais-filtros]").count() === 1);
+  const b = await page.evaluate(() => {
+    const e = document.querySelector("[data-filtros-botao]"); if (!e) return null;
+    const r = e.getBoundingClientRect(); return { w: r.width, h: r.height };
+  });
+  ok("o botão Filtros tem 40 pontos de alvo", !!b && b.h >= 39.5, JSON.stringify(b));
+  ok("e abre as tags", await abrirFiltros(page, "tags") && await page.locator("[data-menu-mais-filtros]").count() === 1);
   await ctx.close();
 }
 
-console.log("\n5. Com uma etiqueta escolhida, e com o rastro de quem participou");
+console.log("\n4. Com uma etiqueta escolhida, e com o rastro de quem participou");
 for (const largura of [390, 360]) {
   const { ctx, page } = await abrir({ largura, altura: 800 });
-  await clicar(page, "[data-mais-filtros]");
-  await page.waitForTimeout(300);
+  await abrirFiltros(page, "tags");
   const escolheu = await page.locator("[data-menu-mais-filtros] button", { hasText: "Aguardando cliente" }).first()
     .click({ timeout: 4000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(800);
   let m = await medir(page);
   ok(`a ${largura}: escolhi a etiqueta "Aguardando cliente"`, escolheu
-     && (await page.locator("[data-mais-filtros]").first().getAttribute("aria-label").catch(() => "")) === "Filtrando por Aguardando cliente");
-  ok(`a ${largura}, com a etiqueta: uma linha só, tudo dentro`, !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
-  ok(`a ${largura}, com a etiqueta: o número e a ordem inteiros`, !!m && !m.cortados.numero && !m.cortados.ordem,
-     JSON.stringify(m?.cortados));
+     && /Aguardando cliente/.test(await page.locator("[data-filtros-botao]").first().getAttribute("aria-label").catch(() => "")));
+  ok(`a ${largura}, com a etiqueta: os ícones numa linha só, dentro`, !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
   await clicar(page, '[data-grupo="quem"]');
   await page.waitForTimeout(400);
   const marcou = await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
@@ -205,10 +157,10 @@ for (const largura of [390, 360]) {
   await page.waitForTimeout(800);
   m = await medir(page);
   ok(`a ${largura}: liguei o filtro de quem participou`, marcou && await page.locator("[data-filtro-quem]").count() === 1);
-  ok(`a ${largura}, com o rastro: a fita continua numa linha só, com as mesmas quatro`, !!m && m.linhas === 1 && m.dentro
-     && m.itens === 4, JSON.stringify(m));
+  ok(`a ${largura}, com o rastro: os ícones continuam numa linha só`, !!m && m.linhas === 1 && m.dentro && m.itens === 6,
+     JSON.stringify(m));
   const rastro = await page.evaluate(() => {
-    const r = document.querySelector("[data-filtro-quem]"), f = document.querySelector("[data-fita-de-filtros]");
+    const r = document.querySelector("[data-filtro-quem]"), f = document.querySelector("[data-icones-da-lista]");
     if (!r || !f) return null;
     const rr = r.getBoundingClientRect(), fr = f.getBoundingClientRect();
     const nome = r.querySelector("button span:not([style*='flex-shrink'])") || r.querySelector("button span");
@@ -220,17 +172,15 @@ for (const largura of [390, 360]) {
   ok(`a ${largura}, com o rastro: ele mora na linha de baixo, pintado e na tela`,
      !!rastro && rastro.naLinhaDeBaixo && rastro.naTela && rastro.pintado, JSON.stringify(rastro));
   ok(`a ${largura}, com o rastro: o nome à vista`, !!rastro && rastro.nome >= 40, JSON.stringify(rastro));
-  ok(`a ${largura}, com o rastro: a ordem e a seta inteiras e pintadas`, !!m && !m.cortados.ordem && m.pintados.ordem
-     && m.pintados.seta, JSON.stringify(m?.pintados));
   ok(`a ${largura}, com o rastro: a tela não rola de lado`, !!m && !m.rola);
   await ctx.close();
 }
 
-console.log("\n6. O menu da ordem cabe na tela");
+console.log("\n5. O menu da ordem cabe na tela");
 for (const largura of [390, 360, 320]) {
   const { ctx, page } = await abrir({ largura, altura: 760 });
-  await clicar(page, "[data-ordem]");
-  await page.waitForTimeout(400);
+  await abrirFiltros(page, "ordem");
+  await page.waitForTimeout(300);
   const r = await page.evaluate(() => {
     const m = document.querySelector("[data-menu-ordem]");
     if (!m) return null;
@@ -243,26 +193,20 @@ for (const largura of [390, 360, 320]) {
   await ctx.close();
 }
 
-console.log("\n7. No computador, nada muda");
+console.log("\n6. No computador, a mesma fileira, e nenhuma fita");
 {
   const { ctx, page } = await abrir({ largura: 1366, altura: 900 });
   const m = await medir(page);
-  ok("a fita quebra como sempre (wrap)", !!m && m.quebra === "wrap", String(m?.quebra));
-  ok("a ordem mora na linha da marca, e não na fita", !!m && !m.ordemNaFita
-     && await page.locator("[data-ordem]").count() === 1);
-  const recheio = await page.evaluate(() => getComputedStyle(document.querySelector('[data-aba="tudo"]')).paddingLeft);
-  ok("o recheio das pílulas é o de sempre (11)", recheio === "11px", recheio);
-  ok("a pílula é o texto de sempre, sem os dois pedaços do celular",
-     await page.locator('[data-aba="naolidas"] [data-palavra-do-filtro]').count() === 0
-     && (await page.locator('[data-aba="naolidas"]').innerText().catch(() => "")) === "Não lidas 103");
-  ok("a pílula se lê \"Não lidas 103\"", !!m && m.texto === "Não lidas 103", String(m?.texto));
+  ok("os seis ícones numa linha só, dentro", !!m && m.itens === 6 && m.linhas === 1 && m.dentro, JSON.stringify(m));
+  ok("a fita de antes não volta", !!m && !m.fita);
+  ok("as não lidas dizem 104", !!m && m.numero === "104", String(m?.numero));
   await clicar(page, '[data-grupo="quem"]');
   await page.waitForTimeout(400);
   await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
   await page.keyboard.press("Escape").catch(() => {});
   await page.waitForTimeout(800);
-  ok("o rastro de quem participou continua dentro da fita", await page.locator("[data-fita-de-filtros] [data-filtro-quem]").count() === 1
-     && await page.locator("[data-rastro-no-celular]").count() === 0);
+  ok("o rastro de quem participou mora na linha própria",
+     await page.locator("[data-rastro-no-celular] [data-filtro-quem]").count() === 1);
   await ctx.close();
 }
 

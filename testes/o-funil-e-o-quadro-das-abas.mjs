@@ -23,7 +23,7 @@
 //      o-funil-nao-se-desmancha-sozinho): nenhum selo de etapa na conversa,
 //      nenhuma seção de etapas em Departamentos e acessos, nenhum relatório do
 //      funil no Painel, e ?tela=funil abre as conversas.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -149,7 +149,8 @@ console.log("\n3. O quadro segue os responsáveis escolhidos");
 {
   const { ctx, page } = await abrir();
   ok("os dois em atendimento estão lá", (await naColuna(page, "aberto")).filter((id) => id.startsWith("cv-q-")).length === 2);
-  await clicar(page, "[data-seletor-de-responsaveis]");
+  // Desde 02/12 o seletor mora na seção Responsável do painel de Filtros.
+  await abrirFiltros(page, "responsavel");
   await page.waitForTimeout(300);
   await clicar(page, '[data-menu-responsaveis] [data-responsavel-opcao="u1"]');
   await page.keyboard.press("Escape");

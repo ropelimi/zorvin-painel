@@ -25,7 +25,7 @@
 // O Quazar NÃO vira responsável, e é decisão (ver o CLAUDE.md): o
 // responsável é uma pessoa da equipe (`responsavel_id` aponta para
 // `usuarios`), e o aviso de mensagem nova vai só para ele.
-import { abrirNavegador, ENDERECO, guiaQueAbre } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros } from "./navegador.mjs";
 import { resumoDaConversa, passaNaEspera, ehDaEquipe } from "../src/conversasDoQuazar.js";
 
 let falhas = 0, feitas = 0;
@@ -543,8 +543,15 @@ console.log("\n7. O Quazar entre quem participou da conversa");
     return el ? el.parentElement.innerText : "";
   });
   ok("a frase conta as pessoas à parte do Quazar", /1 pessoa do escritório e o Quazar escreveram aqui/.test(frase), q(frase));
-  ok("o Quazar não vira responsável (o seletor do alto continua sem ele)",
-     !/Quazar/.test(await page.evaluate(() => document.querySelector("[data-seletor-de-responsaveis]")?.innerText || "")));
+  // O seletor do alto virou a seção Responsável do painel "Filtros" (02/12):
+  // é lá que se confere, e a seção tem de existir (vazia, a conferência
+  // passaria sem olhar nada).
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(200);
+  const abriuResp = await abrirFiltros(page, "responsavel");
+  const resp = await page.evaluate(() => document.querySelector("[data-menu-responsaveis]")?.innerText || "");
+  ok("o Quazar não vira responsável (a seção Responsável dos filtros continua sem ele)",
+     abriuResp && /Rodrigo/.test(resp) && !/Quazar/.test(resp), q(resp.slice(0, 200)));
   ok("nenhum estouro", estouros.length === 0, q(estouros));
   await ctx.close();
 }

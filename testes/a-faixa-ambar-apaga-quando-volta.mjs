@@ -115,17 +115,22 @@ console.log("\n4. A conta atrasada de um telefone não acende a linha “Arquiva
   // O telefone de 1.200 conversas tem uma arquivada, e a conta dele demora;
   // o "Acordos 1", onde o painel abre, não tem nenhuma.
   const { ctx, page, estouros } = await abrir({ atrasoDosSelosDe: "a13" });
-  const linha = () => page.locator('text="Arquivadas"').count();
-  ok("no telefone de abertura não há a linha “Arquivadas”", (await linha()) === 0);
+  // Desde 02/12 a linha "Arquivadas" é um ícone que está sempre lá: o que a
+  // conta acende é o NÚMERO embaixo dele. "A linha aparece" é o número passar de zero.
+  const linha = () => page.evaluate(() => {
+    const n = document.querySelector("[data-icone-arquivadas] [data-numero-do-icone]")?.getAttribute("data-numero-do-icone");
+    return Number(n) > 0 ? 1 : 0;
+  });
+  ok("no telefone de abertura o ícone “Arquivadas” não conta nenhuma", (await linha()) === 0);
   ok("fui ao telefone de 1.200 conversas", await clicar(page, '[data-telefone="Arquivo"]'));
   await page.waitForTimeout(300);
   ok("e voltei antes de a conta dele chegar", await clicar(page, '[data-telefone="Acordos 1"]'));
   await page.waitForTimeout(4000);
-  ok("a conta atrasada do outro telefone não acendeu a linha aqui", (await linha()) === 0);
+  ok("a conta atrasada do outro telefone não acendeu o número aqui", (await linha()) === 0);
   // O CONTRASTE: no telefone de 1.200, com a conta dele na mão, a linha existe.
   await clicar(page, '[data-telefone="Arquivo"]');
   await page.waitForTimeout(4500);
-  ok("no telefone que tem arquivada, a linha aparece", (await linha()) === 1);
+  ok("no telefone que tem arquivada, o número aparece", (await linha()) === 1);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }

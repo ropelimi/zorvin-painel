@@ -29,7 +29,7 @@
 //      por `elementFromPoint`, e não pelo retângulo: um ancestral com
 //      `overflow: hidden` recortaria o menu sem o retângulo saber (foi o que
 //      aconteceu com o menu de etiquetas em 29/09).
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -177,7 +177,8 @@ console.log("\nSem a coluna no banco, o painel não oferece o que não pode grav
   ok("o controle do responsável não aparece", (await controle(page)) === null);
   ok("nem o rosto do dono na linha da conversa",
      (await page.locator("[data-responsavel-na-linha]").count()) === 0);
-  await clicarSeExiste(page, "[data-mais-filtros]");
+  // Desde 02/12 a gaveta é a seção Tags do painel de Filtros.
+  await abrirFiltros(page, "tags");
   ok("nem a opção “Minhas conversas” no menu de filtros",
      (await page.locator("[data-minhas-opcao]").count()) === 0);
   // O CONTRASTE: o menu abriu de verdade. Sem esta, a de cima passaria num
@@ -365,7 +366,7 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
   await clicarSeExiste(page, "[data-assumir-conversa]");
   await page.waitForTimeout(500);
 
-  const abriuGaveta = await clicarSeExiste(page, "[data-mais-filtros]");
+  const abriuGaveta = await abrirFiltros(page, "tags");
   await page.waitForTimeout(300);
   ok("a gaveta de filtros abre", abriuGaveta && (await page.locator("[data-menu-mais-filtros]").count()) === 1);
   ok("e NÃO oferece mais “Minhas conversas”", (await page.locator("[data-minhas-opcao]").count()) === 0);
@@ -377,7 +378,7 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
 
   // O SELETOR, ESCOLHENDO "VOCÊ" (a minha conta na bancada é u1).
   async function soEu() {
-    await clicarSeExiste(page, "[data-responsaveis-botao]");
+    await abrirFiltros(page, "responsavel");
     await page.waitForTimeout(300);
     const deu = await clicarSeExiste(page, '[data-responsavel-opcao="u1"]');
     await page.keyboard.press("Escape").catch(() => {});
@@ -391,8 +392,14 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
   const donos = await page.evaluate((ids) => ids.map((id) =>
     (globalThis.__TABELAS.conversas.find((x) => String(x.id) === id) || {}).responsavel_id ?? null), ids);
   ok("e SÓ traz conversas minhas", donos.length > 0 && donos.every((d) => d === "u1"), JSON.stringify(donos));
-  const rotulo = await page.locator("[data-responsaveis-rotulo]").first().innerText().catch(() => "");
-  ok("o seletor escreve “Você”", /Você/.test(rotulo), rotulo);
+  // Desde 02/12 quem escreve a escolha é o resumo da seção Responsável do
+  // painel de Filtros (e o título do botão Filtros).
+  await abrirFiltros(page);
+  const rotulo = await page.locator('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]').first().innerText().catch(() => "");
+  const tituloDoBotao = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
+  ok("o seletor escreve “Você”", /Você/.test(rotulo) && /Você/.test(tituloDoBotao || ""), `${rotulo} | ${tituloDoBotao}`);
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(300);
 
   // O TELEFONE DE 1200 CONVERSAS. Uma delas, na posição ~1150, passa a ser
   // minha — pelo banco, como se um colega a tivesse passado ontem.

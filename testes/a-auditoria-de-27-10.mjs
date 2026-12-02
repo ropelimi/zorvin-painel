@@ -37,7 +37,7 @@
 //  13h. o pré-cadastro criado não mostrava os telefones dele, e "conversar por
 //      este" colava "55" em dígitos que já tinham o 55;
 //  13i. o rascunho da ficha aparecia para a próxima pessoa que entrasse.
-import { abrirNavegador, ENDERECO, abrirATela } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirATela, abrirFiltros } from "./navegador.mjs";
 import { campoDaPlanilha } from "../src/planilha.js";
 
 let falhas = 0, feitas = 0;
@@ -804,7 +804,7 @@ if (vale("13b")) {
   // carregados, com cara de todos.
   const { ctx, page } = await abrir();
   await page.evaluate(() => { globalThis.__RECUSAR_LEITURA = ["contatos"]; });
-  await clicar(page, "[data-mais-filtros]");
+  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
   await page.waitForTimeout(300);
   ok("liguei o filtro de grupos", await clicar(page, "[data-grupos-opcao]"));
   await page.waitForTimeout(1500);
@@ -823,11 +823,12 @@ if (vale("13b")) {
   // mesmo), e com ela a leitura que falhava calada. O que fica guardado é
   // que a gaveta não a oferece de novo numa limpeza futura.
   const { ctx, page } = await abrir();
-  await clicar(page, "[data-mais-filtros]");
+  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
   await page.waitForTimeout(300);
   ok("a gaveta de filtros abriu", (await page.locator("[data-menu-mais-filtros]").count()) === 1);
   ok("e o filtro “Minhas conversas” não está mais nela", (await page.locator("[data-minhas-opcao]").count()) === 0);
-  ok("o seletor de responsáveis está no alto da lista", (await page.locator("[data-seletor-de-responsaveis]").count()) === 1);
+  // O seletor de responsáveis virou a seção Responsável do painel de filtros (02/12).
+  ok("o seletor de responsáveis está no painel de filtros", (await page.locator('[data-filtro-secao="responsavel"]').count()) === 1);
   await ctx.close();
 }
 if (vale("13b")) {
@@ -836,7 +837,7 @@ if (vale("13b")) {
   const semente = { zorvin_tarefas: [{ id: "tar-aud", conversa_id: D.alvo, texto: "ligar para o cliente",
                                        vence_em: ha(60), para_quem: null, criada_em: ha(120), feita_em: null }] };
   const { ctx, page } = await abrir({ semente });
-  await clicar(page, "[data-mais-filtros]");
+  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
   await page.waitForTimeout(300);
   const temTarefas = (await page.locator("[data-tarefas-opcao]").count()) > 0;
   ok("o filtro “Com tarefa para hoje” existe nesta bancada", temTarefas);
@@ -923,7 +924,7 @@ if (vale("13e")) {
   const longe = ["a13-c700", "a13-c980", "a13-c1150"];
   const antes = await page.evaluate((ids) => ids.filter((id) => document.querySelector(`[data-conversa-id="${id}"]`)), longe);
   ok("as três do fundo não estão na lista carregada", antes.length === 0, JSON.stringify(antes));
-  await clicar(page, "[data-mais-filtros]");
+  await abrirFiltros(page, "tags"); // a gaveta virou a seção Tags do painel de filtros (02/12)
   await page.waitForTimeout(300);
   ok("filtrei pela Urgente", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
   await page.waitForTimeout(3000);

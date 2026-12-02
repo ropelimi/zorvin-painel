@@ -215,8 +215,18 @@ console.log("\n6. A primeira assinatura não relê à toa");
   // `m === "conversas"` e NUNCA casava: a conferência comparava zero com zero e
   // passava por não estar medindo nada. Um verde que fala de outro assunto — e
   // foi uma sabotagem que o mostrou, não a leitura do código.
-  const contar = () => page.evaluate(() =>
-    (globalThis.__DIARIO || []).filter((m) => m && m.tabela === "conversas").length);
+  //
+  // A CONTAGEM DO ÍCONE "FALHA" (02/12) tem relógio próprio (4 s depois de
+  // escolher o telefone, e de minuto em minuto): ela lê os erros da fila
+  // (`fila_envio` filtrada só por `status`) e logo depois as conversas deles,
+  // por `id`. Não é releitura do canal, e fica de fora pelo formato.
+  const contar = () => page.evaluate(() => {
+    const d = globalThis.__DIARIO || [];
+    const filaDaFalha = d.filter((m) => m && m.tabela === "fila_envio"
+      && (m.pedidos || []).join() === "status").map((m) => m.inicio);
+    const daFalha = (m) => (m.pedidos || [])[0] === "id" && filaDaFalha.some((t) => m.inicio >= t && m.inicio - t < 2000);
+    return d.filter((m) => m && m.tabela === "conversas" && !daFalha(m)).length;
+  });
 
   const antes = await contar();
   ok("a abertura do painel leu as conversas", antes > 0,

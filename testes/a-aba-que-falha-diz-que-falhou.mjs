@@ -78,7 +78,8 @@ async function clicar(page, seletor) {
 }
 // A LINHA "Arquivadas" do alto da lista — pelo texto, porque a marca dela
 // nasceu nesta mesma rodada (a prova do teclado).
-const entrarNasArquivadas = (page) => clicar(page, 'text="Arquivadas"');
+// Desde 02/12 a pasta é o ícone "Arquivadas" da fileira (a linha saiu).
+const entrarNasArquivadas = (page) => clicar(page, "[data-icone-arquivadas]");
 
 // ==================================================================
 console.log("\n1. Trocar para “Finalizados” com a leitura falhando");

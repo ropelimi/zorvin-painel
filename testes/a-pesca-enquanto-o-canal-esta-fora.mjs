@@ -87,11 +87,27 @@ const levantar = async () => {
  *  como se esconder aqui. */
 const COLUNAS_DA_ESPERA = "^id, advogado_id, esperando_desde\\b";
 
+/** E A CONTAGEM DO ÍCONE "FALHA" (02/12) também tem relógio próprio, de minuto
+ *  em minuto, com o canal de pé ou fora: ela lê os erros da fila
+ *  (`fila_envio` filtrada só por `status`, sem conversa: o `gte` da data não entra
+ *  nos pedidos da bancada) e logo
+ *  depois as conversas deles, por `id`. Não é pesca, e fica de fora pelo
+ *  formato: a leitura de `conversas` que começa com o filtro por `id` até 2 s
+ *  depois daquela leitura da fila. A releitura da pesca nunca lê a fila assim. */
+const leiturasFora = () => {
+  const d = globalThis.__DIARIO || [];
+  const daEspera = (m) => new RegExp(globalThis.__PADRAO_ESPERA).test(m.colunas || "") && (m.pedidos || []).includes("responsavel_id");
+  const filaDaFalha = d.filter((m) => m.tabela === "fila_envio"
+    && (m.pedidos || []).join() === "status").map((m) => m.inicio);
+  const daFalha = (m) => (m.pedidos || [])[0] === "id" && filaDaFalha.some((t) => m.inicio >= t && m.inicio - t < 2000);
+  return d.filter((m) => m.tabela === "conversas" && !daEspera(m) && !daFalha(m));
+};
+
 /** Quantas idas a `conversas` o painel já fez. */
-const idas = () => page.evaluate((padrao) => {
-  const daEspera = (m) => new RegExp(padrao).test(m.colunas || "") && (m.pedidos || []).includes("responsavel_id");
-  return (globalThis.__DIARIO || []).filter((m) => m.tabela === "conversas" && !daEspera(m)).length;
-}, COLUNAS_DA_ESPERA);
+const idas = () => page.evaluate(([padrao, fora]) => {
+  globalThis.__PADRAO_ESPERA = padrao;
+  return (0, eval)(`(${fora})`)().length;
+}, [COLUNAS_DA_ESPERA, leiturasFora.toString()]);
 
 /** Quantas RODADAS de releitura houve — e não quantas consultas.
  *
@@ -107,14 +123,13 @@ const idas = () => page.evaluate((padrao) => {
  *  uma releitura em duas. 400 é maior do que esse vão e menor do que a
  *  cadência da pesca, que é o que precisa ficar separado. */
 const CORTE_DA_RODADA = 400;
-const rodadas = () => page.evaluate(([CORTE, padrao]) => {
-  const daEspera = (m) => new RegExp(padrao).test(m.colunas || "") && (m.pedidos || []).includes("responsavel_id");
-  const t = (globalThis.__DIARIO || [])
-    .filter((m) => m.tabela === "conversas" && !daEspera(m)).map((m) => m.inicio).sort((a, b) => a - b);
+const rodadas = () => page.evaluate(([CORTE, padrao, fora]) => {
+  globalThis.__PADRAO_ESPERA = padrao;
+  const t = (0, eval)(`(${fora})`)().map((m) => m.inicio).sort((a, b) => a - b);
   let n = 0;
   for (let i = 0; i < t.length; i++) if (i === 0 || t[i] - t[i - 1] > CORTE) n++;
   return n;
-}, [CORTE_DA_RODADA, COLUNAS_DA_ESPERA]);
+}, [CORTE_DA_RODADA, COLUNAS_DA_ESPERA, leiturasFora.toString()]);
 
 const abrirPrimeira = async () => {
   await page.locator("[data-conversa-nome]").first().click();

@@ -40,7 +40,13 @@
 //  12. o banco sem o script 046 da ponte: a aba fica SEM número, e não com o
 //      do telefone inteiro — e sem acender a faixa âmbar, porque não é falha;
 //  13. o banco sem o 008: nada disto aparece.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+//
+// DESDE 02/12 o seletor mora no painel de FILTROS (o botão "Filtros", no
+// mesmo lugar da linha do telefone, com a seção "Responsável"), e "Não lidas"
+// é um ícone da fileira que vale para as TRÊS abas. As conferências do botão
+// de antes foram invertidas para o botão e a seção de agora, e as da pílula
+// "Não lidas" por aba passaram a conferir o número do ícone, das três abas.
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -162,14 +168,19 @@ const retrato = (page) => page.evaluate(() => {
     const el = document.querySelector(`[data-aba-da-situacao="${k}"] [data-numero-da-aba]`);
     return el ? Number(el.getAttribute("data-numero-da-aba")) : null;
   };
-  const botao = document.querySelector("[data-responsaveis-botao]");
+  // O BOTÃO "FILTROS" (02/12): o título diz os filtros ligados ("Filtros
+  // ligados — Responsável: JENIFER · …"), e é dele que sai o que está escolhido.
+  const botao = document.querySelector("[data-filtros-botao]");
+  const titulo = botao?.getAttribute("title") ?? "";
+  const resp = titulo.match(/Responsável: ([^·]+)/);
+  const nl = document.querySelector('[data-aba="naolidas"] [data-numero-do-icone]');
   return {
-    rotulo: document.querySelector("[data-responsaveis-rotulo]")?.textContent.trim() ?? null,
-    estado: botao?.getAttribute("data-responsaveis-botao") ?? null,
-    titulo: botao?.getAttribute("title") ?? "",
-    menu: Boolean(document.querySelector("[data-menu-responsaveis]")),
+    rotulo: botao ? (resp ? resp[1].trim() : "Todos") : null,
+    estado: botao ? (resp ? "escolhidos" : "todos") : null,
+    titulo,
+    menu: Boolean(document.querySelector("[data-painel-de-filtros]")),
     abas: { aguardando: num("aguardando"), aberto: num("aberto"), finalizado: num("finalizado") },
-    naoLidas: document.querySelector('[data-aba="naolidas"]')?.textContent.trim() ?? null,
+    naoLidas: nl ? Number(nl.getAttribute("data-numero-do-icone")) : null,
     abaAtiva: document.querySelector('[data-aba-da-situacao][data-aba-ativa="sim"]')?.getAttribute("data-aba-da-situacao") || null,
     recado: document.querySelector("[data-recado-da-lista]")?.textContent.trim() ?? null,
     marcaDoRecado: document.querySelector("[data-recado-da-lista]")?.getAttribute("data-recado-da-lista") ?? null,
@@ -195,7 +206,7 @@ const pedidas = (page) => page.evaluate(() => (globalThis.__CONTAGENS_PEDIDAS ||
 const mesmasAbas = (a, b) => a && b && a.aguardando === b.aguardando && a.aberto === b.aberto && a.finalizado === b.finalizado;
 
 async function abrirMenu(page) {
-  if (!(await page.locator("[data-menu-responsaveis]").count())) await clicar(page, "[data-responsaveis-botao]");
+  if (!(await page.locator("[data-menu-responsaveis]").count())) await abrirFiltros(page, "responsavel");
   await page.waitForTimeout(300);
   return (await page.locator("[data-menu-responsaveis]").count()) > 0;
 }
@@ -223,13 +234,13 @@ async function irParaAba(page, k) {
 }
 
 // ==================================================================
-console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o seletor ao lado do número");
+console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o botão Filtros ao lado do número");
 {
   const { ctx, page, estouros } = await abrirPainel();
   const m = await page.evaluate(() => {
     const linha = document.querySelector("[data-atendendo-como]");
-    const sel = linha?.querySelector("[data-seletor-de-responsaveis]");
-    const botao = sel?.querySelector("[data-responsaveis-botao]");
+    const sel = linha?.querySelector("[data-filtros-da-lista]");
+    const botao = sel?.querySelector("[data-filtros-botao]");
     // O NÚMERO é o filho da linha que escreve dígitos.
     const numero = [...(linha?.children || [])].find((e) => /\(\d{2}\)/.test(e.textContent || "") && !e.contains(botao));
     const r = (e) => e ? e.getBoundingClientRect() : null;
@@ -252,7 +263,7 @@ console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o seletor ao lado
   });
   ok("a linha do telefone não diz mais “ATENDENDO COMO”", !/ATENDENDO\s+COMO/i.test(m.texto), m.texto);
   ok("e nenhum lugar do alto da lista diz", !(await page.evaluate(() => /ATENDENDO\s+COMO/i.test(document.body.innerText))));
-  ok("o seletor mora na linha do telefone", m.temSeletor && m.temBotao);
+  ok("o botão Filtros (que leva o seletor) mora na linha do telefone", m.temSeletor && m.temBotao);
   ok("à direita do número, sem encostar nele", Boolean(m.botao && m.numero && m.botao.left >= m.numero.right + 2),
      JSON.stringify({ botao: m.botao, numero: m.numero }));
   ok("o número aparece inteiro", Boolean(m.numero && !m.numero.cortado), JSON.stringify(m.numero));
@@ -260,7 +271,15 @@ console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o seletor ao lado
   ok("e está PINTADO onde se clica", m.pintado);
   ok("a linha continua com a altura de uma linha", Boolean(m.linha && m.linha.height <= 24), JSON.stringify(m.linha));
   const r = await retrato(page);
-  ok("sem escolha, ele diz “Responsável”", r.rotulo === "Responsável" && r.estado === "todos", JSON.stringify(r));
+  ok("sem escolha, o botão diz que não há filtro de responsável", r.rotulo === "Todos" && r.estado === "todos", JSON.stringify(r));
+  await abrirFiltros(page);
+  const secao = await page.evaluate(() => ({
+    botao: document.querySelector('[data-filtro-secao-botao="responsavel"]')?.innerText || "",
+    resumo: document.querySelector('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]')?.textContent.trim() ?? null,
+  }));
+  ok("no painel, a seção “Responsável” diz “Todos”", /Responsável/.test(secao.botao) && secao.resumo === "Todos", JSON.stringify(secao));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
   const ped = await pedidas(page);
   ok("e a conta das abas foi pedida só com o telefone, como antes",
      ped.length > 0 && ped.every((a) => !("p_responsaveis" in a) && !("p_sem_responsavel" in a)), JSON.stringify(ped));
@@ -283,7 +302,11 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
       todos: Boolean(m?.querySelector("[data-responsaveis-todos]")),
     };
   });
-  ok("diz o que ele faz", /MOSTRAR AS CONVERSAS DE/.test(menu.texto), menu.texto.slice(0, 80));
+  // O CABEÇALHO "MOSTRAR AS CONVERSAS DE" saiu com o menu de antes: o que diz
+  // o que ele faz agora é o título da seção, "Responsável".
+  ok("diz o que ele faz: a seção “Responsável” do painel de filtros",
+     !/MOSTRAR AS CONVERSAS DE/.test(menu.texto) &&
+     /Responsável/.test(await page.locator('[data-filtro-secao-botao="responsavel"]').innerText().catch(() => "")), menu.texto.slice(0, 80));
   ok("oferece “Todos os responsáveis”", menu.todos && /Todos os responsáveis/.test(menu.texto));
   ok("“Sem responsável” vem primeiro, depois você, depois a equipe pelo nome",
      JSON.stringify(menu.ordem) === JSON.stringify(["sem", EU, ISA, JEN]), JSON.stringify(menu.ordem));
@@ -296,12 +319,12 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   await assentar(page);
   r = await retrato(page);
   ok("o botão diz o nome dela", r.rotulo === "JENIFER" && r.estado === "escolhidos", JSON.stringify({ rotulo: r.rotulo, estado: r.estado }));
-  ok("e o porquê, por extenso", /Mostrando só as conversas em que o responsável é JENIFER\./.test(r.titulo), r.titulo);
+  ok("e o porquê, no título do botão", /Filtros ligados — Responsável: JENIFER/.test(r.titulo), r.titulo);
   let nomes = await nomesNaLista(page);
   ok("“Em Atendimento” mostra só as conversas dela", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
   ok("os números das abas são os dela: Novos 1, Em Atendimento 1, Finalizados 1",
      mesmasAbas(r.abas, { aguardando: 1, aberto: 1, finalizado: 1 }), JSON.stringify(r.abas));
-  ok("e “Não lidas” conta só as dela nesta aba", r.naoLidas === "Não lidas 1", r.naoLidas);
+  ok("e “Não lidas” conta só as dela, nas três abas: 2 (Joana e Julio)", r.naoLidas === 2, String(r.naoLidas));
   const ultima = (await pedidas(page)).pop() || {};
   ok("a conta foi pedida com a Jenifer, e sem as sem responsável",
      JSON.stringify(ultima.p_responsaveis) === JSON.stringify([JEN]) && ultima.p_sem_responsavel === false, JSON.stringify(ultima));
@@ -310,19 +333,20 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   nomes = await nomesNaLista(page);
   r = await retrato(page);
   ok("“Novos” mostra só a dela", nomes.length === 1 && nomes[0] === P.julio.nome, JSON.stringify(nomes));
-  ok("e “Não lidas” acompanha a aba", r.naoLidas === "Não lidas 1", r.naoLidas);
+  ok("e “Não lidas” não muda com a aba: vale para as três", r.naoLidas === 2, String(r.naoLidas));
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
   r = await retrato(page);
   ok("“Finalizados” mostra só a dela", nomes.length === 1 && nomes[0] === P.jaci.nome, JSON.stringify(nomes));
-  ok("e sem não lida ali, a pílula não inventa número", r.naoLidas === "Não lidas", r.naoLidas);
+  ok("e em Finalizados, sem não lida ali, “Não lidas” continua dizendo as das três abas", r.naoLidas === 2, String(r.naoLidas));
 
   // A PÍLULA LIGADA, com a escolha: só as não lidas dela.
   await irParaAba(page, "aberto");
   await clicar(page, '[data-aba="naolidas"]');
   await page.waitForTimeout(1200);
   nomes = await nomesNaLista(page);
-  ok("com “Não lidas” ligada, só as dela por ler", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
+  ok("com “Não lidas” ligada, só as dela por ler, de todas as abas",
+     nomes.length === 2 && nomes.includes(P.joana.nome) && nomes.includes(P.julio.nome), JSON.stringify(nomes));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -365,7 +389,7 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   await assentar(page);
   let r = await retrato(page);
   ok("duas pessoas: o botão diz a primeira e quantas mais", r.rotulo === "ISABELA +1", r.rotulo);
-  ok("e o porquê diz as duas", /é ISABELA ou JENIFER\./.test(r.titulo), r.titulo);
+  ok("e o título do botão também", /Responsável: ISABELA \+1/.test(r.titulo), r.titulo);
   let nomes = await nomesNaLista(page);
   ok("a lista tem as das duas, e nenhuma outra",
      nomes.length === 2 && nomes.includes(P.joana.nome) && nomes.includes(P.ivone.nome), JSON.stringify(nomes));
@@ -376,7 +400,7 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   await assentar(page);
   r = await retrato(page);
   ok("com as sem responsável: “ISABELA +2”", r.rotulo === "ISABELA +2", r.rotulo);
-  ok("e o porquê diz “ou sem responsável”", /é ISABELA ou JENIFER, ou sem responsável\./.test(r.titulo), r.titulo);
+  ok("e o título do botão diz as três escolhas", /Responsável: ISABELA \+2/.test(r.titulo), r.titulo);
   nomes = await nomesNaLista(page);
   const esperado = await contaNoBanco(page, ADV, ["", ISA, JEN]);
   ok("as sem responsável da bancada entram", nomes.includes("MARIA DO FILTRO"), JSON.stringify(nomes.slice(0, 6)));
@@ -393,7 +417,7 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   await clicar(page, "[data-responsaveis-todos]");
   await assentar(page);
   r = await retrato(page);
-  ok("“Todos os responsáveis” desfaz a escolha e fecha o menu", r.rotulo === "Responsável" && r.estado === "todos" && !r.menu,
+  ok("“Todos os responsáveis” desfaz a escolha e fecha o menu", r.rotulo === "Todos" && r.estado === "todos" && !r.menu,
      JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
   nomes = await nomesNaLista(page);
   ok("e a minha volta para a lista", nomes.includes(P.rafael.nome));
@@ -413,7 +437,7 @@ console.log("\n4. Só você");
   await assentar(page);
   const r = await retrato(page);
   ok("o botão diz “Você”, e não o seu nome", r.rotulo === "Você", r.rotulo);
-  ok("e o porquê diz “você”", /é você\./.test(r.titulo), r.titulo);
+  ok("e o título do botão diz “Você”", /Responsável: Você/.test(r.titulo), r.titulo);
   const nomes = await nomesNaLista(page);
   ok("só a sua", nomes.length === 1 && nomes[0] === P.rafael.nome, JSON.stringify(nomes));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -472,7 +496,7 @@ console.log("\n5b. A carteira grande: “Não lidas” pergunta ao banco já rec
   await assentar(page);
   let r = await retrato(page);
   ok("o número de “Em Atendimento” é o da carteira dela, 301", r.abas.aberto === 301, JSON.stringify(r.abas));
-  ok("e “Não lidas” conta as dela por ler, 201", r.naoLidas === "Não lidas 201", r.naoLidas);
+  ok("e “Não lidas” conta as dela por ler, 201", r.naoLidas === 201, String(r.naoLidas));
   await clicar(page, '[data-aba="naolidas"]');
   // O TOTAL DA LISTA, NO RODAPÉ ("40 de 201 conversas"), e SEM ROLAR: rolar
   // até o fim pede a página seguinte da lista, que vem recortada pelo banco e
@@ -628,7 +652,7 @@ async function pelaNovaConversa(page, nome, ct) {
   await assentar(page);
   const r = await retrato(page);
   ok("ela abre", /IVONE/.test(r.topo), r.topo.slice(0, 60));
-  ok("a escolha da Jenifer, que a esconderia, SAI", r.rotulo === "Responsável" && r.estado === "todos", r.rotulo);
+  ok("a escolha da Jenifer, que a esconderia, SAI", r.rotulo === "Todos" && r.estado === "todos", r.rotulo);
   const nomes = await nomesNaLista(page);
   ok("e a linha dela está na lista", nomes.includes(P.ivone.nome), JSON.stringify(nomes.slice(0, 8)));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -686,7 +710,7 @@ console.log("\n10. A pesquisa no menu, o Esc em degraus e o clique fora");
   await abrirMenu(page);
   const campo = page.locator('[data-menu-responsaveis] input');
   const temCampo = (await campo.count()) > 0;
-  ok("com a equipe grande, o menu tem o campo de pesquisa", temCampo);
+  ok("o menu tem o campo de pesquisa (no painel de filtros, sempre)", temCampo);
   ok("com o cursor já nele", temCampo && await campo.first().evaluate((e) => e === document.activeElement));
   const opcoes = () => page.evaluate(() => [...document.querySelectorAll("[data-menu-responsaveis] [data-responsavel-opcao]")]
     .map((b) => b.getAttribute("data-responsavel-opcao")));
@@ -724,7 +748,7 @@ console.log("\n10. A pesquisa no menu, o Esc em degraus e o clique fora");
   // Enter. Um `span` com `role="button"` ganharia os 40 pontos de dedo pela
   // regra do celular (que vale para `[role="button"]`) e perderia o teclado,
   // sem nada na tela dizer: foi a sabotagem que vazou na primeira escrita.
-  const botao = page.locator("[data-responsaveis-botao]");
+  const botao = page.locator("[data-filtros-botao]");
   const focou = (await botao.count())
     ? await botao.first().evaluate((e) => { e.focus(); return document.activeElement === e; }).catch(() => false) : false;
   if (focou) { await page.keyboard.press("Enter"); await page.waitForTimeout(300); }
@@ -747,7 +771,7 @@ console.log("\n11. Recarregar volta a mostrar todos");
   await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const r = await retrato(page);
-  ok("depois do F5, todos de novo", r.rotulo === "Responsável" && r.estado === "todos", r.rotulo);
+  ok("depois do F5, todos de novo", r.rotulo === "Todos" && r.estado === "todos", r.rotulo);
   ok("e a minha está na lista", (await nomesNaLista(page)).includes(P.rafael.nome));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
@@ -759,7 +783,7 @@ for (const [largura, altura] of [[360, 740], [390, 844]]) {
   const { ctx, page, estouros } = await abrirPainel({ largura, altura });
   const m = await page.evaluate(() => {
     const linha = document.querySelector("[data-atendendo-como]");
-    const botao = linha?.querySelector("[data-responsaveis-botao]");
+    const botao = linha?.querySelector("[data-filtros-botao]");
     const numero = [...(linha?.children || [])].find((e) => /\(\d{2}\)/.test(e.textContent || "") && !e.contains(botao));
     const rb = botao?.getBoundingClientRect(), rn = numero?.getBoundingClientRect(), rl = linha?.getBoundingClientRect();
     let pintado = false;
@@ -784,7 +808,7 @@ for (const [largura, altura] of [[360, 740], [390, 844]]) {
   ok("o seletor dentro da tela, e PINTADO", m.naTela && m.pintado, JSON.stringify(m));
   await abrirMenu(page);
   const menu = await page.evaluate(() => {
-    const r = document.querySelector("[data-menu-responsaveis]")?.getBoundingClientRect();
+    const r = document.querySelector("[data-painel-de-filtros]")?.getBoundingClientRect();
     return r ? { left: r.left, right: r.right, cabe: r.left >= -0.5 && r.right <= window.innerWidth + 0.5 } : null;
   });
   ok("o menu cabe na tela", Boolean(menu && menu.cabe), JSON.stringify(menu));
@@ -812,7 +836,7 @@ console.log("\n13. O banco sem o script 046 da ponte: a lista recorta, e a aba f
   ok("a lista recorta assim mesmo", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
   ok("as abas ficam sem número — e não com o do telefone inteiro",
      r.abas.aguardando === null && r.abas.aberto === null && r.abas.finalizado === null, JSON.stringify(r.abas));
-  ok("e “Não lidas” também fica sem número", r.naoLidas === "Não lidas", r.naoLidas);
+  ok("e “Não lidas” também fica sem número", r.naoLidas === null, String(r.naoLidas));
   ok("sem acender a faixa âmbar: não é falha, é o banco de antes", !/número de cada aba/i.test(r.faixa), r.faixa);
   await abrirMenu(page);
   await clicar(page, "[data-responsaveis-todos]");
@@ -827,11 +851,12 @@ console.log("\n13. O banco sem o script 046 da ponte: a lista recorta, e a aba f
 console.log("\n14. O banco sem o script 008: nada disto aparece");
 {
   const { ctx, page, estouros } = await abrirPainel({ sem008: true });
+  await abrirFiltros(page);
   const m = await page.evaluate(() => ({
-    seletor: document.querySelectorAll("[data-seletor-de-responsaveis]").length,
+    seletor: document.querySelectorAll('[data-filtro-secao="responsavel"], [data-menu-responsaveis]').length,
     texto: document.querySelector("[data-atendendo-como]")?.innerText || "",
   }));
-  ok("sem o seletor", m.seletor === 0);
+  ok("o painel de filtros abre sem a seção “Responsável”", m.seletor === 0 && (await page.locator("[data-painel-de-filtros]").count()) === 1);
   ok("e sem o “ATENDENDO COMO” de volta", !/ATENDENDO\s+COMO/i.test(m.texto), m.texto);
   ok("a linha continua dizendo o telefone e o número", /\(\d{2}\)/.test(m.texto), m.texto);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));

@@ -25,7 +25,7 @@
 //
 // CADA CENA NUMA JANELA NOVA: aberta numa cena, a conversa continuaria aberta
 // na seguinte, e o alto já estaria desenhado antes de a cena começar.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -79,7 +79,7 @@ console.log("\n1. O filtro “Urgente”");
   const { ctx, page, estouros } = await abrir();
   ok("fui ao telefone de 1.200 conversas", await clicar(page, '[data-telefone="Arquivo"]'));
   await page.waitForTimeout(3000);
-  await clicar(page, "[data-mais-filtros]");
+  await abrirFiltros(page, "tags"); // a seta virou a seção Tags do painel (02/12)
   await page.waitForTimeout(300);
   ok("escolhi “Urgente”", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
   await page.waitForTimeout(3500);

@@ -15,7 +15,7 @@ import {
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
   Loader2, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
-  Keyboard, SendHorizontal, Zap, Square, Layers, Building2
+  Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -3940,7 +3940,16 @@ export default function Painel({ sessao }) {
   // dentro moram as arquivadas das três abas, e a aba não recorta. É esta
   // PERGUNTA, e não `temSituacao`, que entra nas dependências de quem lê a
   // lista — ver `SITUACAO_NO_BANCO`.
-  const abaDaLista = verArquivadas ? null : abaSituacao;
+  // aba/filtro da lista: 'tudo' | 'naolidas' | 'falha' | 'grupos' | 'tarefas' | 'tag:<id>'
+  const [filtro, setFiltro] = useState(() => (fotoDaRecarga && typeof fotoDaRecarga.filtro === "string" && fotoDaRecarga.filtro
+    && !FILTROS_QUE_SAIRAM.includes(fotoDaRecarga.filtro) ? fotoDaRecarga.filtro : "tudo"));
+  // "NÃO LIDAS" E "FALHA" SÃO ÍCONES AO LADO DAS ABAS (02/12), e não filtros
+  // dentro delas: pedido do Rodrigo, a fileira de ícones no lugar das abas, da
+  // pílula "Não lidas" e da linha "Arquivadas". Cada ícone é um lugar, como a
+  // aba: "Não lidas" mostra as não lidas das três, e "Falha" as conversas cuja
+  // mensagem nossa não saiu, de qualquer aba. Nelas a aba não recorta.
+  const filtroDeTodasAsAbas = filtro === "naolidas" || filtro === "falha";
+  const abaDaLista = verArquivadas || filtroDeTodasAsAbas ? null : abaSituacao;
   const abaDaListaRef = useRef(abaDaLista);
   useEffect(() => { abaDaListaRef.current = abaDaLista; }, [abaDaLista]);
   // DE QUAL ABA É A LISTA que está em `conversas` — a régua de `conversasDe`.
@@ -4002,6 +4011,8 @@ export default function Painel({ sessao }) {
   const [responsaveisEscolhidos, setResponsaveisEscolhidos] = useState(() => (fotoDaRecarga && Array.isArray(fotoDaRecarga.responsaveis)
     ? fotoDaRecarga.responsaveis.map(String) : []));
   const [menuResponsaveis, setMenuResponsaveis] = useState(false);
+  // A SEÇÃO ABERTA DO PAINEL DE FILTROS (02/12): uma de cada vez, ou nenhuma.
+  const [secaoDosFiltros, setSecaoDosFiltros] = useState(null);
   const responsaveisMenuRef = useRef(null);
   const responsaveisDaLista = temResponsavel === true ? chaveDosResponsaveis(responsaveisEscolhidos) : "";
   const responsaveisDaListaRef = useRef(responsaveisDaLista);
@@ -4677,8 +4688,7 @@ export default function Painel({ sessao }) {
   // "minhas" saiu da gaveta em 06/11, e "favoritas" da fita em 24/11: a aba
   // que se atualizou com um deles ligado volta em "Tudo", e não num filtro
   // que a tela não sabe mais desenhar.
-  const [filtro, setFiltro] = useState(() => (fotoDaRecarga && typeof fotoDaRecarga.filtro === "string" && fotoDaRecarga.filtro
-    && !FILTROS_QUE_SAIRAM.includes(fotoDaRecarga.filtro) ? fotoDaRecarga.filtro : "tudo")); // aba/filtro da lista: 'tudo' | 'naolidas' | 'tag:<id>' | 'frente:<FRENTE>'
+  // (o `filtro` mora mais acima, ao lado da aba: ver `abaDaLista`.)
   // O filtro de agora, para quem é chamado fora do desenho (a releitura das
   // tarefas depois de um clique).
   const filtroRef = useRef("tudo");
@@ -6978,6 +6988,88 @@ export default function Painel({ sessao }) {
     return () => { cancelado = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtro, verArquivadas, advogadoId, ordem, responsaveisDaLista, tentativaDosFiltros]);
+
+  // ---- FALHA (02/12): as conversas cuja mensagem nossa não saiu ----
+  //
+  // O envio que falhou mora na fila (`fila_envio`, com `status = 'erro'`), e
+  // não na linha da conversa. "A última que enviamos falhou": a conversa com
+  // um erro nos últimos 30 dias, e nenhum envio que saiu depois dele. Quem
+  // reenviou com sucesso, ou dispensou o aviso, sai do ícone.
+  //
+  // A CONTA SAI QUATRO SEGUNDOS DEPOIS DE ESCOLHER O TELEFONE (e na hora, com
+  // o ícone escolhido): a abertura do painel não ganha idas à rede. E se relê
+  // de minuto em minuto, e quando a fila muda pelo tempo real.
+  const [falhasNoBanco, setFalhasNoBanco] = useState({ de: null, conversas: null });
+  const [releituraDasFalhas, setReleituraDasFalhas] = useState(0);
+  const verFalhaAgora = filtro === "falha";
+  useEffect(() => {
+    if (!advogadoId || TELA_DA_GUIA) return undefined;
+    let cancelado = false;
+    const advId = advogadoId;
+    const chave = chaveDoFiltro("falha", false, advId, "");
+    const ler = async () => {
+      try {
+        const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+        const { data: erros, error } = await supabase.from("fila_envio")
+          .select("conversa_id, criado_em").eq("status", "erro").gte("criado_em", desde)
+          .order("criado_em", { ascending: false }).limit(1000);
+        if (cancelado || advogadoIdRef.current !== advId) return;
+        if (error) {
+          if (filtroRef.current === "falha") anotarFalhaDeLeitura("filtro-falha", "as conversas com mensagem que não saiu", error);
+          marcarPergunta(chave, "falhou", error);
+          return;
+        }
+        const ultimoErro = {};
+        for (const r of erros || []) {
+          const id = String(r.conversa_id);
+          if (!ultimoErro[id] || r.criado_em > ultimoErro[id]) ultimoErro[id] = r.criado_em;
+        }
+        const ids = Object.keys(ultimoErro);
+        const achadas = [];
+        for (let i = 0; i < ids.length; i += 150) {
+          const { data, error: e2 } = await supabase.from("conversas")
+            .select(`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")})`)
+            .in("id", ids.slice(i, i + 150)).eq("advogado_id", advId);
+          if (cancelado || advogadoIdRef.current !== advId) return;
+          if (e2) { if (filtroRef.current === "falha") anotarFalhaDeLeitura("filtro-falha", "as conversas com mensagem que não saiu", e2); marcarPergunta(chave, "falhou", e2); return; }
+          achadas.push(...(data || []));
+        }
+        // AS QUE SAÍRAM DEPOIS DO ERRO não são mais falha: o cliente recebeu a
+        // mensagem seguinte.
+        const sairam = new Set();
+        const daqui = achadas.map((c) => String(c.id));
+        if (daqui.length) {
+          const maisAntigo = daqui.reduce((m, id) => (ultimoErro[id] < m ? ultimoErro[id] : m), ultimoErro[daqui[0]]);
+          for (let i = 0; i < daqui.length; i += 150) {
+            const { data, error: e3 } = await supabase.from("fila_envio")
+              .select("conversa_id, criado_em").eq("status", "enviada").gte("criado_em", maisAntigo)
+              .in("conversa_id", daqui.slice(i, i + 150));
+            if (cancelado || advogadoIdRef.current !== advId) return;
+            if (e3) { if (filtroRef.current === "falha") anotarFalhaDeLeitura("filtro-falha", "as conversas com mensagem que não saiu", e3); marcarPergunta(chave, "falhou", e3); return; }
+            for (const r of data || []) {
+              const id = String(r.conversa_id);
+              if (ultimoErro[id] && r.criado_em > ultimoErro[id]) sairam.add(id);
+            }
+          }
+        }
+        limparFalhaDeLeitura("filtro-falha");
+        setFalhasNoBanco({ de: advId, conversas: achadas.filter((c) => !sairam.has(String(c.id))) });
+        marcarPergunta(chave, "pronto");
+      } catch (e) {
+        if (!cancelado) marcarPergunta(chave, "falhou", e);
+      }
+    };
+    const primeira = setTimeout(ler, verFalhaAgora ? 0 : 4000);
+    const cada = setInterval(ler, 60000);
+    return () => { cancelado = true; clearTimeout(primeira); clearInterval(cada); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [advogadoId, verFalhaAgora, tentativaDosFiltros, releituraDasFalhas]);
+  const relerFalhasRef = useRef(() => {});
+  const relerFalhasDepoisRef = useRef(null);
+  relerFalhasRef.current = () => setReleituraDasFalhas((n) => n + 1);
+  const conversasComFalha = falhasNoBanco.de === advogadoId ? falhasNoBanco.conversas : null;
+  const extrasFalha = filtro === "falha" && conversasComFalha ? conversasComFalha : [];
+  const idsFalha = conversasComFalha ? new Set(conversasComFalha.map((c) => String(c.id))) : null;
 
   useEffect(() => { carregarTags(); }, [carregarTags]);
 
@@ -10625,6 +10717,12 @@ export default function Painel({ sessao }) {
       // Se a ponte não conseguir enviar, a fila vira "erro" — aviso na tela.
       .on("postgres_changes", { event: "*", schema: "public", table: "fila_envio" }, (payload) => {
         const row = payload.new;
+        // UM ENVIO FALHOU, ou o aviso de um foi dispensado: o ícone de Falha
+        // se relê (um pouco depois, e uma vez só para uma rajada).
+        if (row && (row.status === "erro" || row.status === "descartada")) {
+          clearTimeout(relerFalhasDepoisRef.current);
+          relerFalhasDepoisRef.current = setTimeout(() => relerFalhasRef.current(), 2500);
+        }
         if (!row || row.conversa_id !== conversaIdRef.current) return;
         // UMA AGENDADA MEXEU — um colega agendou, cancelou, ou a ponte a
         // mandou. A lista de baixo se relê; sem isto, quem está com a conversa
@@ -15406,6 +15504,9 @@ export default function Painel({ sessao }) {
     // escolher uma delas seria estreitar a tela sem motivo.
     if (idsQuem && !idsQuem.has(String(c.id))) return false;
     if (filtro === "naolidas") return (c.nao_lidas || 0) > 0;
+    // FALHA (02/12): a resposta é do banco (`idsFalha`), porque o envio que
+    // não saiu mora na fila, e não na linha da conversa.
+    if (filtro === "falha") return idsFalha ? idsFalha.has(String(c.id)) : false;
     // OS GRUPOS SE RECONHECEM NA PRÓPRIA LINHA — não é preciso perguntar ao
     // banco para saber se uma conversa JÁ CARREGADA é de grupo. O banco entra
     // noutro lugar (`extrasGrupo`), e só para trazer os que não couberam nas
@@ -16336,7 +16437,7 @@ export default function Painel({ sessao }) {
   // do banco recortada pela aba; isto vale para o que chega por fora dela:
   // as conversas que o tempo real muda de aba, e as que os filtros e a busca
   // trazem do banco.
-  const naAba = (c) => buscandoTexto || verArquivadas || temSituacao !== true
+  const naAba = (c) => buscandoTexto || verArquivadas || filtroDeTodasAsAbas || temSituacao !== true
     || !Object.prototype.hasOwnProperty.call(c, "situacao") || c.situacao === abaSituacao;
   // OS RESPONSÁVEIS ESCOLHIDOS NO ALTO RECORTAM COMO A ABA (04/11), e pela
   // mesma régua: com busca escrita, não. Procurar um cliente e não achá-lo
@@ -16359,7 +16460,7 @@ export default function Painel({ sessao }) {
     // e o de baixo custaria um `Set` sobre a lista inteira a cada redesenho —
     // trabalho de sobra em cima do caminho mais quente que esta tela tem.
     if (!busca.trim() && !filtro.startsWith("tag:") && filtro !== "grupos"
-        && filtro !== "tarefas" && filtro !== "naolidas"
+        && filtro !== "tarefas" && filtro !== "naolidas" && filtro !== "falha"
         && !verArquivadas && !quemFiltra.length) return daLista;
     // As que vieram do banco e não estavam na lista. Entram na mesma ordem de
     // sempre — fixada em cima, depois recente primeiro —, e não emendadas no
@@ -16382,7 +16483,7 @@ export default function Painel({ sessao }) {
       // vazia — o de cima é que trata a busca.)
       // E UMA VEZ SÓ: o filtro de atendentes soma com os outros, e a mesma
       // conversa pode vir pelos dois.
-      : [...extrasEtiqueta, ...extrasQuem, ...extrasGrupo, ...extrasTarefas, ...extrasMarcadas]
+      : [...extrasEtiqueta, ...extrasQuem, ...extrasGrupo, ...extrasTarefas, ...extrasMarcadas, ...extrasFalha]
           .filter((c) => {
             const id = String(c.id);
             if (naLista.has(id)) return false;
@@ -16518,13 +16619,14 @@ export default function Painel({ sessao }) {
   // 28/10) — ver `perguntasDoFiltro`. Sem resposta guardada para a chave de
   // agora, ela ainda não voltou: "procurando".
   const filtroPerguntaAoBanco = filtro === "grupos" || filtro === "tarefas"
-    || filtro === "naolidas" || filtro.startsWith("tag:") || (verArquivadas && filtro === "tudo");
+    || filtro === "naolidas" || filtro === "falha" || filtro.startsWith("tag:") || (verArquivadas && filtro === "tudo");
   const perguntaDaLista = filtroPerguntaAoBanco
     ? perguntasDoFiltro[chaveDoFiltro(filtro, verArquivadas, advogadoId, responsaveisDaLista)] || { estado: "procurando", codigo: "", cortou: 0 }
     : null;
   const oQueOFiltroProcura = verArquivadas && filtro === "tudo" ? "as conversas arquivadas"
     : filtro === "grupos" ? "os grupos"
     : filtro === "tarefas" ? "as conversas com tarefa para hoje" : filtro === "naolidas" ? "as conversas não lidas"
+    : filtro === "falha" ? "as conversas com mensagem que não saiu"
     : "as conversas desta etiqueta";
   // A FRASE DA LISTA QUE NÃO VEIO, escrita uma vez para as duas portas por
   // onde ela chega (a lista vazia e a lista filtrada vazia, logo abaixo).
@@ -16583,7 +16685,8 @@ export default function Painel({ sessao }) {
     // OS FILTROS FALAM DO QUE A PESSOA PEDIU (auditoria de 27/10): com "Não
     // lidas" ou uma etiqueta ligados, a lista vazia dizia "Nenhuma
     // conversa ainda" — sobre o telefone inteiro, que ela acabou de ver cheio.
-    : filtro === "naolidas" ? ["sem-nao-lidas", "Nenhuma conversa com mensagem por ler nesta aba."]
+    : filtro === "naolidas" ? ["sem-nao-lidas", "Nenhuma conversa com mensagem por ler."]
+    : filtro === "falha" ? ["sem-falhas", "Nenhuma conversa com mensagem nossa que não saiu."]
     : filtro.startsWith("tag:") ? ["sem-etiqueta", "Nenhuma conversa com esta etiqueta, em nenhum telefone."]
     : temSituacao === true && filtro === "tudo" && ABA_VAZIA[abaSituacao]
       ? [`sem-conversa-${abaSituacao}`, ABA_VAZIA[abaSituacao]]
@@ -16608,7 +16711,7 @@ export default function Painel({ sessao }) {
   // falando pelo filtro.
   const listaPodeCrescer = !busca.trim() && !filtro.startsWith("tag:")
     && filtro !== "grupos" && filtro !== "tarefas"
-    && filtro !== "naolidas" && !verArquivadas && !quemFiltra.length;
+    && filtro !== "naolidas" && filtro !== "falha" && !verArquivadas && !quemFiltra.length;
 
   // Não lidas de cada advogado, para o selo na barra lateral.
   // Para o advogado atual usamos a lista já carregada (que zera a conversa
@@ -17469,34 +17572,85 @@ export default function Painel({ sessao }) {
     const chave = String(id);
     return atual.map(String).includes(chave) ? atual.filter((x) => String(x) !== chave) : [...atual, chave];
   });
-  const seletorDeResponsaveis = temResponsavel !== true ? null : (
-    <span ref={responsaveisMenuRef} data-seletor-de-responsaveis
-          style={{ position: "relative", display: "flex", marginLeft: "auto", flexShrink: 0, maxWidth: 150, minWidth: 0 }}>
-      <button data-responsaveis-botao={escolhaAtiva ? "escolhidos" : "todos"} aria-haspopup="listbox"
-              aria-expanded={menuResponsaveis} onClick={() => setMenuResponsaveis((v) => !v)}
-              aria-label={escolhaAtiva ? `Responsável: ${rotuloDaEscolha}` : "Filtrar pelo responsável da conversa"}
-              title={escolhaAtiva
-                ? `Mostrando só as conversas ${fraseDosResponsaveis(escolhidosDaLista, nomeDaPessoa, meuId)}.`
-                : "Mostrar só as conversas de um ou mais responsáveis"}
-              style={{ display: "flex", alignItems: "center", gap: 4, maxWidth: "100%", minWidth: 0,
-                       minHeight: 20, padding: "0 6px 0 7px", borderRadius: 10, cursor: "pointer",
-                       fontSize: 11.5, fontWeight: 600, lineHeight: "18px",
-                       border: `1px solid ${escolhaAtiva ? C.greenDark : C.divider}`,
-                       background: escolhaAtiva ? C.greenDark : "transparent",
-                       color: escolhaAtiva ? "#fff" : C.textSecondary,
-                       ...(estreito ? { margin: "-10px 0" } : {}) }}>
-        <UserCheck size={13} style={{ flexShrink: 0 }} />
-        <span data-responsaveis-rotulo style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {rotuloDaEscolha}
-        </span>
-        <ChevronDown size={13} style={{ flexShrink: 0, transform: menuResponsaveis ? "rotate(180deg)" : "none", transition: "transform .12s" }} />
-      </button>
-      {menuResponsaveis && (
+  // ============================================================
+  //  OS FILTROS DA LISTA (02/12)
+  //
+  //  Pedido do Rodrigo, com a foto de outro programa: o "Responsável" do alto
+  //  da lista vira "Filtros", e ao clicar aparecem os filtros num painel só —
+  //  Departamentos, Responsável, Tags e Ordem. A fita "Tudo · Não lidas · ⌄"
+  //  saiu (as não lidas viraram um ícone da fileira logo abaixo), e o que ela
+  //  guardava (as etiquetas, os grupos, as tarefas de hoje e a ordem) mora aqui.
+  //
+  //  CADA SEÇÃO É UMA SANFONA, fechada ao abrir o painel, com o que está
+  //  escolhido escrito embaixo do nome: o painel inteiro se lê sem abrir nada.
+  //  Os data-* de dentro são os dos menus de antes (`data-menu-responsaveis`,
+  //  `data-menu-mais-filtros`, `data-ordem-opcao`…): mudou a porta, e não o
+  //  que cada escolha faz.
+  //
+  //  O BOTÃO DIZ QUANTOS FILTROS ESTÃO LIGADOS: com a fita fora, é ele que
+  //  responde "por que a lista está curta?" — e o `title` diz quais.
+  //
+  //  O painel usa o estado do menu de responsáveis (`menuResponsaveis`): a
+  //  escada do Esc e o clique fora já o conheciam.
+  // ============================================================
+  const tagDoFiltro = filtro.startsWith("tag:") || filtro === "grupos" || filtro === "tarefas";
+  const ordemLigada = ordem !== "recentes";
+  const NOME_DA_ORDEM = { recentes: "Mais recentes primeiro", antigas: "Mais antigas primeiro", esperando: "Esperando há mais tempo" };
+  const resumoDaTag = tagFiltrada ? tagFiltrada.nome : filtro === "grupos" ? "Grupos" : filtro === "tarefas" ? "Com tarefa para hoje" : "Todas";
+  const filtrosLigados = [
+    temResponsavel === true && escolhaAtiva ? `Responsável: ${rotuloDaEscolha}` : null,
+    tagDoFiltro ? `Tags: ${resumoDaTag}` : null,
+    ordemLigada ? `Ordem: ${NOME_DA_ORDEM[ordem] || ordem}` : null,
+  ].filter(Boolean);
+  const limparFiltros = () => {
+    setResponsaveisEscolhidos([]);
+    if (tagDoFiltro) setFiltro("tudo");
+    setOrdem("recentes");
+  };
+  const secoesDosFiltros = [];
+  if (departamentosVisiveis.length > 1) {
+    secoesDosFiltros.push({
+      k: "departamentos", titulo: "Departamentos", resumo: departamentoAtual ? departamentoAtual.nome : "Nenhum", ligado: false,
+      corpo: (
         <ComPesquisa>{(pesquisa, setPesquisa) => {
-          // A PESQUISA (23/10) vale aqui como nos outros menus de pessoas: a
-          // equipe passa de vinte nomes. "Sem responsável" entra na pesquisa
-          // como mais um nome; "Todos os responsáveis" fica sempre.
-          const comPesquisa = pessoasDoSeletor.length + 1 >= PESQUISA_A_PARTIR_DE;
+        const achados = departamentosVisiveis.filter((d) => casaComAPesquisa(pesquisa, d.nome));
+        return (
+        <div role="listbox" data-filtro-departamentos>
+          <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+            <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar departamento"
+                             focar={!estreito} nome="filtro-departamentos" />
+          </div>
+          {!achados.length && (
+            <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhum departamento", pesquisa)}</div>
+          )}
+          {achados.map((d) => {
+            const ativo = departamentoId === d.id;
+            const fones = advogadosPermitidos.filter((a) => a.departamento_id === d.id);
+            return (
+              <button key={d.id} role="option" aria-selected={ativo} data-departamento-opcao={d.id}
+                      onClick={() => { setMenuResponsaveis(false); trocarDepartamento(d.id); }}
+                      style={{ ...ITEM_DO_MENU, alignItems: "center", color: C.textPrimary, background: ativo ? C.listActive : "transparent" }}>
+                <span style={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, background: d.cor || C.textSecondary }} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontWeight: ativo ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.nome}</span>
+                  <span style={{ display: "block", fontSize: 11.5, color: C.textSecondary }}>{fones.length} {fones.length === 1 ? "número" : "números"}</span>
+                </span>
+                {ativo && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+              </button>
+            );
+          })}
+        </div>
+        );
+        }}</ComPesquisa>
+      ),
+    });
+  }
+  if (temResponsavel === true) {
+    secoesDosFiltros.push({
+      k: "responsavel", titulo: "Responsável", resumo: escolhaAtiva ? rotuloDaEscolha : "Todos", ligado: escolhaAtiva,
+      corpo: (
+        <ComPesquisa>{(pesquisa, setPesquisa) => {
+          const comPesquisa = true; // no painel de filtros, todo filtro pesquisa (02/12)
           const achadas = comPesquisa ? pessoasDoSeletor.filter((p) => casaComAPesquisa(pesquisa, p.nome)) : pessoasDoSeletor;
           const semAparece = !comPesquisa || casaComAPesquisa(pesquisa, "Sem responsável");
           const marcado = (id) => escolhidosDaLista.includes(String(id));
@@ -17510,20 +17664,13 @@ export default function Painel({ sessao }) {
                          background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left",
                          minHeight: estreito ? 44 : 36 };
           return (
-            <div data-menu-responsaveis role="listbox" aria-multiselectable="true" ref={encaixarNaJanela}
-                 style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 60, width: 272,
-                          maxHeight: 420, overflowY: "auto", whiteSpace: "normal", fontWeight: 400,
-                          background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
-                          boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
-              <div style={{ padding: "10px 12px 8px", borderBottom: `1px solid ${C.divider}`, position: "sticky", top: 0, zIndex: 1, background: C.panel }}>
-                <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3 }}>MOSTRAR AS CONVERSAS DE</div>
-                {comPesquisa && (
-                  <div style={{ marginTop: 8 }}>
-                    <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar pessoa"
-                                     focar={!estreito} nome="responsaveis" />
-                  </div>
-                )}
-              </div>
+            <div data-menu-responsaveis role="listbox" aria-multiselectable="true">
+              {comPesquisa && (
+                <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+                  <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar pessoa"
+                                   focar={!estreito} nome="responsaveis" />
+                </div>
+              )}
               <button data-responsaveis-todos role="option" aria-selected={!escolhaAtiva}
                       onClick={() => { setResponsaveisEscolhidos([]); setMenuResponsaveis(false); }}
                       style={{ ...ITEM, fontWeight: 600, borderBottom: `1px solid ${C.divider}` }}>
@@ -17560,6 +17707,196 @@ export default function Painel({ sessao }) {
             </div>
           );
         }}</ComPesquisa>
+      ),
+    });
+  }
+  secoesDosFiltros.push({
+    k: "tags", titulo: "Tags", resumo: resumoDaTag, ligado: tagDoFiltro,
+    corpo: (
+      <ComPesquisa>{(pesquisa, setPesquisa) => {
+        const comPesquisa = true; // no painel de filtros, todo filtro pesquisa (02/12)
+        const ve = (rotulo) => !comPesquisa || casaComAPesquisa(pesquisa, rotulo);
+        const tagsAchadas = comPesquisa ? tags.filter((t) => casaComAPesquisa(pesquisa, t.nome)) : tags;
+        const nada = comPesquisa && tagsAchadas.length === 0
+          && !(temTarefas === true && ve("Com tarefa para hoje"))
+          && !ve("Grupos") && !ve("Todas as conversas");
+        const escolher = (novo) => { setFiltro(novo); setMenuResponsaveis(false); };
+        const ITEM = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "10px 12px", border: "none",
+                       background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" };
+        return (
+          <div data-menu-mais-filtros role="listbox">
+            {comPesquisa && (
+              <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+                <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar etiqueta"
+                                 focar={!estreito} nome="mais-filtros" />
+              </div>
+            )}
+            {nada && (
+              <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma etiqueta", pesquisa)}</div>
+            )}
+            {ve("Todas as conversas") && (
+              <button data-todas-as-tags role="option" aria-selected={!tagDoFiltro} onClick={() => escolher("tudo")}
+                      style={{ ...ITEM, fontWeight: 600, borderBottom: `1px solid ${C.divider}` }}>
+                <span style={{ flex: 1 }}>Todas as conversas</span>
+                {!tagDoFiltro && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+              </button>
+            )}
+            {temTarefas === true && ve("Com tarefa para hoje") && (
+              <button data-tarefas-opcao role="option" aria-selected={filtro === "tarefas"}
+                      onClick={() => escolher(filtro === "tarefas" ? "tudo" : "tarefas")} style={ITEM}>
+                <BellRing size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />
+                <span style={{ flex: 1 }}>Com tarefa para hoje</span>
+                {filtro === "tarefas" && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+              </button>
+            )}
+            {ve("Grupos") && (
+              <button data-grupos-opcao role="option" aria-selected={filtro === "grupos"}
+                      onClick={() => escolher(filtro === "grupos" ? "tudo" : "grupos")}
+                      style={{ ...ITEM, borderBottom: `1px solid ${C.divider}` }}>
+                <Users size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />
+                <span style={{ flex: 1 }}>Grupos</span>
+                {naoLidasDosGrupos > 0 && (
+                  <span data-nao-lidas-grupos={naoLidasDosGrupos}
+                        style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 10, background: C.unread, color: "#fff", fontSize: 11, fontWeight: 700,
+                                 display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px" }}>{naoLidasDosGrupos}</span>
+                )}
+                {filtro === "grupos" && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+              </button>
+            )}
+            {tags.length === 0 && (
+              <div style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>Nenhuma etiqueta ainda.</div>
+            )}
+            {tagsAchadas.map((t) => {
+              const escolhida = filtro === "tag:" + t.id;
+              return (
+                <button key={t.id} data-etiqueta-da-seta={t.id} role="option" aria-selected={escolhida}
+                        onClick={() => escolher(escolhida ? "tudo" : "tag:" + t.id)}
+                        style={{ ...ITEM, padding: "8px 12px" }}>
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, maxWidth: "100%", padding: "3px 10px", borderRadius: 12,
+                                 background: `${t.cor}26`, color: C.textPrimary, fontWeight: 600, fontSize: 13 }}>
+                    <span style={{ width: 9, height: 9, borderRadius: "50%", background: t.cor, flexShrink: 0 }} />
+                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.nome}</span>
+                  </span>
+                  <span style={{ flex: 1 }} />
+                  {escolhida && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+                </button>
+              );
+            })}
+            <button onClick={() => { setMenuResponsaveis(false); setAbaConfig("tags"); setTagForm(null); setConfigAberta(true); }}
+                    style={{ ...ITEM, gap: 6, borderTop: `1px solid ${C.divider}`, color: C.verdeTexto, fontWeight: 600, fontSize: 13 }}>
+              <Plus size={15} /> Gerenciar etiquetas
+            </button>
+          </div>
+        );
+      }}</ComPesquisa>
+    ),
+  });
+  secoesDosFiltros.push({
+    k: "ordem", titulo: "Ordem", resumo: NOME_DA_ORDEM[ordem] || ordem, ligado: ordemLigada,
+    corpo: (
+      <ComPesquisa>{(pesquisa, setPesquisa) => {
+      const opcoes = [["recentes", "Mais recentes primeiro", "Quem falou por último aparece no alto. É a ordem de sempre."],
+          ["antigas", "Mais antigas primeiro", "Quem mandou a última mensagem há mais tempo aparece no alto."],
+          ...(temEspera === true
+            ? [["esperando", "Esperando há mais tempo",
+                "Conta desde a primeira mensagem sem resposta — o \"obrigada\" logo depois da nossa não conta. Quem escreveu de novo não volta para o fim da fila."]]
+            : [])].filter(([, titulo, explica]) => casaComAPesquisa(pesquisa, titulo, explica));
+      return (
+      <div data-menu-ordem role="listbox">
+        <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+          <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar ordem"
+                           focar={!estreito} nome="filtro-ordem" />
+        </div>
+        {!opcoes.length && (
+          <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma ordem", pesquisa)}</div>
+        )}
+        {opcoes.map(([chave, titulo, explica]) => (
+          <button key={chave} data-ordem-opcao={chave} role="option" aria-selected={ordem === chave}
+                  onClick={() => { setOrdem(chave); setMenuResponsaveis(false); }}
+                  style={{ ...ITEM_DO_MENU, alignItems: "flex-start", color: C.textPrimary,
+                           background: ordem === chave ? C.listActive : "transparent" }}>
+            <Check size={16} color={ordem === chave ? C.green : "transparent"} style={{ flexShrink: 0, marginTop: 2 }} />
+            <span style={{ display: "block" }}>
+              {titulo}
+              <span style={{ display: "block", fontSize: 11.5, fontWeight: 400, color: C.textSecondary, marginTop: 2, whiteSpace: "normal" }}>
+                {explica}
+              </span>
+            </span>
+          </button>
+        ))}
+      </div>
+      );
+      }}</ComPesquisa>
+    ),
+  });
+  const filtrosDaLista = !advogadoId ? null : (
+    <span ref={responsaveisMenuRef} data-filtros-da-lista
+          style={{ position: "relative", display: "flex", marginLeft: "auto", flexShrink: 0 }}>
+      <button data-filtros-botao={filtrosLigados.length ? "ligados" : "nenhum"} aria-haspopup="dialog"
+              aria-expanded={menuResponsaveis}
+              onClick={() => { setSecaoDosFiltros(null); setMenuResponsaveis((v) => !v); }}
+              aria-label={filtrosLigados.length ? `Filtros (${filtrosLigados.length} ligado${filtrosLigados.length > 1 ? "s" : ""}): ${filtrosLigados.join("; ")}` : "Filtros"}
+              title={filtrosLigados.length ? `Filtros ligados — ${filtrosLigados.join(" · ")}` : "Filtrar por departamento, responsável, tags e ordem"}
+              style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 20, padding: "0 7px", borderRadius: 10, cursor: "pointer",
+                       fontSize: 11.5, fontWeight: 600, lineHeight: "18px", whiteSpace: "nowrap",
+                       border: `1px solid ${filtrosLigados.length ? C.greenDark : C.divider}`,
+                       background: filtrosLigados.length ? C.greenDark : "transparent",
+                       color: filtrosLigados.length ? "#fff" : C.textSecondary,
+                       ...(estreito ? { margin: "-10px 0" } : {}) }}>
+        <span>Filtros</span>
+        <Filter size={12} style={{ flexShrink: 0 }} />
+        {filtrosLigados.length > 0 && (
+          <span data-filtros-ligados={filtrosLigados.length}
+                style={{ minWidth: 15, height: 15, borderRadius: 8, background: "#fff", color: C.greenDark, fontSize: 10, fontWeight: 700,
+                         lineHeight: "15px", textAlign: "center", padding: "0 3px", boxSizing: "border-box" }}>{filtrosLigados.length}</span>
+        )}
+      </button>
+      {menuResponsaveis && (
+        <div data-painel-de-filtros role="dialog" aria-label="Filtros" ref={encaixarNaJanela}
+             style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 60, width: 300,
+                      maxHeight: "min(560px, calc(100vh - 150px))", overflowY: "auto", whiteSpace: "normal", fontWeight: 400,
+                      background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.32)" }}>
+          <div style={{ display: "flex", alignItems: "center", padding: "10px 8px 8px 14px", position: "sticky", top: 0, zIndex: 2, background: C.panel }}>
+            <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Filtros</span>
+            <button aria-label="Fechar os filtros" onClick={() => setMenuResponsaveis(false)}
+                    style={{ ...BOTAO_ICONE, width: 30, height: 30, color: C.textSecondary }}><X size={17} /></button>
+          </div>
+          {secoesDosFiltros.map((sec) => {
+            const aberta = secaoDosFiltros === sec.k;
+            return (
+              <div key={sec.k} data-filtro-secao={sec.k} data-secao-aberta={aberta ? "sim" : undefined}
+                   style={{ margin: "0 10px 8px", border: `1px solid ${aberta ? C.green : C.divider}`, borderRadius: 8, overflow: "hidden" }}>
+                <button data-filtro-secao-botao={sec.k} aria-expanded={aberta}
+                        onClick={() => setSecaoDosFiltros(aberta ? null : sec.k)}
+                        style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", minHeight: estreito ? 48 : 44,
+                                 border: "none", background: "transparent", cursor: "pointer", textAlign: "left", color: C.textPrimary }}>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>{sec.titulo}</span>
+                    <span data-resumo-do-filtro style={{ display: "block", fontSize: 12, fontWeight: sec.ligado ? 700 : 500,
+                                                         color: sec.ligado ? C.verdeTexto : C.textSecondary,
+                                                         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.resumo}</span>
+                  </span>
+                  <ChevronDown size={16} color={C.textSecondary} style={{ flexShrink: 0, transform: aberta ? "rotate(180deg)" : "none", transition: "transform .12s" }} />
+                </button>
+                {aberta && (
+                  <div style={{ borderTop: `1px solid ${C.divider}`, maxHeight: 320, overflowY: "auto" }}>{sec.corpo}</div>
+                )}
+              </div>
+            );
+          })}
+          <div style={{ display: "flex", gap: 8, padding: "4px 10px 10px", position: "sticky", bottom: 0, background: C.panel }}>
+            <button data-limpar-filtros disabled={!filtrosLigados.length} onClick={limparFiltros}
+                    style={{ flex: 1, minHeight: 36, borderRadius: 8, border: `1px solid ${C.divider}`, background: "transparent",
+                             color: filtrosLigados.length ? C.verdeTexto : C.textSecondary, fontWeight: 600, fontSize: 13,
+                             cursor: filtrosLigados.length ? "pointer" : "default", opacity: filtrosLigados.length ? 1 : 0.6 }}>
+              Limpar filtros
+            </button>
+            <button data-fechar-filtros onClick={() => setMenuResponsaveis(false)}
+                    style={{ flex: 1, minHeight: 36, borderRadius: 8, border: "none", background: C.botao, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+              Pronto
+            </button>
+          </div>
+        </div>
       )}
     </span>
   );
@@ -19357,7 +19694,6 @@ export default function Painel({ sessao }) {
               )}
             </span>
             )}
-            {!estreito && controleDaOrdem}
             {/* Menu ⋮ do topo, estilo WhatsApp Web */}
             <span ref={menuTopoRef} style={{ position: "relative", display: "flex" }}>
               <button data-menu-do-topo onClick={() => setMenuTopoAberto((v) => !v)}
@@ -19534,7 +19870,7 @@ export default function Painel({ sessao }) {
                   {numeroBonito(advogado.numero)}
                 </span>
               )}
-              {seletorDeResponsaveis}
+              {filtrosDaLista}
             </>)}
           </div>
         </div>
@@ -19576,97 +19912,115 @@ export default function Painel({ sessao }) {
           </div>
         </div>
 
-        {/* AGUARDANDO, EM ABERTO E FINALIZADOS (script 028 da ponte).
-            Abas, e não mais três pílulas: as pílulas da fita logo abaixo
-            FILTRAM a lista que está na tela; estas a SEPARAM em três, e cada
-            conversa mora em uma só. Duas fileiras de pílulas iguais fariam a
-            pessoa achar que as duas fazem a mesma coisa.
+        {/* A FILEIRA DE ÍCONES (02/12), no lugar das abas, da fita "Tudo ·
+            Não lidas · ⌄" e da linha "Arquivadas". Pedido do Rodrigo, com a
+            foto de outro programa: ícones com o número ao lado, e o nome de
+            cada um ao passar o mouse — "dessa forma, vamos eliminar mais duas
+            linhas, ganhando mais espaço".
 
-            O NÚMERO É DO BANCO (`contarAbas`), e não das linhas carregadas. As
-            três têm número: "Finalizados" nasceu sem, em 19/10 — ele só cresce,
-            e o receio era o número que nunca zera e se aprende a não ler —, e
-            ganhou o seu em 20/10, a pedido do Rodrigo. Ele fica cinza, como o
-            de "Em Atendimento": âmbar é só o de "Novos", com qualquer conversa
-            dentro, porque é o cliente que ninguém atendeu.
+            São seis lugares, e a conversa da lista está em um deles:
+              Novos · Não lidas · Em Atendimento · Finalizados · Falha · Arquivadas
+            As três abas são as de sempre (script 028), recortadas pelo banco.
+            "Não lidas" e "Falha" valem para as três abas (`abaDaLista` nula), e
+            "Arquivadas" é a pasta de antes.
 
-            NA PASTA DE ARQUIVADAS NÃO HÁ ABA: lá moram as arquivadas das três,
-            e a aba não recorta. */}
-        {temSituacao === true && !verArquivadas && (() => {
-          // A CONTA DESTE TELEFONE E DESTA ESCOLHA DE RESPONSÁVEIS: a de outra
-          // escolha, chegando atrasada, não escreve número nas abas desta.
+            O NÚMERO DE CADA UM É DO BANCO, e sem número enquanto a conta não
+            veio: o das abas e o das não lidas vêm de `contarAbas`, o das
+            arquivadas de `arquivadasNoBanco`, e o da falha da fila de envio
+            (`falhasNoBanco`). Os data-* das abas são os de antes
+            (`data-aba-da-situacao`, `data-numero-da-aba`), e o das não lidas o
+            da pílula de antes (`data-aba="naolidas"`).
+
+            O NÚMERO FICA EMBAIXO DO ÍCONE: ao lado, seis ícones com três
+            dígitos não cabem nos 336 pontos da coluna (nem nos 296 de um
+            celular de 320). Acima de mil, ele encurta ("1,2k"), e o inteiro
+            está no `title`. */}
+        {(() => {
           const contagem = contagemDasAbas && contagemDasAbas.de === advogadoId
             && contagemDasAbas.responsaveis === responsaveisDaLista ? contagemDasAbas : null;
-          // A PÍLULA DO NÚMERO, uma escrita só: a de verdade e o lugar guardado
-          // dela no celular (ver lá embaixo) têm de ter o mesmo tamanho.
-          const pilulaDoNumero = { minWidth: estreito ? 16 : 18, height: estreito ? 16 : 18, padding: "0 4px",
-                                   boxSizing: "border-box", borderRadius: estreito ? 8 : 9,
-                                   fontSize: estreito ? 10 : 10.5, fontWeight: 700,
-                                   lineHeight: estreito ? "16px" : "18px", textAlign: "center" };
+          const numeroDaAba = (k) => contagem && Number.isFinite(Number(contagem[k])) ? Number(contagem[k]) : null;
+          const naoLidasTodas = temSituacao === true
+            ? (contagem && contagem.nao_lidas
+                ? ABAS_DA_SITUACAO.reduce((soma, [k]) => soma + (Number(contagem.nao_lidas[k]) || 0), 0) : null)
+            : (Number.isFinite(Number(naoLidasPorAdv[advogadoId])) ? Number(naoLidasPorAdv[advogadoId]) : null);
+          const falhas = conversasComFalha
+            ? conversasComFalha.filter((c) => !c.arquivada && passaNosResponsaveis(c, escolhidosDaLista)).length : null;
+          const arquivadas = Number.isFinite(Number(totalArquivadas)) ? Number(totalArquivadas) : null;
+          const vista = verArquivadas ? "arquivadas" : filtro === "naolidas" ? "naolidas" : filtro === "falha" ? "falha"
+            : temSituacao === true ? abaSituacao : "tudo";
+          const irPara = (k) => {
+            if (k === vista) return;
+            setMenuResponsaveis(false);
+            if (k === "arquivadas") { setVerArquivadas(true); if (filtroDeTodasAsAbas) setFiltro("tudo"); return; }
+            setVerArquivadas(false);
+            if (k === "naolidas" || k === "falha") { setFiltro(k); return; }
+            if (filtroDeTodasAsAbas) setFiltro("tudo");
+            if (k !== "tudo") setAbaSituacao(k);
+          };
+          const escuro = modo === "escuro";
+          const COR = escuro
+            ? { aguardando: "#fb923c", naolidas: "#e3a72f", aberto: "#6ea8fe", finalizado: "#3ecf7a", falha: "#f87171", arquivadas: "#aebac1", tudo: "#3ecf7a" }
+            : { aguardando: "#c2410c", naolidas: "#a16207", aberto: "#2563eb", finalizado: "#15803d", falha: "#dc2626", arquivadas: "#54656f", tudo: "#15803d" };
+          const ICONES = [
+            ...(temSituacao === true ? [
+              { k: "aguardando", Icone: Inbox, nome: NOME_DA_SITUACAO.aguardando, n: numeroDaAba("aguardando"),
+                explica: "Clientes que a equipe ainda não atendeu", alerta: numeroDaAba("aguardando") > 0 ? C.ambarTexto : null },
+              { k: "naolidas", Icone: Clock, nome: "Não lidas", n: naoLidasTodas, explica: "Conversas com mensagem por ler, em qualquer aba" },
+              { k: "aberto", Icone: FolderOpen, nome: NOME_DA_SITUACAO.aberto, n: numeroDaAba("aberto"),
+                explica: "Conversas já atendidas que ainda não foram finalizadas" },
+              { k: "finalizado", Icone: CircleCheck, nome: NOME_DA_SITUACAO.finalizado, n: numeroDaAba("finalizado"),
+                explica: `Conversas finalizadas. Se o cliente escrever de novo, ela volta para ${NOME_DA_SITUACAO.aberto}` },
+            ] : [
+              { k: "tudo", Icone: Inbox, nome: "Todas", n: null, explica: "Todas as conversas deste telefone" },
+              { k: "naolidas", Icone: Clock, nome: "Não lidas", n: naoLidasTodas, explica: "Conversas com mensagem por ler" },
+            ]),
+            { k: "falha", Icone: TriangleAlert, nome: "Falha", n: falhas,
+              explica: "Conversas em que a última mensagem que enviamos não saiu", alerta: falhas > 0 ? C.erroTexto : null },
+            { k: "arquivadas", Icone: Archive, nome: "Arquivadas", n: arquivadas,
+              explica: naoLidasArquivadas > 0 ? `Conversas arquivadas (${naoLidasArquivadas} com mensagem não lida)` : "Conversas arquivadas" },
+          ];
+          const curto = (n) => n >= 10000 ? `${Math.round(n / 1000)}k`
+            : n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace(".", ",")}k` : String(n);
           return (
-            // A CONTA É A DO ESCRITÓRIO, e não a da bancada: as conversas que
-            // ninguém finalizou passam de mil, e as finalizadas vão passar — elas
-            // só crescem. Medido em 20/10, com Arial (a largura da Segoe UI do
-            // escritório e da Roboto do Android, pelas métricas das três):
-            //
-            // NO COMPUTADOR, o número fica ao lado do nome. "Novos 214 · Em
-            // Atendimento 1523 · Finalizados 4812" pedia 346px numa fileira de
-            // 336 por dentro; com 2px entre as abas, 4 entre o nome e o número e
-            // a pílula um pouco mais justa, pede 330.
-            //
-            // NO CELULAR, O NÚMERO DESCE PARA BAIXO DO NOME. Ao lado, a fileira
-            // não cabia num Android de 360 nem com os números de hoje: "Novos 18
-            // · Em Atendimento 507 · Finalizados 612" pedia ~298px, e ela tem 283
-            // por dentro — a página passava a rolar de lado. Embaixo, cada aba
-            // tem a largura do NOME, e cabe com qualquer número, até num celular
-            // de 320. A altura não muda: no celular a aba já tem 40px (o alvo de
-            // dedo), e nome e número somam 38.
-            <div data-abas-da-situacao role="tablist" aria-label="Situação das conversas"
-                 style={{ display: "flex", gap: 2, padding: estreito ? "0 8px" : "0 12px", margin: "0 0 7px",
+            <div data-icones-da-lista role="tablist" aria-label="Conversas"
+                 {...(temSituacao === true ? { "data-abas-da-situacao": "" } : {})}
+                 style={{ display: "flex", gap: estreito ? 3 : 4, padding: estreito ? "0 8px 7px" : "0 12px 7px",
                           background: C.panel, borderBottom: `1px solid ${C.divider}` }}>
-              {ABAS_DA_SITUACAO.map(([k, rotulo]) => {
-                const ativa = abaSituacao === k;
-                const n = contagem && Number.isFinite(Number(contagem[k])) ? Number(contagem[k]) : null;
-                const alerta = k === "aguardando" && n > 0;
+              {ICONES.map(({ k, Icone, nome, n, explica, alerta }) => {
+                const ativo = vista === k;
+                const cor = COR[k];
+                const tinta = `${cor}${escuro ? "2e" : "1f"}`;
+                const ehAba = temSituacao === true && ABAS_DA_SITUACAO.some(([a]) => a === k);
+                const titulo = `${nome}${n != null ? `: ${n}` : ""} — ${explica}`;
                 return (
-                  <button key={k} role="tab" aria-selected={ativa} data-aba-da-situacao={k}
-                          data-aba-ativa={ativa ? "sim" : undefined}
-                          onClick={() => { if (!ativa) setAbaSituacao(k); }}
-                          title={k === "aguardando" ? "Clientes que a equipe ainda não atendeu"
-                               : k === "aberto" ? "Conversas já atendidas que ainda não foram finalizadas"
-                               : `Conversas finalizadas. Se o cliente escrever de novo, ela volta para ${NOME_DA_SITUACAO.aberto}`}
-                          // A LARGURA SAI DO QUE A ABA ESCREVE, e não um terço para
-                          // cada: "Em Atendimento" com o número pede 118px no
-                          // computador, e um terço da fileira são 109. Cada aba
-                          // começa no tamanho do que escreve, e as que sobram
-                          // dividem o resto por igual.
-                          style={{ flex: "1 1 0", minWidth: "max-content", display: "inline-flex",
-                                   flexDirection: estreito ? "column" : "row", alignItems: "center",
-                                   justifyContent: "center", gap: estreito ? 1 : 4, border: "none",
-                                   borderBottom: `2px solid ${ativa ? C.green : "transparent"}`,
-                                   ...(ativa && natal ? { borderImage: `repeating-linear-gradient(90deg, ${C.green} 0 6px, ${modo === "escuro" ? "#e9edef" : "#a7e3bf"} 6px 10px) 1` } : {}),
-                                   background: "transparent", color: ativa ? C.verdeTexto : C.textSecondary,
-                                   fontSize: 13, fontWeight: ativa ? 700 : 600, padding: estreito ? "3px 2px" : "5px 2px 5px",
-                                   marginBottom: -1, cursor: ativa ? "default" : "pointer", whiteSpace: "nowrap" }}>
-                    {/* A LARGURA DO NEGRITO, guardada: a aba escolhida fica em
-                        negrito, e sem isto o nome dela engordaria ao ser
-                        clicado e empurraria as vizinhas para o lado. A cópia
-                        escondida não é lida (nem pelo leitor de tela). */}
-                    <span data-nome-da-aba style={{ display: "inline-grid" }}>
-                      <span aria-hidden="true" style={{ gridArea: "1 / 1", fontWeight: 700, visibility: "hidden" }}>{rotulo}</span>
-                      <span style={{ gridArea: "1 / 1" }}>{rotulo}</span>
+                  <button key={k} role="tab" aria-selected={ativo} data-icone-da-lista={k}
+                          data-icone-ativo={ativo ? "sim" : undefined}
+                          {...(ehAba ? { "data-aba-da-situacao": k, "data-aba-ativa": ativo ? "sim" : undefined } : {})}
+                          {...(k === "naolidas" || k === "falha" ? { "data-aba": k } : {})}
+                          {...(k === "arquivadas" ? { "data-icone-arquivadas": "" } : {})}
+                          onClick={() => irPara(k)} title={titulo} aria-label={titulo}
+                          style={{ position: "relative", flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center",
+                                   justifyContent: "center", gap: 2, padding: "4px 2px 3px", borderRadius: 9,
+                                   border: `1.5px solid ${ativo ? cor : "transparent"}`,
+                                   background: ativo ? tinta : "transparent", cursor: ativo ? "default" : "pointer" }}>
+                    <span aria-hidden="true" style={{ width: 30, height: 24, borderRadius: 7, background: tinta, display: "flex",
+                                                      alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                      <Icone size={16} color={cor} />
                     </span>
-                    {n != null ? (
-                      <span data-numero-da-aba={n} data-numero-em-alerta={alerta ? "sim" : undefined}
-                            style={{ ...pilulaDoNumero, background: alerta ? "#d97706" : C.divider,
-                                     color: alerta ? "#fff" : C.textSecondary }}>
-                        {n}
-                      </span>
-                    ) : estreito && (
-                      // NO CELULAR, O LUGAR DO NÚMERO FICA GUARDADO enquanto a
-                      // conta não chega (ou quando ela falha): sem isto, o nome
-                      // desceria para o meio da aba e subiria de novo quando o
-                      // número chegasse — um pulo a cada telefone escolhido.
-                      <span aria-hidden="true" style={{ ...pilulaDoNumero, visibility: "hidden" }} />
+                    <span {...(ehAba && n != null ? { "data-numero-da-aba": n, "data-numero-em-alerta": alerta ? "sim" : undefined } : {})}
+                          {...(n != null ? { "data-numero-do-icone": n } : {})}
+                          style={{ fontSize: 11, fontWeight: 700, lineHeight: "13px", minHeight: 13, fontVariantNumeric: "tabular-nums",
+                                   whiteSpace: "nowrap", color: alerta || (ativo ? C.textPrimary : C.textSecondary) }}>
+                      {n != null ? curto(n) : ""}
+                    </span>
+                    {/* NO NATAL, o ícone escolhido ganha um risco de bengala
+                        doce verde embaixo (era o risco da aba escrita). Um
+                        risco à parte, e não a borda: `borderImage` apagaria o
+                        canto arredondado do ícone. */}
+                    {ativo && natal && (
+                      <span aria-hidden="true" data-bengala-de-natal
+                            style={{ position: "absolute", left: 6, right: 6, bottom: 1, height: 3, borderRadius: 2, pointerEvents: "none",
+                                     backgroundImage: `repeating-linear-gradient(90deg, ${C.green} 0 6px, ${modo === "escuro" ? "#e9edef" : "#a7e3bf"} 6px 10px)` }} />
                     )}
                   </button>
                 );
@@ -19675,279 +20029,9 @@ export default function Painel({ sessao }) {
           );
         })()}
 
-        {/* AS ABAS DE FILTRO.
-            As etiquetas saíram da fita e viraram um menu. A fita rolava de
-            lado e cortava a última pílula NO MEIO — e uma cápsula de contorno
-            colorido fatiada não se lê como "tem mais para o lado", se lê como
-            tela quebrada. Esmaecer a borda não resolveu: o traço colorido
-            atravessa o esmaecido e termina em seco.
-
-            Com duas pílulas fixas (eram três até as Favoritas saírem, em
-            24/11) mais uma de etiquetas, a linha CABE, e o que
-            não couber quebra para baixo (`wrap`) em vez de ser cortado. E o
-            menu resolve um problema que a fita tinha de nascença: etiqueta que
-            ficava depois da dobra era invisível — para filtrar por ela, a
-            pessoa precisava adivinhar que dava para arrastar. */}
-        {/* `position: relative` NA FITA, e não na pílula — ver o menu de mais
-            filtros logo abaixo. */}
-        {/* NO CELULAR, UMA LINHA SÓ (25/11). Pedido do Rodrigo, com a foto do
-            iPhone: a seta descia sozinha para uma segunda linha, embaixo do
-            "Tudo", e roubava 45 pontos da lista. "Essa seta precisa ficar na
-            mesma linha ali ao lado do 'Recentes' […], mantendo tudo em uma
-            única linha."
-
-            Medido na bancada, antes: Tudo 54, Não lidas 97 (com dois
-            dígitos), Recentes 73, a seta 40 e três vãos de 5 = 279 pontos.
-            A 375 a fita tem 290 por dentro e cabia; a 360, 275, e quebrava.
-            No iPhone a letra do sistema é mais larga que a das provas, e com
-            "Não lidas 103" quebrava a 393 também (a foto).
-
-            O CONSERTO TEM DUAS PARTES:
-              1. as pílulas ficam mais justas no celular (o recheio de 11
-                 para 9, o da ordem de 9 para 8, o vão de 5 para 4) — é o que
-                 faz caber o caso de todo dia, a 360 com três dígitos;
-              2. `nowrap`, e quem cede quando ainda não cabe (um celular de
-                 320, quatro dígitos, uma etiqueta escolhida) é a PALAVRA "Não
-                 lidas", com reticências — e nunca o número dela, o "Tudo", a
-                 ordem ou a seta. O número é o que a pílula diz de útil; a
-                 ordem é o contrato da palavra (ver `controleDaOrdem`); a seta
-                 é a única porta das etiquetas. A pílula da etiqueta escolhida
-                 já encolhia com reticências, e continua; as duas encolhem
-                 juntas, cada uma pelo seu tamanho.
-
-            O RASTRO DE QUEM PARTICIPOU vai para uma linha própria, logo
-            abaixo (ver `rastroDeQuem`): como quinta coisa da linha, ele e as
-            pílulas viravam um desenho, um número e uma letra.
-
-            NO COMPUTADOR, NADA MUDA: lá a fita tem 356 pontos e quebra só
-            quando o rastro de quem participou aparece, como sempre. */}
-        <div data-fita-de-filtros style={{ position: "relative", display: "flex", flexWrap: estreito ? "nowrap" : "wrap",
-                                            gap: estreito ? 4 : 5, padding: "0 12px 7px", background: C.panel }}>
-          {/* "FAVORITAS" SAIU EM 24/11, a pedido do Rodrigo ("não usamos essa
-              função"), junto com o "Adicionar aos favoritos" do menu da
-              conversa e a estrela da linha: era o único uso da marca. */}
-          {[["tudo", "Tudo", ""], ["naolidas", "Não lidas", totalNaoLidasLista ? String(totalNaoLidasLista) : ""]].map(([k, label, numero]) => {
-            const ativo = filtro === k;
-            // Só a palavra "Não lidas" encolhe (ver a fita, logo acima): o
-            // número e o "Tudo" ficam inteiros.
-            const encolhe = estreito && k === "naolidas";
-            return (
-              <button key={k} data-aba={k} onClick={() => setFiltro(k)}
-                      title={encolhe && numero ? `Não lidas: ${numero}` : undefined}
-                      style={{ flexShrink: encolhe ? 1 : 0, minWidth: encolhe ? 0 : undefined, minHeight: 30,
-                               ...(estreito ? { display: "flex", alignItems: "center", justifyContent: "center", gap: 3 } : {}),
-                               border: `1px solid ${ativo ? C.greenDark : C.divider}`, background: ativo ? C.greenDark : "transparent", color: ativo ? "#fff" : C.textSecondary, borderRadius: 20, padding: estreito ? "4px 8px" : "4px 11px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" }}>
-                {/* NO CELULAR, A PALAVRA E O NÚMERO SÃO DOIS PEDAÇOS, para só a
-                    palavra encolher. O espaço da frente do número some na tela
-                    (é o começo de uma linha) e fica no texto: quem lê a pílula
-                    pelo texto lê "Não lidas 103". No computador, o texto de
-                    sempre, inteiro: lá nada encolhe, e quem lê o texto VISÍVEL
-                    (o `innerText`) continua lendo uma linha só — com dois
-                    pedaços num `flex`, ele lê "Não lidas" e o número em duas. */}
-                {estreito ? (<>
-                  <span data-palavra-do-filtro style={{ overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>{label}</span>
-                  {numero && <span data-numero-do-filtro style={{ flexShrink: 0 }}>{" " + numero}</span>}
-                </>) : (numero ? `${label} ${numero}` : label)}
-              </button>
-            );
-          })}
-
-          {estreito && controleDaOrdem}
-
-          {/* O RASTRO DO FILTRO DE ATENDENTES.
-              O botão em si subiu para o topo da coluna, ao lado de "Nova
-              conversa" e do menu. Mas filtro ligado longe da lista é a receita
-              da lista misteriosamente curta: somem conversas e não há nada na
-              tela dizendo por quê — foi exatamente o que a pílula das etiquetas
-              resolveu mostrando a cor e o nome da etiqueta escolhida.
-              Então, LIGADO, ele deixa esta marca aqui: quem está marcado, qual
-              das duas regras está valendo, e o × que desliga sem precisar
-              procurar o menu de volta. Desligado não ocupa nada.
-
-              O `maxWidth` não é enfeite: sem teto o rastro crescia com o nome,
-              a fita quebrava numa TERCEIRA linha e as etiquetas iam parar lá
-              embaixo. Com o teto, o nome encolhe com reticências e a fita
-              volta a caber em duas linhas. */}
-          {!estreito && rastroDeQuem}
-
-          {/* ------------------------------------------------------------
-              A SETINHA DO FIM DA FITA — "mais filtros"
-
-              Pedido do Rodrigo em 16/09, apontando o WhatsApp Web: lá a fita
-              termina numa seta que abre "Grupos". A equipe já conhece o gesto.
-
-              POR QUE A SETA ABSORVEU AS ETIQUETAS, e não ficou ao lado delas:
-              a fita tem 356px de vão e comporta QUATRO pílulas — foi medido
-              ontem, e é o motivo de a ordem da lista ter subido para o alto da
-              coluna. Medido de novo hoje, com a seta ao lado da pílula de
-              etiquetas: 379px, e a fita quebrou em duas linhas outra vez. Uma
-              quinta coisa escrita não cabe, e nenhum aperto de recheio dá os
-              23px que faltam sem ficar a um pixel de quebrar no primeiro
-              contador de três dígitos.
-
-              É também o que o WhatsApp Web faz: a seta ali é a GAVETA dos
-              filtros que não cabem na linha, e não um filtro a mais.
-
-              O QUE MUDA PARA QUEM USA ETIQUETA: um clique na seta em vez de um
-              clique na pílula — o mesmo menu, com o mesmo conteúdo. E quando
-              uma etiqueta ESTÁ escolhida, a seta continua virando a pílula
-              colorida com o nome dela, que é o que responde "por que a lista
-              está curta?" sem abrir nada.
-
-              TRÊS FORMAS, UM CONTROLE SÓ:
-                sem nada escolhido  -> só a seta (32px)
-                grupos escolhido    -> "Grupos ✕", verde
-                etiqueta escolhida  -> o nome dela, na cor dela
-              ------------------------------------------------------------ */}
-          {/* A SETA SOZINHA NÃO ENCOLHE: com a fita numa linha só no celular,
-              o invólucro encolhia abaixo dos 40 do botão e a seta passava da
-              borda da coluna, a 320 até fora da tela. Com uma etiqueta ou
-              "Grupos" escolhidos, ela vira pílula com nome, e o nome encolhe
-              com reticências, como sempre. */}
-          <span ref={etiquetasRef} style={{ display: "flex", minWidth: 0, flexShrink: (tagFiltrada || filtroVerde) ? 1 : 0 }}>
-            <button data-mais-filtros onClick={() => setMenuEtiquetas((v) => !v)}
-                    aria-expanded={menuEtiquetas} aria-haspopup="listbox"
-                    aria-label={tagFiltrada ? `Filtrando por ${tagFiltrada.nome}`
-                                : filtro === "grupos" ? "Mostrando só os grupos"
-                                : filtro === "tarefas" ? "Mostrando só as conversas com tarefa para hoje" : "Mais filtros"}
-                    title={tagFiltrada ? `Filtrando por "${tagFiltrada.nome}"`
-                           : filtro === "grupos" ? "Mostrando só os grupos"
-                           : filtro === "tarefas" ? "Mostrando só as conversas com tarefa para hoje ou atrasada"
-                           : "Mais filtros: tarefas, grupos e etiquetas"}
-                    style={{ flexShrink: 1, minWidth: 0, maxWidth: 190, minHeight: 30,
-                             border: `1px solid ${tagFiltrada ? tagFiltrada.cor : (filtroVerde ? C.greenDark : C.divider)}`,
-                             background: tagFiltrada ? tagFiltrada.cor : (filtroVerde ? C.greenDark : "transparent"),
-                             color: tagFiltrada ? corDoTextoSobre(tagFiltrada.cor) : (filtroVerde ? "#fff" : C.textSecondary),
-                             borderRadius: 20,
-                             padding: (tagFiltrada || filtroVerde) ? "4px 9px 4px 11px" : "4px 8px",
-                             fontSize: 12.5, fontWeight: 600, cursor: "pointer",
-                             display: "flex", alignItems: "center", gap: 4 }}>
-              {(tagFiltrada || filtroVerde) && (
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {tagFiltrada ? tagFiltrada.nome : filtro === "tarefas" ? "Tarefas hoje" : "Grupos"}
-                </span>
-              )}
-              <ChevronDown size={14} style={{ flexShrink: 0, opacity: .8 }} />
-            </button>
-            {menuEtiquetas && (
-              /* ONDE ESTE MENU ABRE — relato do Rodrigo em 29/09, com foto:
-                 as opções apareciam CORTADAS pela esquerda ("…versas",
-                 "…Concluída").
-
-                 A causa: ele era `right: 0` ancorado na PRÓPRIA PÍLULA. Com
-                 181 não lidas a fita quebra em duas linhas e a pílula passa a
-                 começar a ~14px da borda da coluna; um menu de 250px que
-                 termina ali começa em −136, fora da tela.
-
-                 E `left: 0` na pílula não serve: com a fita numa linha só ela
-                 fica a ~258px, e 258+250 estoura a coluna pelo outro lado.
-
-                 Então quem ancora é a FITA, que tem a largura da coluna e não
-                 se move: `left: 12` alinha com as pílulas e `top: 100%` desce
-                 abaixo dela, seja ela de uma ou de duas linhas. 12+250=262
-                 cabe nos 360 da coluna e também num Android de 360.
-
-                 O menu continua sendo FILHO da pílula no documento — é o que
-                 faz o clique dentro dele contar como "dentro" para
-                 `etiquetasRef`, e não fechar o menu que a pessoa acabou de
-                 abrir. Quem mudou foi só o ponto de referência. */
-              <ComPesquisa>{(pesquisa, setPesquisa) => {
-                // A PESQUISA (23/10) — o pedido do Rodrigo, com a foto deste
-                // menu: 32 etiquetas numa lista que mostra oito de cada vez.
-                // O que se escreve filtra o menu INTEIRO, e não só as
-                // etiquetas: quem escreve "grupo" acha "Grupos". Só
-                // "Gerenciar etiquetas" fica sempre, porque é um gesto, e não
-                // um item da lista.
-                const comPesquisa = tags.length >= PESQUISA_A_PARTIR_DE;
-                const ve = (rotulo) => !comPesquisa || casaComAPesquisa(pesquisa, rotulo);
-                const tagsAchadas = comPesquisa ? tags.filter((t) => casaComAPesquisa(pesquisa, t.nome)) : tags;
-                const nada = comPesquisa && tagsAchadas.length === 0
-                  && !(temTarefas === true && ve("Com tarefa para hoje"))
-                  && !ve("Grupos") && !ve("Todas as conversas");
-                return (
-              // NUM CELULAR DE 320 a coluna tem 260 pontos, e 12+250 passava
-              // da tela (24/11): a largura é a da fita menos as margens, até 250.
-              <div data-menu-mais-filtros role="listbox" style={{ position: "absolute", top: "100%", left: 12, zIndex: 40, width: "min(250px, calc(100% - 24px))", maxHeight: comPesquisa ? 380 : 320, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
-                {comPesquisa && (
-                  <div style={{ position: "sticky", top: 0, zIndex: 1, background: C.panel, padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-                    <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar etiqueta"
-                                     focar={!estreito} nome="mais-filtros" />
-                  </div>
-                )}
-                {nada && (
-                  <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma etiqueta", pesquisa)}</div>
-                )}
-                {/* GRUPOS VEM PRIMEIRO, e separado por um traço: é uma
-                    pergunta de outra natureza que as etiquetas. Etiqueta é uma
-                    marca que a equipe põe; grupo é o que a conversa É. */}
-                {/* "MINHAS CONVERSAS" SAIU EM 06/11, a pedido do Rodrigo: o
-                    seletor de responsáveis, no alto da lista (04/11), faz o
-                    mesmo ao escolher "Você", e recorta também os números das
-                    abas. Duas portas para a mesma pergunta só confundiam. */}
-                {/* COM TAREFA PARA HOJE (script 018): as conversas deste
-                    telefone com tarefa aberta que vence hoje ou já venceu — de
-                    qualquer pessoa, porque quem vê a conversa vê as tarefas
-                    dela. As MINHAS ficam na tela de Tarefas, na barra. */}
-                {temTarefas === true && ve("Com tarefa para hoje") && (
-                  <button data-tarefas-opcao role="option" aria-selected={filtro === "tarefas"}
-                          onClick={() => { setFiltro(filtro === "tarefas" ? "tudo" : "tarefas"); setMenuEtiquetas(false); }}
-                          style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "11px 12px", border: "none", borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                    <BellRing size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />
-                    <span style={{ flex: 1 }}>Com tarefa para hoje</span>
-                    {filtro === "tarefas" && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
-                  </button>
-                )}
-                {ve("Grupos") && (
-                  <button data-grupos-opcao role="option" aria-selected={filtro === "grupos"}
-                          onClick={() => { setFiltro(filtro === "grupos" ? "tudo" : "grupos"); setMenuEtiquetas(false); }}
-                          style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "11px 12px", border: "none", borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                    <Users size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />
-                    <span style={{ flex: 1 }}>Grupos</span>
-                    {/* O CONTADOR DE NÃO LIDAS, como no WhatsApp Web: responde
-                        "vale a pena entrar aqui agora?" antes do clique. */}
-                    {naoLidasDosGrupos > 0 && (
-                      <span data-nao-lidas-grupos={naoLidasDosGrupos}
-                            style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 10,
-                                     background: C.unread, color: "#fff", fontSize: 11, fontWeight: 700,
-                                     display: "flex", alignItems: "center", justifyContent: "center",
-                                     padding: "0 6px" }}>{naoLidasDosGrupos}</span>
-                    )}
-                    {filtro === "grupos" && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
-                  </button>
-                )}
-                {ve("Todas as conversas") && (
-                  <button onClick={() => { setFiltro("tudo"); setMenuEtiquetas(false); }}
-                          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", border: "none", borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                    Todas as conversas
-                    {!tagFiltrada && !filtroVerde && <Check size={16} color={C.green} style={{ marginLeft: "auto" }} />}
-                  </button>
-                )}
-                {tags.length === 0 && (
-                  <div style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>Nenhuma etiqueta ainda.</div>
-                )}
-                {tagsAchadas.map((t) => {
-                  const escolhida = filtro === "tag:" + t.id;
-                  return (
-                    <button key={t.id} data-etiqueta-da-seta={t.id} onClick={() => { setFiltro(escolhida ? "tudo" : "tag:" + t.id); setMenuEtiquetas(false); }}
-                            style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "9px 12px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                      <span style={{ width: 11, height: 11, borderRadius: 3, background: t.cor, flexShrink: 0 }} />
-                      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.nome}</span>
-                      {escolhida && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
-                    </button>
-                  );
-                })}
-                <button onClick={() => { setMenuEtiquetas(false); setAbaConfig("tags"); setTagForm(null); setConfigAberta(true); }}
-                        style={{ width: "100%", display: "flex", alignItems: "center", gap: 6, padding: "10px 12px", border: "none", borderTop: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.verdeTexto, fontSize: 13, fontWeight: 600 }}>
-                  <Plus size={15} /> Gerenciar etiquetas
-                </button>
-              </div>
-                );
-              }}</ComPesquisa>
-            )}
-          </span>
-
-        </div>
-        {estreito && rastroDeQuem && (
+        {/* O RASTRO DE QUEM PARTICIPOU, numa linha própria (ver `rastroDeQuem`):
+            a fita onde ele morava saiu (02/12). Desligado não ocupa nada. */}
+        {rastroDeQuem && (
           <div data-rastro-no-celular style={{ display: "flex", padding: "0 12px 7px", background: C.panel }}>
             {rastroDeQuem}
           </div>
@@ -20043,35 +20127,8 @@ export default function Painel({ sessao }) {
           )}
           {/* Daqui para baixo, só com um telefone escolhido. */}
           {!advogadoId ? null : <>
-          {/* Cabeçalho da visão "Arquivadas" (botão de voltar) */}
-          {/* BOTÕES, e não `div` (auditoria de 28/10): entrar e sair da pasta
-              pelo teclado. O `font` e o `color` herdados são o que os deixa
-              com a cara de antes — um botão traz os do navegador. */}
-          {verArquivadas && (
-            <button type="button" data-vendo-arquivadas onClick={() => setVerArquivadas(false)} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box", padding: "12px 16px", borderTop: "none", borderLeft: "none", borderRight: "none", borderBottom: `1px solid ${C.divider}`, cursor: "pointer", background: C.headerBar, color: "inherit", font: "inherit", textAlign: "left" }}>
-              <ArrowLeft size={18} color={C.textSecondary} />
-              <span style={{ fontSize: 15, fontWeight: 600 }}>Arquivadas</span>
-            </button>
-          )}
-          {/* Atalho para as arquivadas (estilo WhatsApp Web), no topo da lista */}
-          {!verArquivadas && totalArquivadas > 0 && !busca && (
-            <button type="button" onClick={() => setVerArquivadas(true)} role="button" style={{ display: "flex", alignItems: "center", gap: 14, width: "100%", boxSizing: "border-box", padding: "12px 16px", borderTop: "none", borderLeft: "none", borderRight: "none", borderBottom: `1px solid ${C.divider}`, cursor: "pointer", color: C.textPrimary, background: "transparent", font: "inherit", textAlign: "left" }}>
-              <Archive size={20} color={C.green} />
-              <span style={{ flex: 1, fontSize: 14.5, fontWeight: 600 }}>Arquivadas</span>
-              {/* O selo verde de não lidas vem ANTES da contagem de conversas,
-                  e só aparece quando existe: é a informação que pede ação, e a
-                  outra é só quantidade. Mesmo desenho do selo da lista, para
-                  não ensinar dois vocabulários para a mesma ideia. */}
-              {naoLidasArquivadas > 0 && (
-                <span data-nao-lidas-arquivadas={naoLidasArquivadas}
-                  title={`${naoLidasArquivadas} conversa(s) arquivada(s) com mensagem não lida`}
-                  style={{ background: C.unread, color: "#fff", fontSize: 11.5, fontWeight: 700, minWidth: 20, height: 20, borderRadius: 10, display: "inline-flex", alignItems: "center", justifyContent: "center", padding: "0 6px" }}>
-                  {naoLidasArquivadas}
-                </span>
-              )}
-              <span style={{ fontSize: 12, color: C.textSecondary, fontWeight: 600 }}>{totalArquivadas}</span>
-            </button>
-          )}
+          {/* A PASTA DE ARQUIVADAS É UM ÍCONE DA FILEIRA (02/12): a linha
+              "Arquivadas" do alto da lista e o cabeçalho de voltar saíram. */}
           {/* "Nenhuma conversa ainda" durante a troca de telefone era mentira:
               a lista não está vazia, ela ainda não chegou. Quem lia isso podia
               concluir que o telefone novo não tinha atendimento nenhum. */}
