@@ -573,7 +573,8 @@ if (vale("6")) {
   ok("trocar o período pergunta cada conta do período uma vez, e só uma", mais.length === 3 && mais.every((v) => v === 1), q({ c1, c2 }));
   ok("e a carteira, que é de agora, não é perguntada de novo",
      (c2.zorvin_relatorio_responsaveis || 0) === (c1.zorvin_relatorio_responsaveis || 0), q({ c1, c2 }));
-  ok("o funil continua com a leitura dele", (c2.zorvin_relatorio_funil || 0) > 0, q(c2));
+  // INVERTIDA EM 02/12: o relatório do funil de etapas saiu do Painel.
+  ok("e o relatório do funil, que saiu em 02/12, não é perguntado", (c2.zorvin_relatorio_funil || 0) === 0, q(c2));
   ok("sem estouro de JavaScript", estouros.length === 0, q(estouros));
   await ctx.close();
 }
@@ -591,27 +592,27 @@ if (vale("7")) {
     id: n.getAttribute("data-secao-impressa"), marcada: n.querySelector("input").checked, texto: n.innerText.trim() })));
   // OITO SEÇÕES (eram seis até 05/11, sete até 06/11): a Visão geral entrou
   // na frente, e as Tendências logo depois dela.
-  ok("o menu oferece as nove seções, todas marcadas (o \"Sugerir resposta\" no fim, 18/11)", q(secoes.map((s) => s.id)) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "funil", "jatratei", "sugestoes"])
-     && secoes.length === 9 && secoes.every((s) => s.marcada), q(secoes));
+  ok("o menu oferece as oito seções, todas marcadas (o Funil saiu em 02/12; o \"Sugerir resposta\" no fim)", q(secoes.map((s) => s.id)) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"])
+     && secoes.length === 8 && secoes.every((s) => s.marcada), q(secoes));
   ok("com a pessoa escolhida, a Visão geral vem primeiro, as Tendências depois, e a da equipe é “A pessoa e a equipe”",
      secoes[0] && secoes[0].texto === "Visão geral" && secoes[1] && secoes[1].texto === "Tendências do período"
      && secoes[2] && secoes[2].texto === "A pessoa e a equipe", q(secoes.slice(0, 3)));
-  await page.locator('[data-secao-impressa="funil"] input').click().catch(() => {});
+  await page.locator('[data-secao-impressa="carteira"] input').click().catch(() => {});
   await page.locator('[data-secao-impressa="jatratei"] input').click().catch(() => {});
   await page.waitForTimeout(300);
   const fora = await page.$$eval("[data-secao-do-painel]", (ns) => ns.filter((n) => n.hasAttribute("data-nao-imprime")).map((n) => n.getAttribute("data-secao-do-painel")));
-  ok("desmarcar o Funil e o Já tratei os tira do papel", q(fora) === q(["funil", "jatratei"]), q(fora));
+  ok("desmarcar a Carteira e o Já tratei os tira do papel", q(fora) === q(["carteira", "jatratei"]), q(fora));
   ok("e o cabeçalho do papel diz que ficaram fora, por escolha", await page.evaluate(() =>
-    /Fora deste relatório, por escolha: Funil, Já tratei\./.test(document.querySelector("[data-so-impressao]")?.textContent || "")));
+    /Fora deste relatório, por escolha: Carteira de cada responsável, Já tratei\./.test(document.querySelector("[data-so-impressao]")?.textContent || "")));
   await clicar(page, "[data-imprimir-agora]");
   ok("“Imprimir” chama a impressão do navegador, uma vez", (await page.evaluate(() => globalThis.__IMPRESSOES)) === 1);
   ok("e o menu fecha", (await page.locator("[data-menu-de-impressao]").count()) === 0);
   await clicar(page, "[data-imprimir-relatorio]");
-  for (const s of ["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "sugestoes"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
+  for (const s of ["visao", "tendencias", "equipe", "protocolos", "atendimentos", "sugestoes"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
   await page.waitForTimeout(300);
   const nada = await page.evaluate(() => { const b = document.querySelector("[data-imprimir-agora]"); return b ? { desligado: b.disabled, texto: b.innerText.trim() } : null; });
   ok("sem nada marcado, o botão desliga e diz por quê", nada && nada.desligado && /Escolha o que imprimir/.test(nada.texto), q(nada));
-  for (const s of ["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "funil", "jatratei"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
+  for (const s of ["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "jatratei"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   ok("o Esc fecha o menu, e não a tela", (await page.locator("[data-menu-de-impressao]").count()) === 0
@@ -744,7 +745,7 @@ if (vale("9")) {
   const { ctx, page, estouros } = await abrirPainel();
   await page.waitForTimeout(800);
   const atalhos = await page.$$eval("[data-nav-do-painel] [data-ir-para]", (ns) => ns.map((n) => n.getAttribute("data-ir-para")));
-  ok("os atalhos das nove seções estão na barra, a Visão geral primeiro e as Tendências depois", q(atalhos) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "funil", "jatratei", "sugestoes"]), q(atalhos));
+  ok("os atalhos das oito seções estão na barra, a Visão geral primeiro e as Tendências depois", q(atalhos) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"]), q(atalhos));
   await clicar(page, '[data-ir-para="jatratei"]');
   await page.waitForTimeout(900);
   // Guardado: sem a seção ou sem a barra, a conferência reprova dizendo o

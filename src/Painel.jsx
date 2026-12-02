@@ -53,7 +53,6 @@ import { ZOOM_MIN, ZOOM_MAX, ZOOM_PARADO, ZOOM_DO_TOQUE_DUPLO, degrauSeguinte,
          porcentagem, limitarPosicao, zoomAncorado, distancia } from "./zoom.js";
 import Departamentos from "./Departamentos";
 import PainelNumeros from "./PainelNumeros";
-import Funil from "./Funil";
 import Tarefas from "./Tarefas.jsx";
 import ConversasDoQuazar from "./ConversasDoQuazar.jsx";
 import Esperando from "./Esperando.jsx";
@@ -135,6 +134,7 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
          CACHE_DO_ANEXO_DA_RAPIDA } from "./rapidasComAnexo.js";
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import { ehLembreteAutomatico, fechouSozinho } from "./acompanhamento.js";
+import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
 import { TETO_DAS_OUTRAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
 import { ehDeOutroTelefone, aBuscaAlcanca, oTelefoneAbertoPrimeiro, conversaQueExiste } from "./buscaEmTodosOsTelefones.js";
@@ -4026,8 +4026,21 @@ export default function Painel({ sessao }) {
   // perguntei, `false` o script não rodou (42P01), `true` existe OU não
   // consegui saber — esconder por falha de rede sumiria com o funil inteiro
   // no dia em que a rede tossisse.
-  const [temFunil, setTemFunil] = useState(null);
-  const telaFunil = TELA_DA_GUIA === "funil";
+  // O FUNIL DE ETAPAS SAIU EM 02/12, a pedido do Rodrigo: o funil passou a
+  // ser o quadro das três abas (Novos, Em Atendimento, Finalizados), ver
+  // `KanbanDaSituacao.jsx`. As tabelas dele ficam no banco, sem uso: tudo o
+  // que perguntava por elas fica desligado por esta constante.
+  const temFunil = false;
+  // A VISTA DAS CONVERSAS: a lista de sempre, ou o quadro das três abas (o
+  // funil, 02/12). Guardada no navegador, como a ficha fixa: quem trabalha
+  // pelo quadro abre o Zorvin nele.
+  const [vistaQuadro, setVistaQuadro] = useState(() => {
+    try { return localStorage.getItem("zorvin-vista-das-conversas") === "quadro"; } catch { return false; }
+  });
+  const mudarVistaQuadro = (q) => {
+    setVistaQuadro(q);
+    try { localStorage.setItem("zorvin-vista-das-conversas", q ? "quadro" : "lista"); } catch { /* sem guardar */ }
+  };
   // A ETAPA DA CONVERSA ABERTA: `{ chave, funil, carregando, etapas, cartao,
   // erro }`, e `chave` = contato|departamento|telefone — é o que identifica um
   // cartão desde o funil de cada telefone (02/11).
@@ -6998,27 +7011,6 @@ export default function Painel({ sessao }) {
     }
   }, []);
   useEffect(() => { carregarAssuntos(); }, [carregarAssuntos]);
-
-  // ---- O funil: existe? ----
-  //
-  // UMA pergunta por abertura, de uma linha só. Não sai das linhas da lista
-  // (como `temResponsavel`): o funil mora em tabelas próprias, e a lista não
-  // tem como saber delas.
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        const { error } = await supabase.from("zorvin_etapas").select("id").limit(1);
-        if (!vivo) return;
-        if (error && !semATabela(error)) console.error("Zorvin — funil:", error);
-        setTemFunil(error ? !semATabela(error) : true);
-      } catch (e) {
-        console.error("Zorvin — funil:", e);
-        if (vivo) setTemFunil(true);
-      }
-    })();
-    return () => { vivo = false; };
-  }, []);
 
   // ---- O funil de cada telefone (02/11): quais telefones têm o seu ----
   //
@@ -18435,13 +18427,12 @@ export default function Painel({ sessao }) {
   //  que está abrindo), `false` este banco não tem a tela (e a guia diz isso,
   //  com o caminho de volta às conversas) e `true` desenha.
   // ------------------------------------------------------------
+  // O QUADRO À VISTA: no lugar do "Selecione uma conversa" (e, no celular, no
+  // lugar da lista), enquanto nenhuma conversa está aberta. Só com as abas no
+  // banco (o 028): sem elas não há colunas.
+  const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico;
   const guiaPronta = !TELA_DA_GUIA ? null : (() => {
     if (!acessoConferido) return null;
-    if (TELA_DA_GUIA === "funil") {
-      if (temFunil === null) return null;
-      if (temFunil === false) return false;
-      return funisDosTelefones === null ? null : true;
-    }
     if (TELA_DA_GUIA === "tarefas") return temTarefas === null ? null : temTarefas === true;
     // AS LIGAÇÕES SÃO SÓ DE QUEM ADMINISTRA. Com o cadastro sem resposta, não
     // se sabe ainda: a guia diz que está abrindo, e o que não carregou.
@@ -18741,7 +18732,7 @@ export default function Painel({ sessao }) {
         }
       `}</style>
       {/* Barra lateral */}
-      <div data-barra-lateral style={{ width: 60, background: C.rail, display: (estreito && conversaId) ? "none" : "flex", flexDirection: "column", alignItems: "center", paddingTop: 8, gap: estreito ? 8 : 4 }}>
+      <div data-barra-lateral style={{ width: 60, background: C.rail, display: (estreito && (conversaId || quadroAVista)) ? "none" : "flex", flexDirection: "column", alignItems: "center", paddingTop: 8, gap: estreito ? 8 : 4 }}>
         {/* Aqui havia um quadrado verde com a letra "Z". Saiu: era a terceira
             vez que a tela dizia o nome do sistema (o "Zorvin" do cabeçalho e o
             do fundo já dizem), e ocupava justo o alto da barra dos telefones,
@@ -18932,7 +18923,7 @@ export default function Painel({ sessao }) {
           rolagem lateral e a lista aparecia cortada, sem a hora nem o contador
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
-      <div style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+      <div style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || (estreito && quadroAVista) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
         {novaConversaAberta && (
@@ -19357,14 +19348,14 @@ export default function Painel({ sessao }) {
                       "Desconectar" continua botão: é uma ação, e não uma
                       tela. ("Marcar todas como lidas" e a "Faxina da fila"
                       saíram em 12/11, a pedido do Rodrigo.) */}
-                  {/* O FUNIL DE ETAPAS (script 017). Só aparece com o script
-                      rodado: sem ele, o botão abriria uma tela que diz "falta
-                      rodar o 017" para quem não pode fazer nada a respeito.
-                      Leva o telefone aberto na barra: a guia abre no funil
-                      DELE, como a tela abria quando era por cima da lista. */}
-                  {temFunil === true && (
-                    <a data-abrir-funil data-abre-guia href={enderecoDaTela("funil", { linha: advogadoId })} target="_blank" rel="noopener"
-                       onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><SquareKanban size={17} color={C.textSecondary} /> Funil</a>
+                  {/* O FUNIL (02/12): o quadro das três abas, nesta guia. */}
+                  {temSituacao === true && !TELA_DA_GUIA && (
+                    <button data-abrir-funil data-vista-das-conversas={vistaQuadro ? "quadro" : "lista"}
+                            onClick={() => { setMenuTopoAberto(false); if (vistaQuadro && conversaId) { setConversaId(null); return; } mudarVistaQuadro(!vistaQuadro); if (!vistaQuadro) setConversaId(null); }}
+                            style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 14, textAlign: "left" }}>
+                      {vistaQuadro && !conversaId ? <MessageSquare size={17} color={C.textSecondary} /> : <SquareKanban size={17} color={C.textSecondary} />}
+                      {!vistaQuadro ? "Funil (quadro)" : conversaId ? "Voltar ao funil (quadro)" : "Ver as conversas em lista"}
+                    </button>
                   )}
                   {temTarefas === true && (
                     <a data-abrir-tarefas-menu data-abre-guia href={enderecoDaTela("tarefas")} target="_blank" rel="noopener"
@@ -20433,9 +20424,18 @@ export default function Painel({ sessao }) {
       {/* Mesmo motivo da coluna da lista: sem `minWidth: 0` a conversa aberta
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
-      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : "sempre"}>
+      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : "sempre"}>
         {natal && <Luzinhas quantas={22} />}
-        {!conversa ? (
+        {quadroAVista ? (
+          <KanbanDaSituacao C={C} estreito={estreito} advogadoId={advogadoId} nomeDoTelefone={advogado?.nome}
+            responsaveis={escolhidosDaLista}
+            contagem={contagemDasAbas && contagemDasAbas.de === advogadoId && contagemDasAbas.responsaveis === responsaveisDaLista ? contagemDasAbas : null}
+            selectDaConversa={`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")}), mensagens(id)`}
+            comArquivada={TEM_ARQUIVADA} Avatar={Avatar} horaDe={horaDe} nomeDaPessoa={nomeDaPessoa} meuId={meuId}
+            conversaAberta={conversaId}
+            aoAbrir={(c) => verConversaDoHistorico({ advogadoId: c.advogado_id, conversaId: c.id })}
+            aoVoltarALista={() => mudarVistaQuadro(false)} />
+        ) : !conversa ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.textSecondary, gap: 16, position: "relative", overflow: "hidden", isolation: "isolate" }}>
             {natal && <NeveDeNatal />}
             {natal ? (
@@ -24163,20 +24163,6 @@ export default function Painel({ sessao }) {
           NOUTRA GUIA (02/11). Mover um cartão avisa as outras guias: a guia
           das conversas relê a etapa da conversa aberta — era o que fechar a
           tela fazia quando ela abria por cima das conversas. */}
-      {telaFunil && guiaPronta === true && (
-        <Funil C={C} departamentos={departamentosVisiveis} advogados={advogadosPermitidos}
-               souAdmin={souAdmin} departamentoInicial={departamentoId} comTarefas={temTarefas === true}
-               funis={(funisDosTelefones && funisDosTelefones.lista) || []}
-               comTelefone={comTelefoneNoFunil} erroDosFunis={erroDosFunis}
-               funilInicial={/* ABRE NO FUNIL DO TELEFONE QUE ESTAVA ABERTO NA BARRA (02/11): o
-                 das Audiências, se ele tiver um; senão o do departamento. A guia
-                 recebe o telefone no endereço (`linha`). */
-                 funisDosTelefones && !erroDosFunis
-                   ? funilDoTelefone(advogadoId, advogadosPermitidos, funisDosTelefones.lista) : null}
-               aoAbrirConversa={(cv) => abrirConversaNumaGuia(cv)}
-               aoMudou={() => avisarAsOutrasGuias("funil")}
-               aoFechar={fecharAGuia} />
-      )}
 
       {/* A TELA DE TAREFAS (script 018). Abrir uma tarefa abre a conversa
           NOUTRA GUIA (02/11); a mensagem pronta do lembrete vai junto, pelo

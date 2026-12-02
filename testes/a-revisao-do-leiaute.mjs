@@ -164,7 +164,8 @@ if (vale("1")) {
     { nome: "o menu ⋮ do alto", abrir: async (page) => clicar(page, '[aria-label="Menu"]') },
     { nome: "as Configurações", abrir: async (page) => doMenu(page, "Configurações") },
     { nome: "Departamentos e acessos", abrir: async (page) => doMenu(page, "Departamentos e acessos") },
-    { nome: "a tela do Funil", tela: "funil" },
+    // O FUNIL É O QUADRO DAS TRÊS ABAS desde 02/12, nesta guia (era uma tela).
+    { nome: "o Funil (o quadro das abas)", abrir: async (page) => (await clicar(page, '[aria-label="Menu"]')) && clicar(page, "[data-abrir-funil]") },
     { nome: "a tela de Tarefas", tela: "tarefas" },
     { nome: "a tela Esperando resposta", tela: "esperando" },
     { nome: "a tela do Painel", tela: "painel" },
@@ -294,7 +295,6 @@ if (vale("6")) {
   // vencendo e com selo contando — e é nelas que a letra ficava clara demais.
   const HORA = 3600e3, agora = Date.now();
   const iso = (ms) => new Date(ms).toISOString();
-  const LINHA_A1 = "a1";   // o telefone a1 da bancada, do departamento 1 (a guia leva o id, e não o número)
   const contato = (k, n) => ({ id: `rev-ct-${k}`, numero: `55119876500${n}`, nome: `CLIENTE REVISÃO ${k.toUpperCase()}`,
                                vantoro_nome: null, nome_zorvin: null, vantoro_cliente_id: null, foto_url: null });
   const conversa = (k, n, { dias = 0, parado = 0, naoLidas = 0, adv = "a1" } = {}) => ({
@@ -319,7 +319,6 @@ if (vale("6")) {
       // uma conversa com mensagem por ler noutro telefone: o selo dele na barra
       conversa("outra", "31", { naoLidas: 3, adv: "a2" }),
     ],
-    zorvin_cartoes: [cartao("um"), cartao("cinco")],
     zorvin_tarefas: [tarefa("atrasada", "rev-cv-cinco", agora - 2 * HORA), tarefa("hoje", "rev-cv-um", agora + 90e3)],
   };
   const SEM_RESPOSTA = [{ conversa_id: "rev-cv-um", advogado_id: "a1", departamento_id: 1, protocolo: "P-REV",
@@ -328,7 +327,8 @@ if (vale("6")) {
   const ESTADOS = [
     { nome: "a tela de Tarefas, com uma atrasada e uma para hoje", tela: "tarefas",
       prova: (p) => p.locator("[data-tela='tarefas']").innerText().then((t) => /atrasadas/i.test(t) && /hoje/i.test(t)) },
-    { nome: "a tela do Funil, com cartões esperando há 1 e há 5 dias", tela: "funil", linha: LINHA_A1,
+    { nome: "o Funil (o quadro das abas), com cartões esperando há 1 e há 5 dias",
+      antes: async (p) => { await clicar(p, '[aria-label="Menu"]'); await clicar(p, "[data-abrir-funil]"); await p.waitForTimeout(1500); },
       prova: (p) => p.locator("[data-espera-no-cartao]").count().then((n) => n >= 2) },
     { nome: "a tela Esperando resposta, com as duas abas contando", tela: "esperando",
       prova: (p) => p.locator("[data-tela='esperando'] [role='tab']").allInnerTexts()

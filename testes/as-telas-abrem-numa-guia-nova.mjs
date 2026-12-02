@@ -49,7 +49,6 @@ const nav = await abrirNavegador();
 const NOME_DA_ABA = "Ropelimi Zorvin";
 
 const TELAS = [
-  { tela: "funil", marca: "[data-abrir-funil]", nome: "Funil" },
   { tela: "tarefas", marca: "[data-abrir-tarefas-menu]", nome: "Tarefas" },
   { tela: "esperando", marca: "[data-abrir-esperando-menu]", nome: "Esperando resposta" },
   { tela: "painel", marca: "[data-abrir-painel]", nome: "Painel" },
@@ -306,23 +305,12 @@ console.log("\n4. A guia de uma tela é leve, e não troca o telefone das conver
   const depois = await page.evaluate(() => localStorage.getItem("zorvin_advogado"));
   ok("e o telefone guardado continua o da guia das conversas", depois === salvo, `era ${salvo}, ficou ${depois} (a tela abriu em ${outro})`);
 
-  // O FUNIL ABRE NO TELEFONE QUE O ENDEREÇO TROUXE, e não no guardado: com
-  // duas guias de conversas em telefones diferentes, o Funil clicado numa
-  // delas é o do telefone DELA. Um telefone de outro departamento separa os
-  // dois: com o guardado, a tela abriria no departamento dele.
-  const deOutroDep = await page.evaluate((s) => {
-    const todos = (globalThis.__TABELAS.advogados || []).filter((x) => x.ativo !== false);
-    const meu = todos.find((x) => String(x.id) === String(s));
-    const a = meu && todos.find((x) => String(x.departamento_id) !== String(meu.departamento_id));
-    return a ? { id: a.id, dep: String(a.departamento_id), meuDep: String(meu.departamento_id) } : null;
-  }, salvo);
+  // O FUNIL DEIXOU DE SER UMA TELA EM 02/12 (é o quadro das três abas, na
+  // guia das conversas): o endereço de antes, de um favorito, abre as conversas.
   const f = await ctx.newPage();
-  await f.goto(`${ENDERECO}?tela=funil&linha=${deOutroDep ? deOutroDep.id : ""}`);
-  const abriuOFunil = await esperar(f, "[data-funil-departamento]", 30000);
-  const escolhido = abriuOFunil ? await f.locator("[data-funil-departamento]").first().inputValue().catch(() => "") : "";
-  ok("o Funil aberto com o telefone de outro departamento abre no funil DELE, e não no do guardado",
-     Boolean(deOutroDep) && abriuOFunil && escolhido === deOutroDep.dep,
-     `abriu em “${escolhido}”, o telefone é do ${deOutroDep && deOutroDep.dep} e o guardado do ${deOutroDep && deOutroDep.meuDep}`);
+  await f.goto(`${ENDERECO}?tela=funil&linha=${salvo}`);
+  ok("?tela=funil abre as conversas (o funil é o quadro, desde 02/12)", await esperar(f, "[data-conversa-nome]", 30000));
+  ok("sem a guia de tela nenhuma por cima", (await contar(f, "[data-tela-da-guia]")) === 0);
   await ctx.close();
 }
 
@@ -494,30 +482,9 @@ console.log("\n8. A conversa à vista noutra guia não avisa");
 }
 
 // ------------------------------------------------------------------
-console.log("\n9. O que uma guia muda no funil, a guia das conversas relê");
-{
-  const { ctx, page } = await abrir({ largura: 1600 });
-  ok("a guia das conversas abre a conversa do cliente que tem cartão", await clicar(page.locator('[data-conversa-id="cv-g1"]')));
-  const antes = await esperar(page, '[data-etapa-da-conversa="Novo contato"]', 15000);
-  ok("e diz a etapa dele: Novo contato", antes, String(await attr(page, "[data-etapa-da-conversa]", "data-etapa-da-conversa")));
-  // O BANCO QUE AS DUAS GUIAS DIVIDEM: o que a guia do funil grava chega à das
-  // conversas antes do aviso — ver `bancoDividido`.
-  await bancoDividido(ctx, page, ["zorvin_cartoes", "zorvin_movimentos"]);
-  ok("o menu ⋮ abre", await abrirMenu(page));
-  const funil = await abrirPeloLink(ctx, page, "[data-abrir-funil]", "funil");
-  ok("a guia do funil abriu", Boolean(funil) && await visivel(funil, '[data-tela="funil"]'));
-  if (funil) {
-    await esperar(funil, '[data-cartao-do-funil="ct-g1"]', 15000);
-    const mover = funil.locator('[data-cartao-do-funil="ct-g1"] [data-mover-cartao]');
-    let moveu = false;
-    if (await mover.count()) moveu = await mover.first().selectOption({ label: "Acordo fechado" }).then(() => true).catch(() => false);
-    ok("a guia do funil move o cartão para Acordo fechado", moveu);
-    const relida = await esperar(page, '[data-etapa-da-conversa="Acordo fechado"]', 8000);
-    ok("e a guia das conversas passa a dizer Acordo fechado, sem recarregar", relida,
-       String(await attr(page, "[data-etapa-da-conversa]", "data-etapa-da-conversa")));
-  }
-  await ctx.close();
-}
+// 9. O QUE A GUIA DO FUNIL MUDAVA, A DAS CONVERSAS RELIA: o funil de etapas
+// saiu em 02/12, e com ele a guia dele. O aviso entre as guias continua
+// conferido pela das Tarefas (`tarefas-e-lembretes`).
 
 // ------------------------------------------------------------------
 console.log("\n10. Um nome que não é de tela abre as conversas; o F5 da tela continua nela");
@@ -532,13 +499,14 @@ console.log("\n10. Um nome que não é de tela abre as conversas; o F5 da tela c
   await g.close();
 
   ok("o menu ⋮ abre", await abrirMenu(page));
-  // A FAXINA SAIU EM 12/11: o F5 é conferido na guia do Funil.
-  const guia = await abrirPeloLink(ctx, page, "[data-abrir-funil]", "funil");
-  ok("a guia do Funil abriu", Boolean(guia) && await visivel(guia, '[data-tela="funil"]'));
+  // A FAXINA SAIU EM 12/11, e o Funil deixou de ser tela em 02/12: o F5 é
+  // conferido na guia do Painel.
+  const guia = await abrirPeloLink(ctx, page, "[data-abrir-painel]", "painel");
+  ok("a guia do Painel abriu", Boolean(guia) && await visivel(guia, '[data-tela="painel"]'));
   if (guia) {
     await guia.reload();
-    ok("o F5 da guia do Funil continua no Funil", await esperar(guia, '[data-tela="funil"]', 30000));
-    ok("com o mesmo título", (await guia.title()) === `Funil · ${NOME_DA_ABA}`, await guia.title());
+    ok("o F5 da guia do Painel continua no Painel", await esperar(guia, '[data-tela="painel"]', 30000));
+    ok("com o mesmo título", (await guia.title()) === `Painel · ${NOME_DA_ABA}`, await guia.title());
   }
   await ctx.close();
 }

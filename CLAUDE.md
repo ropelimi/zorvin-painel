@@ -6167,6 +6167,83 @@ Prova: `a-mensagem-agendada`, agora **73 conferências**, com as cenas da
 edição (o texto e a hora mudando nos dois lugares; o vazio recusado; o botão
 sumido no último minuto; a recusa do banco dita com o código).
 
+## O funil é o quadro das três abas (02/12)
+
+Pedido do Rodrigo, com a foto das abas: *"Hoje temos 'Novos', 'Em
+Atendimento' e 'Finalizados'. Quero que isso seja o funil também, que um
+esteja vinculado ao outro para podermos ter um outro tipo de visualização, que
+é o funil estilo Kanban."* E três respostas dele: o funil de etapas antigo
+**sai**; o quadro é **só para ver**; e ele mora **na tela das conversas**.
+
+**Medido no banco em 02/12, só contando:** dos 1.877 cartões do funil de
+etapas, 1.865 estavam em "Novo contato", 9 em "Em atendimento" e 3 em
+"Proposta/acordo enviado". Nenhum funil com o Quazar ligado, nenhum funil de
+telefone, nenhuma regra de acompanhamento. O funil de etapas estava parado.
+
+| | |
+|---|---|
+| abrir | menu ⋮ do alto da lista → **Funil (quadro)** (`data-abrir-funil`, um botão nesta guia). Com uma conversa aberta, o mesmo item diz **Voltar ao funil (quadro)**; no quadro, **Ver as conversas em lista** |
+| onde fica | no lugar do "Selecione uma conversa" (`quadroAVista`), enquanto nenhuma conversa está aberta. No celular, no lugar da lista e da barra |
+| as colunas | **Novos**, **Em Atendimento** e **Finalizados** (`data-coluna-do-quadro`), os nomes e a ordem das abas (`ABAS_DA_SITUACAO`), com o número da aba (a conta do banco) |
+| cada cartão | a foto, o nome, a hora, a prévia, "esperando há N dias" (`corDaEspera`), o responsável e as não lidas (`data-cartao-do-quadro`) |
+| o clique | abre a conversa pela porta do histórico (`verConversaDoHistorico`), que leva a lista à aba dela. O Esc fecha a conversa, e o quadro volta |
+| **Lista** | volta à lista (`data-voltar-a-lista`) |
+| a escolha | guardada no navegador (`zorvin-vista-das-conversas` = `quadro` ou `lista`), como a ficha fixa |
+
+- **As colunas são as abas, por construção**: cada uma pergunta ao banco pela
+  `situacao` dela, do telefone aberto e dos responsáveis escolhidos no alto da
+  lista, sem a arquivada e sem a conversa que nunca teve mensagem (a régua da
+  lista). Uma conversa muda de coluna quando muda de aba, e só assim: quem
+  decide a aba é o banco (script 028 da ponte);
+- **Novos vem por quem espera há mais tempo**; as outras, a mais recente
+  primeiro, como a lista. 40 cartões por coluna, com **Carregar mais**;
+- **o quadro se relê quando a conta das abas muda** (ela é pedida de novo
+  sempre que uma conversa muda de aba, pelo tempo real), sem apagar o que está
+  na tela, e de minuto em minuto com a aba à vista. Sem um segundo canal;
+- **só para ver**, e é decisão: mudar de coluna é responder, Finalizar ou
+  Reabrir, na própria conversa. Um arrastar que pedisse a mudança seria uma
+  segunda escrita da regra do banco;
+- **o botão não entrou na fileira das abas nem na linha da marca**: as duas
+  têm conta de largura fechada (330 de 336 pontos nas abas, com os números do
+  escritório; o piso de 350 da linha da marca). O ⋮ da lista é onde estava o
+  Funil antigo;
+- **só com o 028** (`temSituacao`): sem as abas no banco, não há colunas.
+
+### O funil de etapas saiu
+
+- **Da tela, e não do banco**: o item do ⋮ que abria a guia do funil, a guia
+  (`?tela=funil` passou a abrir as conversas), o selo da etapa na conversa e o
+  menu dele, as Etapas do funil (com o Quazar do funil e os lembretes de
+  acompanhamento) em Departamentos e acessos, o caminho no funil do histórico
+  e o relatório do funil no Painel de números. Saíram `Funil.jsx`,
+  `EtapasDoFunil.jsx`, `IaDoFunil.jsx` e `AcompanhamentoDaEtapa.jsx`; no
+  `Painel.jsx`, `temFunil` virou a constante `false`, e o que perguntava pelas
+  tabelas ficou desligado por ela;
+- **as tabelas ficam no banco, sem uso** (`zorvin_etapas`, `zorvin_cartoes`,
+  `zorvin_movimentos`, `zorvin_funis`, `zorvin_acompanhamentos`): nada foi
+  apagado. O gatilho do 017 continua pondo o cliente novo num cartão, e as
+  rodadas da ponte (o Quazar do funil e o acompanhamento) continuam
+  perguntando ao banco e não acham nada a fazer. Desligá-las é uma PR da ponte,
+  e apagar as tabelas é decisão do Rodrigo;
+- **as sete provas do funil de etapas saíram** (`o-funil-de-etapas`,
+  `o-funil-de-cada-telefone`, `a-ia-move-o-funil`, `o-relatorio-do-funil`,
+  `o-caminho-no-funil`, `o-acompanhamento-por-etapa` e
+  `o-funil-nao-se-desmancha-sozinho`), e a prova nova confere que o funil de
+  etapas não volta. As vizinhas que passavam pelo funil foram **invertidas**:
+  a etapa que não aparece (`a-auditoria-de-27-10`), o Painel com oito seções
+  (`o-painel-de-gestao`), o F5 conferido na guia do Painel
+  (`as-telas-abrem-numa-guia-nova`), e o quadro no lugar da tela do Funil
+  (`a-revisao-do-leiaute`, `a-varredura-do-celular`, `a-pesquisa-nos-menus`).
+
+As seções abaixo, do funil de etapas, são a história.
+
+Prova: `o-funil-e-o-quadro-das-abas`, 55 conferências em seis cenas: as
+colunas e os cartões (a arquivada e a conversa vazia de fora, o número da
+aba); o clique, o Esc, a Lista e a escolha guardada; os responsáveis; a
+conversa que muda de aba pelo tempo real; o celular a 390 e 360; e o funil de
+etapas que não volta. As sabotagens tirando o recorte dos responsáveis, o
+filtro da arquivada e a releitura pela conta são pegas.
+
 ## O funil de etapas (06/10)
 
 Pedido do Rodrigo como segundo passo para CRM: *"pode começar pelo funil de

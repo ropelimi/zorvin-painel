@@ -631,21 +631,13 @@ console.log("\n10. A pesquisa do Funil e a da equipe, pela mesma conta");
 {
   const { ctx, page, estouros } = await abrirPainel({ largura: 1400, altura: 900 });
   ok("abri o menu do topo", await clicar(page, 'button[aria-label="Menu"]'));
-  // O FUNIL ABRE NUMA GUIA NOVA (02/11), e a pesquisa é feita lá.
-  const funil = await guiaQueAbre(ctx, () => clicar(page, "[data-abrir-funil]"));
-  ok("e o Funil, numa guia nova", Boolean(funil));
-  const f = funil || page;
-  await f.waitForSelector('[data-tela="funil"]', { timeout: 20000 }).catch(() => {});
-  await f.waitForTimeout(900);
-  const busca = f.locator("[data-busca-no-funil]");
-  ok("(os dois cartões estão no funil)",
-     (await f.locator('[data-cartao-do-funil="ct-funil-joao"]').count()) === 1
-       && (await f.locator('[data-cartao-do-funil="ct-funil-maria"]').count()) === 1);
-  if (await busca.count()) { await busca.first().fill("funil joao"); await f.waitForTimeout(400); }
-  ok("“funil joao”, sem acento e fora de ordem, acha o JOÃO DO FUNIL",
-     (await f.locator('[data-cartao-do-funil="ct-funil-joao"]').count()) === 1);
-  ok("e só ele", (await f.locator('[data-cartao-do-funil="ct-funil-maria"]').count()) === 0);
-  if (funil) await funil.close();
+  // O FUNIL DE ETAPAS SAIU EM 02/12, e a pesquisa dele junto: o funil é o
+  // quadro das três abas, nesta guia, sem campo de pesquisa (os cartões são as
+  // conversas da lista, e a lista tem a busca).
+  ok("o Funil abre o quadro nesta guia", await clicar(page, "[data-abrir-funil]")
+     && Boolean(await page.waitForSelector("[data-quadro-kanban]", { timeout: 8000 }).catch(() => null)));
+  ok("e o quadro não tem campo de pesquisa", (await page.locator("[data-busca-no-funil]").count()) === 0);
+  await clicar(page, "[data-voltar-a-lista]");
 
   // A EQUIPE, em Departamentos e acessos → Atendentes. A lista vem da ponte
   // (`/permissoes/atendentes`), e a de mentira responde a equipe que a cena

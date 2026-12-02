@@ -30,7 +30,6 @@ const erros = [];
 // [o que é, quem abre, o que aparece]
 const MENUS = [
   ["o menu do responsável", "[data-responsavel-da-conversa]", "[data-menu-responsavel]"],
-  ["o menu da etapa no funil", "[data-etapa-da-conversa]", "[data-menu-etapa]"],
   ["o menu das tarefas", "[data-tarefa-da-conversa]", "[data-menu-tarefas]"],
   ["o painel de emojis", '[title="Emojis e figurinhas"]', 'input[placeholder="Pesquisar emoji"]'],
 ];

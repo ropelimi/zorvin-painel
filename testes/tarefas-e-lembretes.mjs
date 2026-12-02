@@ -493,27 +493,10 @@ console.log("\n7. O filtro 'Com tarefa para hoje'");
 }
 
 // ------------------------------------------------------------------
-console.log("\n8. O cartão do funil diz a tarefa do cliente");
-{
-  const sem = { ...SEMENTE, zorvin_cartoes: [
-    { id: "cartao-ta", contato_id: "ct-ta", departamento_id: DEP, etapa_id: `et-${DEP}-1`,
-      criado_em: iso(agora), movido_em: iso(agora), movido_por: "u1" },
-    { id: "cartao-tb", contato_id: "ct-tb", departamento_id: DEP, etapa_id: `et-${DEP}-1`,
-      criado_em: iso(agora), movido_em: iso(agora), movido_por: "u1" },
-  ] };
-  const { ctx, page: conversas, estouros } = await abrirPainel({ semente: sem });
-  await clicar(conversas.getByRole("button", { name: "Menu", exact: true }));
-  // O FUNIL ABRE NUMA GUIA NOVA (02/11).
-  const funil = await guiaQueAbre(ctx, () => clicar(conversas.locator("[data-abrir-funil]")));
-  ok("o funil abre numa guia nova", Boolean(funil));
-  const page = funil || conversas;
-  await page.waitForSelector('[data-tela="funil"]', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(1200);
-  ok("o cartão com tarefa atrasada diz", (await page.locator('[data-cartao-do-funil="ct-ta"] [data-tarefa-no-cartao="atrasada"]').count()) === 1);
-  ok("o de amanhã diz que é para depois", (await page.locator('[data-cartao-do-funil="ct-tb"] [data-tarefa-no-cartao="proxima"]').count()) === 1);
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
+// 8. O CARTÃO DO FUNIL DIZIA A TAREFA DO CLIENTE: o funil de etapas saiu em
+// 02/12 (o funil é o quadro das três abas, e o cartão é a conversa). A cena
+// saiu junto; quem confere que o funil antigo não volta é a prova
+// `o-funil-e-o-quadro-das-abas`.
 
 // ------------------------------------------------------------------
 console.log("\n9. Os selos da linha do número NÃO se sobrepõem");
@@ -524,8 +507,11 @@ console.log("\n9. Os selos da linha do número NÃO se sobrepõem");
 // cabeçalho, que soma à conta da fila. A 1400 com a ficha a fila agora recolhe
 // no ⋮, e a linha do número ganha espaço para os selos escritos; a 1440 sem a
 // ficha, a fila solta come o espaço que os deixava escritos.
-for (const [largura, ficha, forma] of [[1280, "nao", "sim"], [1366, "nao", "sim"], [1400, "sim", "nao"],
-                                       [1440, "nao", "sim"], [1600, "sim", "sim"], [1920, "sim", "nao"]]) {
+// E O FUNIL DE ETAPAS SAIU (02/12): a etapa deixou a linha, e ficam DOIS
+// selos (o responsável e a tarefa). Com um a menos, eles ficam escritos em
+// mais larguras; só a 1366 sem a ficha a linha ainda os aperta.
+for (const [largura, ficha, forma] of [[1280, "nao", "nao"], [1366, "nao", "sim"], [1400, "sim", "nao"],
+                                       [1440, "nao", "nao"], [1600, "sim", "nao"], [1920, "sim", "nao"]]) {
   const { ctx, page } = await abrirPainel({ largura, ficha });
   await abrirConversa(page, NOMES.a);
   const m = await page.evaluate(() => {
@@ -547,7 +533,7 @@ for (const [largura, ficha, forma] of [[1280, "nao", "sim"], [1366, "nao", "sim"
     return { selos: sel.length, sobre, pintado, cortado: sel.some((e) => e.scrollWidth > e.clientWidth + 1),
              fora: rs.some((r) => r.right > l.right + 0.5), compacto: sel[0] && sel[0].getAttribute("data-selo-compacto") };
   });
-  ok(`${largura} (ficha ${ficha}): os três selos estão lá`, m && m.selos === 3, JSON.stringify(m));
+  ok(`${largura} (ficha ${ficha}): os dois selos estão lá (sem a etapa)`, m && m.selos === 2, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): nenhum por cima do outro`, m && !m.sobre && m.pintado, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): nenhum cortado nem fora da linha`, m && !m.cortado && !m.fora, JSON.stringify(m));
   ok(`${largura} (ficha ${ficha}): ${forma === "sim" ? "em ícone" : "escritos"}`, m && m.compacto === forma, JSON.stringify(m));
