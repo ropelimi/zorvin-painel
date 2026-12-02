@@ -151,6 +151,12 @@ export async function abrirFiltros(page, secao = null) {
   const caixa = page.locator(`[data-filtro-secao="${secao}"]`);
   if (!(await caixa.count())) return false;
   if ((await caixa.getAttribute("data-secao-aberta")) !== "sim") {
+    // O cartão aberto de outra seção cobre as de baixo (é a gaveta de 02/12):
+    // um toque no alto da gaveta o fecha, como faria a pessoa.
+    if (await page.locator('[data-filtro-secao][data-secao-aberta="sim"]').count()) {
+      await painel.click({ position: { x: 12, y: 12 }, timeout: 5000 }).catch(() => {});
+      await page.waitForTimeout(150);
+    }
     await page.locator(`[data-filtro-secao-botao="${secao}"]`).click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(150);
   }
