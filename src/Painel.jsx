@@ -15,7 +15,7 @@ import {
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
   Loader2, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
-  Keyboard, SendHorizontal, Zap, Square, Layers
+  Keyboard, SendHorizontal, Zap, Square, Layers, Building2
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -18738,6 +18738,92 @@ export default function Painel({ sessao }) {
             do fundo já dizem), e ocupava justo o alto da barra dos telefones,
             onde o olho procura o primeiro atendente. */}
 
+        {/* Seletor de DEPARTAMENTO. Aparece quando a pessoa alcança mais de
+            um — com um só, o botão não teria para onde levar. Quem alcança o
+            quê é decidido pelo banco (as permissões), não por esta tela. */}
+        {/* O DEPARTAMENTO ERA UMA FITA QUE ROLAVA DE LADO.
+            Com oito departamentos, medido nesta tela: TRÊS apareciam e cinco
+            ficavam fora, atrás de 485px de rolagem horizontal — e não melhora
+            numa janela maior, porque esta coluna tem largura fixa. Quem não
+            soubesse arrastar para o lado não descobria que existiam.
+
+            Agora é um botão só, que diz onde você está, e abre a lista
+            inteira: nome, cor, quantos números e quantas não lidas de cada
+            um. A lista rola PARA BAIXO, que é a direção que todo mundo já
+            sabe que rola. Com busca quando passam de seis. */}
+        {/* E VIROU UM ÍCONE NO ALTO DA BARRA LATERAL (02/12), a pedido do
+            Rodrigo: era uma linha inteira no alto da lista. O prédio com a
+            bolinha da cor do departamento; o nome vai no `title` e no
+            `aria-label`, e a lista abre ao lado da barra. A lista dos
+            telefones embaixo é a caixa que se mede (`100cqh`): o ícone a
+            encolhe, e os círculos se ajustam sozinhos. */}
+        {departamentosVisiveis.length > 1 && (
+          <div ref={departamentosRef} data-seletor-de-departamento style={{ position: "relative", flexShrink: 0 }}>
+            <button onClick={() => setMenuDepartamentos((v) => !v)} data-trocar-departamento
+                    aria-expanded={menuDepartamentos} aria-haspopup="listbox"
+                    title={`Trocar de departamento (agora: ${departamentoAtual ? departamentoAtual.nome : "nenhum"})`}
+                    aria-label={`Trocar de departamento. Agora: ${departamentoAtual ? departamentoAtual.nome : "nenhum"}`}
+                    style={{ position: "relative", width: estreito ? 40 : 36, height: estreito ? 40 : 36, display: "flex",
+                             alignItems: "center", justifyContent: "center", border: "none", borderRadius: "50%",
+                             background: menuDepartamentos ? C.headerBar : "transparent", color: C.textSecondary, cursor: "pointer", padding: 0 }}>
+              <Building2 size={21} />
+              <span data-cor-do-departamento
+                    style={{ position: "absolute", right: 3, bottom: 3, width: 10, height: 10, borderRadius: "50%",
+                             background: (departamentoAtual && departamentoAtual.cor) || C.textSecondary,
+                             boxShadow: `0 0 0 2px ${C.rail}` }} />
+            </button>
+            {menuDepartamentos && (
+              <div role="listbox" style={{ position: "absolute", top: 0, left: estreito ? 46 : 42, width: 270, maxWidth: "calc(100vw - 72px)", zIndex: 160,
+                                           background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
+                                           boxShadow: "0 8px 24px rgba(0,0,0,.32)", overflow: "hidden" }}>
+                {/* A busca só entra quando a lista fica longa. Com quatro
+                    departamentos, um campo de busca é mais trabalho do que
+                    correr o olho. */}
+                {/* O MESMO CAMPO DOS OUTROS MENUS (23/10), e a mesma régua
+                    de quando aparecer (`PESQUISA_A_PARTIR_DE`). Antes ele
+                    punha o cursor no campo também no celular — e o teclado
+                    subia por cima da lista que a pessoa abriu para tocar. */}
+                {departamentosVisiveis.length >= PESQUISA_A_PARTIR_DE && (
+                  <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+                    <CampoDePesquisa C={C} valor={buscaDepartamento} aoMudar={setBuscaDepartamento}
+                                     rotulo="Pesquisar departamento" focar={!estreito} nome="departamentos" />
+                  </div>
+                )}
+                <div style={{ maxHeight: 300, overflowY: "auto" }}>
+                  {departamentosParaEscolher.length === 0 && (
+                    <div data-nada-com-a-pesquisa style={{ padding: 16, textAlign: "center", color: C.textSecondary, fontSize: 13 }}>{nadaComAPesquisa("Nenhum departamento", buscaDepartamento)}</div>
+                  )}
+                  {departamentosParaEscolher.map((d) => {
+                    const ativo = departamentoId === d.id;
+                    const fones = advogadosPermitidos.filter((a) => a.departamento_id === d.id);
+                    const naoLidas = fones.reduce((soma, a) => soma + naoLidasDoAdvogado(a.id), 0);
+                    return (
+                      <button key={d.id} role="option" aria-selected={ativo}
+                        onClick={() => { setMenuDepartamentos(false); setBuscaDepartamento(""); trocarDepartamento(d.id); }}
+                        style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 46,
+                                 padding: "9px 12px", border: "none", borderLeft: `3px solid ${ativo ? C.greenDark : "transparent"}`,
+                                 background: ativo ? C.headerBar : "transparent", color: C.textPrimary,
+                                 cursor: "pointer", textAlign: "left" }}>
+                        <span style={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, background: d.cor || C.textSecondary }} />
+                        <span style={{ flex: 1, minWidth: 0 }}>
+                          <span style={{ display: "block", fontSize: 13.5, fontWeight: ativo ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.nome}</span>
+                          <span style={{ display: "block", fontSize: 11.5, color: C.textSecondary }}>
+                            {fones.length} {fones.length === 1 ? "número" : "números"}
+                          </span>
+                        </span>
+                        {naoLidas > 0 && (
+                          <span style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 10, background: C.botao, color: "#fff",
+                                         fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px" }}>{naoLidas}</span>
+                        )}
+                        {ativo && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {/* Advogados: um avatar por advogado. O atual fica destacado (anel
             verde); quem tem mensagens não lidas ganha um selo vermelho. */}
         {/* O `paddingTop` PRECISA estar aqui dentro, e não na barra.
@@ -19412,89 +19498,10 @@ export default function Painel({ sessao }) {
               )}
             </span>
           </div>
-          {/* Seletor de DEPARTAMENTO. Aparece quando a pessoa alcança mais de
-              um — com um só, o botão não teria para onde levar. Quem alcança o
-              quê é decidido pelo banco (as permissões), não por esta tela. */}
-          {/* O DEPARTAMENTO ERA UMA FITA QUE ROLAVA DE LADO.
-              Com oito departamentos, medido nesta tela: TRÊS apareciam e cinco
-              ficavam fora, atrás de 485px de rolagem horizontal — e não melhora
-              numa janela maior, porque esta coluna tem largura fixa. Quem não
-              soubesse arrastar para o lado não descobria que existiam.
-
-              Agora é um botão só, que diz onde você está, e abre a lista
-              inteira: nome, cor, quantos números e quantas não lidas de cada
-              um. A lista rola PARA BAIXO, que é a direção que todo mundo já
-              sabe que rola. Com busca quando passam de seis. */}
-          {departamentosVisiveis.length > 1 && (
-            <div ref={departamentosRef} style={{ position: "relative", marginBottom: 5 }}>
-              <button onClick={() => setMenuDepartamentos((v) => !v)}
-                      aria-expanded={menuDepartamentos} aria-haspopup="listbox"
-                      title="Trocar de departamento"
-                      style={{ width: "100%", minHeight: 32, display: "flex", alignItems: "center", gap: 8,
-                               border: `1px solid ${C.divider}`, background: "transparent", color: C.textPrimary,
-                               borderRadius: 8, padding: "4px 10px", cursor: "pointer", textAlign: "left" }}>
-                <span style={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0,
-                               background: (departamentoAtual && departamentoAtual.cor) || C.textSecondary }} />
-                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13.5, fontWeight: 600 }}>
-                  {departamentoAtual ? departamentoAtual.nome : "Escolha um departamento"}
-                </span>
-                <span style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary }}>
-                  {departamentosVisiveis.length} deptos.
-                </span>
-                <ChevronDown size={16} color={C.textSecondary} style={{ flexShrink: 0, transform: menuDepartamentos ? "rotate(180deg)" : "none", transition: "transform .12s" }} />
-              </button>
-              {menuDepartamentos && (
-                <div role="listbox" style={{ position: "absolute", top: 37, left: 0, right: 0, zIndex: 60,
-                                             background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
-                                             boxShadow: "0 8px 24px rgba(0,0,0,.32)", overflow: "hidden" }}>
-                  {/* A busca só entra quando a lista fica longa. Com quatro
-                      departamentos, um campo de busca é mais trabalho do que
-                      correr o olho. */}
-                  {/* O MESMO CAMPO DOS OUTROS MENUS (23/10), e a mesma régua
-                      de quando aparecer (`PESQUISA_A_PARTIR_DE`). Antes ele
-                      punha o cursor no campo também no celular — e o teclado
-                      subia por cima da lista que a pessoa abriu para tocar. */}
-                  {departamentosVisiveis.length >= PESQUISA_A_PARTIR_DE && (
-                    <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-                      <CampoDePesquisa C={C} valor={buscaDepartamento} aoMudar={setBuscaDepartamento}
-                                       rotulo="Pesquisar departamento" focar={!estreito} nome="departamentos" />
-                    </div>
-                  )}
-                  <div style={{ maxHeight: 300, overflowY: "auto" }}>
-                    {departamentosParaEscolher.length === 0 && (
-                      <div data-nada-com-a-pesquisa style={{ padding: 16, textAlign: "center", color: C.textSecondary, fontSize: 13 }}>{nadaComAPesquisa("Nenhum departamento", buscaDepartamento)}</div>
-                    )}
-                    {departamentosParaEscolher.map((d) => {
-                      const ativo = departamentoId === d.id;
-                      const fones = advogadosPermitidos.filter((a) => a.departamento_id === d.id);
-                      const naoLidas = fones.reduce((soma, a) => soma + naoLidasDoAdvogado(a.id), 0);
-                      return (
-                        <button key={d.id} role="option" aria-selected={ativo}
-                          onClick={() => { setMenuDepartamentos(false); setBuscaDepartamento(""); trocarDepartamento(d.id); }}
-                          style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, minHeight: 46,
-                                   padding: "9px 12px", border: "none", borderLeft: `3px solid ${ativo ? C.greenDark : "transparent"}`,
-                                   background: ativo ? C.headerBar : "transparent", color: C.textPrimary,
-                                   cursor: "pointer", textAlign: "left" }}>
-                          <span style={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, background: d.cor || C.textSecondary }} />
-                          <span style={{ flex: 1, minWidth: 0 }}>
-                            <span style={{ display: "block", fontSize: 13.5, fontWeight: ativo ? 700 : 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{d.nome}</span>
-                            <span style={{ display: "block", fontSize: 11.5, color: C.textSecondary }}>
-                              {fones.length} {fones.length === 1 ? "número" : "números"}
-                            </span>
-                          </span>
-                          {naoLidas > 0 && (
-                            <span style={{ flexShrink: 0, minWidth: 20, height: 20, borderRadius: 10, background: C.botao, color: "#fff",
-                                           fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 6px" }}>{naoLidas}</span>
-                          )}
-                          {ativo && <Check size={16} color={C.green} style={{ flexShrink: 0 }} />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
+          {/* O SELETOR DE DEPARTAMENTO SAIU DAQUI (02/12), a pedido do
+              Rodrigo, para ganhar a altura de uma linha no alto da lista: ele
+              mora no alto da barra lateral, acima dos telefones, como um
+              ícone (ver `seletorDeDepartamento`). */}
           {/* O RÓTULO E O VALOR NA MESMA LINHA, e não empilhados.
               Eram duas linhas — "ATENDENDO COMO" numa, o nome e o número na de
               baixo —, e a de cima gastava a altura de uma linha inteira para

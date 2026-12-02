@@ -75,7 +75,7 @@ console.log("\n9. Esc com o menu de departamentos aberto fecha o menu, e não a 
 {
   const { ctx, page, estouros } = await abrirPainel();
   ok("a conversa está aberta", await conversaAberta(page));
-  const botao = page.locator('button[title="Trocar de departamento"]');
+  const botao = page.locator('button[data-trocar-departamento]');
   ok("há o seletor de departamento", (await botao.count()) === 1);
   await botao.first().click().catch(() => {});
   await page.waitForTimeout(300);

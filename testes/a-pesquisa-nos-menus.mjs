@@ -549,7 +549,7 @@ console.log("\n7. O “/” das rápidas, o Encaminhar e os departamentos");
 
   // DEPARTAMENTOS: a bancada tem oito, e o campo já aparecia; o que muda é a
   // conta.
-  ok("abri a lista de departamentos", await clicar(page, 'button[title="Trocar de departamento"]'));
+  ok("abri a lista de departamentos", await clicar(page, 'button[data-trocar-departamento]'));
   ok("o campo de pesquisa está lá", (await page.locator('[data-campo-de-pesquisa="departamentos"]').count()) === 1);
   await escrever(page, "departamentos", "audiencias");
   const deptos = await page.evaluate(() => [...document.querySelectorAll('[role="listbox"] button[role="option"]')]
@@ -566,7 +566,7 @@ console.log("\n7. O “/” das rápidas, o Encaminhar e os departamentos");
   await page.mouse.click(1300, 500);
   await page.waitForTimeout(300);
   ok("cliquei fora e a lista fechou", (await page.locator('[data-campo-de-pesquisa="departamentos"]').count()) === 0);
-  ok("reabri a lista", await clicar(page, 'button[title="Trocar de departamento"]'));
+  ok("reabri a lista", await clicar(page, 'button[data-trocar-departamento]'));
   ok("e o campo voltou vazio", (await valorDoCampo(page, "departamentos")) === "");
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();

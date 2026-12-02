@@ -6167,6 +6167,25 @@ Prova: `a-mensagem-agendada`, agora **73 conferências**, com as cenas da
 edição (o texto e a hora mudando nos dois lugares; o vazio recusado; o botão
 sumido no último minuto; a recusa do banco dita com o código).
 
+## O departamento mora no alto da barra lateral (02/12)
+
+Pedido do Rodrigo, com a foto do alto da lista: a linha "Sucesso do Cliente ·
+4 deptos." sai, para ganhar espaço, e a troca de departamento vira um ícone
+acima dos telefones, na barra lateral.
+
+- **Um prédio** (`data-trocar-departamento`), com a bolinha da cor do
+  departamento no canto; o nome vai no `title` e no `aria-label` ("Trocar de
+  departamento. Agora: …"). 36 pontos no computador, 40 no celular;
+- **a lista é a de sempre** (a busca a partir de 7, a cor, quantos números e
+  as não lidas de cada um), aberta ao lado da barra, com o clique fora e o Esc
+  fechando;
+- **só aparece com dois departamentos ou mais**, como antes;
+- **a lista dos telefones encolhe sozinha**: ela é a caixa que se mede
+  (`100cqh`), e o ícone em cima tira dela a altura dele.
+
+Prova: `o-departamento-na-barra-lateral`, 23 conferências. A conferência de
+`o-topo-mais-baixo` que pedia o departamento escrito no topo foi INVERTIDA.
+
 ## O funil é o quadro das três abas (02/12)
 
 Pedido do Rodrigo, com a foto das abas: *"Hoje temos 'Novos', 'Em
