@@ -3126,6 +3126,37 @@ sabotagem) e retomada da décima primeira, sobre o mesmo código: as sabotagens
 rodam em cópias, e o repositório não foi tocado. A prova inteira rodou de novo
 antes do commit.
 
+## "Quem participou da conversa" procura em todos os telefones (02/12)
+
+Pedido do Rodrigo, com a foto do menu: *"Em 'Quem participou da conversa' deve
+listar as conversas em todos os telefones, igual funciona com o campo de
+busca."*
+
+- **As duas funções do filtro ganharam `p_todos_os_telefones`** (script 080 da
+  ponte, a régua do 049): `atendentes_do_telefone` conta as conversas de cada
+  pessoa em todos os telefones, e `conversas_por_atendente` devolve as dela em
+  todos, com `advogado_id` e as do telefone aberto primeiro. Quem decide o que
+  cada pessoa vê continua sendo a regra de acesso de `conversas`;
+- **o painel pergunta com o argumento novo** (`chamarFuncaoDeQuem`) e, num banco
+  sem o 080 (PGRST202), pergunta de novo sem ele, só neste telefone, sem faixa
+  de falha (`QUEM_EM_TODOS_NO_BANCO`, lembrado na sessão);
+- **a leitura das conversas de fora da lista** (`extrasQuem`) deixa de recortar
+  no telefone com o 080, e a tela tira o que um clique não abre
+  (`aBuscaAlcanca`) e a conversa em branco (`conversaQueExiste`);
+- **a lista é de todos os telefones também com quem participou escolhido**
+  (`listaDeTodosOsTelefones`): o selo do telefone, as deste telefone primeiro, e
+  o clique que leva ao telefone dela;
+- **o número do Quazar e da Vanda** conta todos os telefones, com o 080.
+
+Prova: `quem-participou-em-todos-os-telefones`, 18 conferências (a colega com
+conversas em dois telefones: o número, as três linhas com o selo, a deste
+primeiro, as funções perguntadas com o argumento, o clique que leva ao Arquivo;
+e o banco sem o 080). O painel de antes reprova 8. Foram INVERTIDAS, e não
+apagadas: `quem-saiu-fica-no-fim-do-filtro` (as conversas da semente vêm de
+todos os telefones), `o-filtro-de-atendentes-nao-some` (as de outros telefones
+aparecem depois das deste) e `as-conversas-do-quazar` (o Quazar conta 4, com a
+do SAC).
+
 ## O filtro por etiqueta procura em todos os telefones (27/11)
 
 Pedido do Rodrigo: *"O filtro por etiqueta deve aparecer as conversas de todos

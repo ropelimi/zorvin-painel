@@ -369,6 +369,24 @@ let VANDA_NAS_MENSAGENS = true;
 const NOME_DA_VANDA = "Vanda";
 // As conversas em que um assistente escreveu, pela marca das mensagens: as
 // mais recentes, até o teto. Uma escrita só para o filtro e para a contagem.
+// "QUEM PARTICIPOU DA CONVERSA" EM TODOS OS TELEFONES (02/12, script 080 da
+// ponte), pela régua da busca: as duas funções do filtro ganharam
+// `p_todos_os_telefones`. Num banco sem o 080 a chamada com o argumento novo
+// não acha a função (PGRST202), e o filtro pergunta de novo só pelo telefone
+// aberto, como antes. Só a segunda resposta decide, e ela fica lembrada nesta
+// sessão (`QUEM_EM_TODOS_NO_BANCO`: null não sei, true, false).
+let QUEM_EM_TODOS_NO_BANCO = null;
+async function chamarFuncaoDeQuem(nome, args) {
+  if (QUEM_EM_TODOS_NO_BANCO !== false) {
+    const r = await supabase.rpc(nome, { ...args, p_todos_os_telefones: true });
+    if (!r.error) { QUEM_EM_TODOS_NO_BANCO = true; return r; }
+    if (String(r.error.code || "") !== "PGRST202") return r;
+    const r2 = await supabase.rpc(nome, args);
+    if (!r2.error) QUEM_EM_TODOS_NO_BANCO = false;
+    return r2;
+  }
+  return supabase.rpc(nome, args);
+}
 function mensagensDoAssistente(qual) {
   let q = supabase.from("mensagens").select("conversa_id");
   q = qual === VANDA_NO_FILTRO ? q.eq("automatica", true).eq("pelo_quazar", false) : q.eq("pelo_quazar", true);
@@ -6568,7 +6586,7 @@ export default function Painel({ sessao }) {
     setAtendentes([]); setFiltroQuemOk(false);
     if (!advogadoId) { limparFalhaDeLeitura("atendentes"); return; }
     (async () => {
-      const { data, error } = await supabase.rpc("atendentes_do_telefone", { p_advogado: advogadoId });
+      const { data, error } = await chamarFuncaoDeQuem("atendentes_do_telefone", { p_advogado: advogadoId });
       if (!vivo) return;
       if (error) {
         // SEM A FUNÇÃO NO BANCO, o botão não aparece, e calado: o recurso não
@@ -6610,9 +6628,12 @@ export default function Painel({ sessao }) {
         const ids = [...new Set((data || []).map((r) => String(r.conversa_id)))];
         let total = 0;
         for (let k = 0; k < ids.length; k += 150) {
-          const { count, error: e2 } = await supabase.from("conversas")
+          // EM TODOS OS TELEFONES (02/12), como as pessoas, quando o banco tem o 080.
+          let q = supabase.from("conversas")
             .select("id", { count: "exact", head: true })
-            .in("id", ids.slice(k, k + 150)).eq("advogado_id", advId);
+            .in("id", ids.slice(k, k + 150));
+          if (QUEM_EM_TODOS_NO_BANCO !== true) q = q.eq("advogado_id", advId);
+          const { count, error: e2 } = await q;
           if (!vivo) return;
           if (e2) { guardar("falhou"); return; }
           total += count || 0;
@@ -6715,7 +6736,7 @@ export default function Painel({ sessao }) {
       let idsPessoas = null;
       let cortouPessoas = false;
       if (pessoas.length) {
-        const { data, error } = await supabase.rpc("conversas_por_atendente", {
+        const { data, error } = await chamarFuncaoDeQuem("conversas_por_atendente", {
           p_advogado: advId, p_usuarios: pessoas,
           p_todos: modoQuem === "todos", p_limite: 500,
         });
@@ -6772,10 +6793,15 @@ export default function Painel({ sessao }) {
       const faltando = ids.filter((id) => !jaNaLista.has(id));
       const achadas = [];
       for (let i = 0; i < faltando.length; i += 150) {
-        const { data: cs, error: e2 } = await supabase.from("conversas")
-          .select(`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")})`)
-          .eq("advogado_id", advId)
-          .in("id", faltando.slice(i, i + 150));
+        // EM TODOS OS TELEFONES (02/12), como a busca e a etiqueta: a regra de
+        // acesso de `conversas` recorta pelos telefones da pessoa, e a tela
+        // tira o que um clique não abre e a conversa em branco. Num banco sem
+        // o 080, os ids já vêm só deste telefone, e a leitura recorta igual.
+        let q = supabase.from("conversas")
+          .select(`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")}), mensagens(id)`)
+          .limit(1, { referencedTable: "mensagens" });
+        if (QUEM_EM_TODOS_NO_BANCO !== true) q = q.eq("advogado_id", advId);
+        const { data: cs, error: e2 } = await q.in("id", faltando.slice(i, i + 150));
         // A SEGUNDA IDA TAMBÉM FALA (auditoria de 27/10). Calada, a lista
         // ficava só com as conversas dessas pessoas que já estavam carregadas
         // — três onde havia trinta, com cara de todas. O que veio fica.
@@ -6797,7 +6823,12 @@ export default function Painel({ sessao }) {
         achadas.push(...(cs || []));
       }
       if (!vivo || advogadoIdRef.current !== advId) return;
-      setExtrasQuem(achadas);
+      const alcance = {
+        telefoneAberto: advId,
+        permitidos: advogadosPermitidosRef.current,
+        desativadas: linhasDesativadasRef.current,
+      };
+      setExtrasQuem(achadas.filter((c) => aBuscaAlcanca(c, alcance) && conversaQueExiste(c, conversaIdRef.current)));
     })();
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -16428,7 +16459,8 @@ export default function Painel({ sessao }) {
   // A LISTA DE TODOS OS TELEFONES (27/11): a busca e o filtro por etiqueta
   // trazem conversas de outros telefones, e nos dois a linha de fora leva o
   // selo do telefone, vem depois das deste e abre no telefone dela.
-  const listaDeTodosOsTelefones = buscandoTexto || filtro.startsWith("tag:");
+  // E O FILTRO DE QUEM PARTICIPOU (02/12), pela mesma régua.
+  const listaDeTodosOsTelefones = buscandoTexto || filtro.startsWith("tag:") || quemFiltra.length > 0;
   const naPasta = (c) => buscandoTexto || (!!c.arquivada === verArquivadas);
   // A ABA RECORTA COMO A PASTA, e pela mesma régua: com busca escrita, não.
   // Procurar um cliente e não achá-lo porque ele mora noutra aba seria o
@@ -16495,7 +16527,7 @@ export default function Painel({ sessao }) {
     // NA BUSCA, AS DESTE TELEFONE PRIMEIRO (04/11): ela procura em todos, e a
     // conversa daqui não pode ser empurrada para baixo por uma de outro
     // telefone só por ser mais recente — ver `oTelefoneAbertoPrimeiro`.
-    return (busca.trim() || filtro.startsWith("tag:")) ? oTelefoneAbertoPrimeiro(juntas, advogadoId) : juntas;
+    return listaDeTodosOsTelefones ? oTelefoneAbertoPrimeiro(juntas, advogadoId) : juntas;
   })();
 
   // ============================================================

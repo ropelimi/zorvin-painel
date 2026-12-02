@@ -396,11 +396,12 @@ const idsDaLista = (page) => page.evaluate(() =>
   ok("com o nome, o rosto e \"assistente virtual\"",
      /Quazar/.test(await texto(op)) && /assistente virtual/.test(await texto(op)) && (await op.locator("[data-rosto-do-assistente]").count()) === 1,
      q(await texto(op)));
-  // A QUANTIDADE (27/11): as conversas em que ele escreveu, só deste telefone
-  // (a do SAC fica de fora), como o número ao lado de cada pessoa.
+  // A QUANTIDADE (27/11): as conversas em que ele escreveu, como o número ao
+  // lado de cada pessoa. Desde 02/12 o filtro conta em TODOS os telefones (o
+  // 080 da ponte), e a do SAC entra: eram 3, são 4.
   await page.waitForFunction(() => document.querySelector("[data-conversas-do-quazar]"), null, { timeout: 8000 }).catch(() => {});
   const qtd = await texto(page.locator("[data-conversas-do-quazar]"));
-  ok("mostra quantas conversas o Quazar tem neste telefone (3, sem a do SAC)", qtd.trim() === "3", q(qtd));
+  ok("mostra quantas conversas o Quazar tem em todos os telefones (4, com a do SAC)", qtd.trim() === "4", q(qtd));
   const antesDasPessoas = await page.evaluate(() => {
     const o = document.querySelector("[data-menu-quem] [data-participou-quazar]");
     const p = document.querySelector("[data-menu-quem] [data-quem]");
