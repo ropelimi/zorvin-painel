@@ -9049,6 +9049,14 @@ participou da conversa", também faça aparecer a Vanda."*
 
 Prova: `as-conversas-do-quazar`, cena 6b.
 
+**As legendas saíram (02/12)**, a pedido do Rodrigo, com a foto do menu
+("Qua…"): *"O nome do Quazar ficou cortado. Melhor remover a legenda que diz
+"assistente virtual" e pode remover também o da Vanda, que diz "IA do
+Vantoro"."* Com o número "deste telefone/de todos" (179/362), a legenda
+espremia o nome. Hoje a linha é o rosto, o nome e o número; o "assistente
+virtual" e a "IA do Vantoro" continuam no `title` e na pesquisa do menu. A
+prova confere que as legendas não voltam e que o nome do Quazar sai inteiro.
+
 ### A nota interna do Quazar tem o rosto dele (27/11)
 
 Pedido do Rodrigo, com a foto de uma nota do Quazar com um "Q" num círculo:
