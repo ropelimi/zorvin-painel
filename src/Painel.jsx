@@ -17740,7 +17740,14 @@ export default function Painel({ sessao }) {
     };
     medir();
     window.addEventListener("resize", medir);
-    return () => window.removeEventListener("resize", medir);
+    // A barra lateral pode mudar de largura depois da primeira medida (a
+    // conta dos telefones, as fontes chegando), e a coluna anda junto sem
+    // mudar de tamanho: o resize da janela não vê isso. Medido na
+    // integração contínua: a gaveta ficou 1 ponto à esquerda da coluna.
+    const col = colunaDaListaRef.current;
+    const vigia = typeof ResizeObserver === "function" && col && col.parentElement ? new ResizeObserver(medir) : null;
+    if (vigia) for (const filho of col.parentElement.children) vigia.observe(filho);
+    return () => { window.removeEventListener("resize", medir); vigia && vigia.disconnect(); };
   }, [menuResponsaveis, estreito]);
   const caixaDoFiltro = (sim) => (
     <span style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",

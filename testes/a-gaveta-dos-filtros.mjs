@@ -173,8 +173,8 @@ for (const [larg, alt] of [[390, 844], [360, 740]]) {
   ok("o cartão dentro da tela", c && c.left >= 0 && c.right <= tela + 0.5, c && JSON.stringify(c));
   ok("a página não rola de lado", await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 0.5));
   ok("o rodapé do cartão alcançável", await page.locator("[data-limpar-tags]").isVisible().catch(() => false));
-  ok("os itens com o alvo de dedo", await page.evaluate(() => [...document.querySelectorAll("[data-opcoes-do-filtro] button")]
-     .every((b) => b.getBoundingClientRect().height >= 40)));
+  const alvos = await page.evaluate(() => [...document.querySelectorAll("[data-opcoes-do-filtro] button")].map((b) => b.getBoundingClientRect().height));
+  ok("os itens com o alvo de dedo", alvos.length > 0 && alvos.filter((h) => h < 40).length === 0, JSON.stringify(alvos));
   await foto(page, `4-celular-${larg}`);
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();
