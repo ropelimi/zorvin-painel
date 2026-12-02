@@ -4078,7 +4078,7 @@ alto da conversa, ficavam no alto da linha, e não no meio (o selo ao lado é
 mais alto que a letra, e o pontinho esticava junto). Hoje cada um tem
 `alignSelf: "center"`.
 
-Prova: `o-tema-natalino`, 45 conferências em seis cenas: dezembro sem escolha
+Prova: `o-tema-natalino`, 46 conferências em seis cenas: dezembro sem escolha
 guardada (o fundo, as boas festas, a neve atrás do texto, os dois gorros, o
 rosto do botão com os mesmos 28 pontos, e a neve fora da conversa aberta); a
 chave em Configurações > Aparência (desliga na hora, guarda, recarrega e

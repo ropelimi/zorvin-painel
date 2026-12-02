@@ -136,6 +136,11 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
 console.log("\n2. Configurações > Aparência desliga, e a escolha fica");
 {
   const { ctx, page, estouros } = await abrir({ natal: "sempre" });
+  // uma conversa aberta atrás das Configurações: é ela que mostra o rosto do Quazar no botão da caixa
+  await page.locator("[data-conversa-id]").first().click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(1000);
+  const comGorro = (await rostos(page)).quazar;
+  ok("com a conversa aberta, o Quazar do botão está de gorro", comGorro.length > 0 && comGorro.every((q) => q.gorro), JSON.stringify(comGorro));
   await irParaAparencia(page);
   const chave = page.locator("[data-chave-tema-natal]");
   ok("a chave do tema natalino aparece", await chave.count() === 1);
@@ -147,8 +152,11 @@ console.log("\n2. Configurações > Aparência desliga, e a escolha fica");
   await page.waitForTimeout(300);
   ok("desligada, diz que está desativado", ((await chave.innerText().catch(() => "")) || "").includes("Desativado"));
   ok("a escolha fica guardada no navegador", (await page.evaluate(() => localStorage.getItem("zorvin-tema-natal"))) === "nao");
-  ok("os rostos tiram o gorro na hora", (await rostos(page)).quazar.every((q) => !q.gorro && q.caixa === "0 0 240 240"));
+  const semGorro = (await rostos(page)).quazar;
+  ok("os rostos tiram o gorro na hora", semGorro.length > 0 && semGorro.every((q) => !q.gorro && q.caixa === "0 0 240 240"), JSON.stringify(semGorro));
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  await page.keyboard.press("Escape"); // fecha a conversa: volta à tela inicial
   await page.waitForTimeout(300);
   ok("o fundo volta ao de sempre", (await papel(page)) === "sempre", await papel(page));
   ok("a tela inicial sem boas festas", await page.locator("[data-boas-festas-frase]").count() === 0);
@@ -157,8 +165,7 @@ console.log("\n2. Configurações > Aparência desliga, e a escolha fica");
   await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(500);
   ok("depois de recarregar, continua desligado", (await papel(page)) === "sempre");
-  const r = await rostos(page);
-  ok("e a Vanda continua sem gorro", r.vanda.every((v) => /\/vanda\.svg$/.test(v.src)), JSON.stringify(r.vanda));
+  ok("e a Vanda de gorro não está em lugar nenhum", await page.locator('img[src*="vanda-natal"]').count() === 0);
   // religar
   await irParaAparencia(page);
   await page.locator("[data-chave-tema-natal] button").first().click({ timeout: 4000 }).catch(() => {});
@@ -175,7 +182,10 @@ console.log("\n3. Fora da época, nada de Natal, nem a chave");
 {
   const { ctx, page } = await abrir({ natal: "nunca", guardado: "sim" });
   ok("o fundo é o de sempre", (await papel(page)) === "sempre");
-  ok("sem gorro", (await rostos(page)).quazar.every((q) => !q.gorro));
+  await page.locator("[data-conversa-id]").first().click({ timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(1000);
+  const foraDaEpoca = (await rostos(page)).quazar;
+  ok("sem gorro", foraDaEpoca.length > 0 && foraDaEpoca.every((q) => !q.gorro), JSON.stringify(foraDaEpoca));
   await irParaAparencia(page);
   ok("a aba Aparência abriu", await page.getByText("Modo escuro").count() > 0);
   ok("e não oferece o tema natalino", await page.locator("[data-chave-tema-natal]").count() === 0);
