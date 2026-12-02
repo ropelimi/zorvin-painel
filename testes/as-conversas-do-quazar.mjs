@@ -393,9 +393,16 @@ const idsDaLista = (page) => page.evaluate(() =>
   const op = page.locator("[data-participou-quazar]");
   ok("ele oferece o Quazar", (await op.count()) === 1);
   ok("desmarcado", (await attr(op, "data-participou-quazar")) === "desmarcado");
-  ok("com o nome, o rosto e \"assistente virtual\"",
-     /Quazar/.test(await texto(op)) && /assistente virtual/.test(await texto(op)) && (await op.locator("[data-rosto-do-assistente]").count()) === 1,
+  ok("com o nome e o rosto, e sem a legenda \"assistente virtual\" (02/12: ela cortava o nome)",
+     /Quazar/.test(await texto(op)) && !/assistente virtual/.test(await texto(op)) && (await op.locator("[data-rosto-do-assistente]").count()) === 1,
      q(await texto(op)));
+  {
+    const corte = await op.evaluate((b) => {
+      const s = [...b.querySelectorAll("span")].find((x) => x.textContent === "Quazar");
+      return s ? s.scrollWidth - s.clientWidth : null;
+    }).catch(() => null);
+    ok("e o nome inteiro, sem reticências", corte === 0, q(corte));
+  }
   // A QUANTIDADE (27/11): as conversas em que ele escreveu, como o número ao
   // lado de cada pessoa. Desde 02/12 o filtro conta em TODOS os telefones (o
   // 080 da ponte), e a do SAC entra: eram 3, são 4.
@@ -470,8 +477,8 @@ console.log("\n6b. A Vanda (a IA do Vantoro, os avisos automáticos) também, lo
   const op = page.locator("[data-participou-vanda]");
   ok("ele oferece a Vanda", (await op.count()) === 1);
   ok("desmarcada", (await attr(op, "data-participou-vanda")) === "desmarcado");
-  ok("com o nome, o rosto e \"IA do Vantoro\"",
-     /Vanda/.test(await texto(op)) && /IA do Vantoro/.test(await texto(op)) && (await op.locator("[data-rosto-da-vanda]").count()) === 1,
+  ok("com o nome e o rosto, e sem a legenda \"IA do Vantoro\"",
+     /Vanda/.test(await texto(op)) && !/IA do Vantoro/.test(await texto(op)) && (await op.locator("[data-rosto-da-vanda]").count()) === 1,
      q(await texto(op)));
   const ordem = await page.evaluate(() => {
     const qz = document.querySelector("[data-menu-quem] [data-participou-quazar]");

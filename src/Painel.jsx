@@ -19654,7 +19654,6 @@ export default function Painel({ sessao }) {
                         </span>
                         <RostoDoAssistente tamanho={20} />
                         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DO_ASSISTENTE}</span>
-                        <span style={{ flexShrink: 0, fontSize: 11, color: C.textSecondary }}>assistente virtual</span>
                         {/* QUANTAS CONVERSAS, como as pessoas: "?" se não deu
                             para contar, nada enquanto conta. */}
                         {conversasDoQuazar !== null && (
@@ -19687,7 +19686,6 @@ export default function Painel({ sessao }) {
                         </span>
                         <RostoDaVanda tamanho={20} />
                         <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DA_VANDA}</span>
-                        <span style={{ flexShrink: 0, fontSize: 11, color: C.textSecondary }}>IA do Vantoro</span>
                         {conversasDaVanda !== null && (
                           <span data-conversas-da-vanda data-conversas-no-telefone={typeof conversasDaVanda === "object" ? conversasDaVanda.noTelefone : undefined}
                                 data-conversas-total={typeof conversasDaVanda === "object" ? conversasDaVanda.total : undefined}
