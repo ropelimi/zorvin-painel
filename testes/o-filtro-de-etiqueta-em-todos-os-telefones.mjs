@@ -8,7 +8,7 @@
 // do telefone dela (`data-selo-do-telefone`), e o clique tem de levar ao
 // telefone dela, já com a conversa aberta — como na busca. As deste telefone
 // vêm primeiro. Sem filtro, a lista volta a ser só deste telefone, sem selo.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -61,7 +61,8 @@ console.log("\n1. A “Urgente” filtrada de outro telefone");
   ok("sem filtro, nenhuma linha leva selo de telefone", antes.length > 0 && antes.every((l) => !l.selo),
      JSON.stringify(antes.filter((l) => l.selo)));
 
-  await clicar(page, "[data-mais-filtros]");
+  // Desde 02/12 a etiqueta se escolhe na seção Tags do painel de Filtros.
+  await abrirFiltros(page, "tags");
   await page.waitForTimeout(300);
   ok("escolhi “Urgente”", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
   await page.waitForTimeout(3500);

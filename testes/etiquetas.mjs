@@ -6,7 +6,7 @@
 // por etiqueta — só enxerga essas 200. Num telefone com 1.200 conversas, o
 // resto simplesmente não existe para essas duas funções, e nada na tela diz
 // isso: o filtro mostra uma lista curta com cara de lista inteira.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 const URL = ENDERECO;
 let falhas = 0, feitas = 0;
@@ -65,9 +65,10 @@ console.log("\nO filtro por etiqueta");
   //
   // Endereçada pela marca, e não pela palavra: o rótulo visível mudou uma vez
   // e pode mudar de novo; `data-mais-filtros` é o contrato.
-  await page.locator("[data-mais-filtros]").first().click();
+  // Desde 02/12 a gaveta é a seção Tags do painel "Filtros".
+  await abrirFiltros(page, "tags");
   await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Urgente", exact: true }).click();
+  await page.locator('[data-etiqueta-da-seta="t-urgente"]').click();
   await page.waitForTimeout(2500);
 
   const nomes = await nomesNaTela();
@@ -84,9 +85,9 @@ console.log("\nO filtro por etiqueta");
 
 console.log("\nUma etiqueta não é a outra");
 {
-  await page.getByRole("button", { name: /Urgente/ }).first().click();
+  await abrirFiltros(page, "tags");
   await page.waitForTimeout(400);
-  await page.getByRole("button", { name: "Aguardando cliente", exact: true }).click();
+  await page.locator('[data-etiqueta-da-seta="t-aguardando"]').click();
   await page.waitForTimeout(2500);
   const nomes = await nomesNaTela();
   ok("filtrar por outra etiqueta mostra só as dela", nomes.length === 1,

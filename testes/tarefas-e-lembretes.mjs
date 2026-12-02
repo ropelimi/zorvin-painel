@@ -26,7 +26,7 @@
 //
 // OS CLIENTES E AS TAREFAS SÃO PLANTADOS (`__SEMENTE`), num telefone
 // descoberto — ver `o-funil-de-etapas`.
-import { abrirNavegador, ENDERECO, guiaQueAbre, bancoDividido } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, bancoDividido, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -213,7 +213,8 @@ console.log("\n1. Sem o script 018, nada das tarefas aparece");
   await clicar(page.getByRole("button", { name: "Menu", exact: true }));
   ok("sem o item no menu do topo", (await page.locator("[data-abrir-tarefas-menu]").count()) === 0);
   await page.keyboard.press("Escape");
-  await clicar(page.locator("[data-mais-filtros]"));
+  // Desde 02/12 a gaveta é a seção Tags do painel de Filtros.
+  ok("abri a seção Tags dos Filtros", await abrirFiltros(page, "tags"));
   ok("sem o filtro na gaveta", (await page.locator("[data-tarefas-opcao]").count()) === 0);
   await page.keyboard.press("Escape");
   await abrirConversa(page, NOMES.a);
@@ -475,7 +476,7 @@ console.log("\n6. A tela de tarefas");
 console.log("\n7. O filtro 'Com tarefa para hoje'");
 {
   const { ctx, page, estouros } = await abrirPainel();
-  await clicar(page.locator("[data-mais-filtros]"));
+  ok("abri a seção Tags dos Filtros", await abrirFiltros(page, "tags"));
   await clicar(page.locator("[data-tarefas-opcao]"));
   await page.waitForTimeout(1200);
   const nomes = await page.locator("[data-conversa-nome]").evaluateAll((els) => els.map((e) => e.getAttribute("data-conversa-nome")));
@@ -487,7 +488,9 @@ console.log("\n7. O filtro 'Com tarefa para hoje'");
   ok(TEM_HOJE ? "mostra a de hoje que ainda não venceu" : "sem tarefa de hoje, a Carla não aparece",
      TEM_HOJE ? nomes.includes(NOMES.c) : !nomes.includes(NOMES.c), JSON.stringify(nomes));
   ok("e só elas", nomes.length === (TEM_HOJE ? 3 : 2), JSON.stringify(nomes));
-  ok("a pílula diz o filtro", /Tarefas hoje/.test(await page.locator("[data-mais-filtros]").innerText()));
+  // A pílula da seta saiu (02/12): quem diz o filtro é o botão Filtros.
+  ok("o botão Filtros diz o filtro", /tarefa para hoje/i.test(await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => "") || ""),
+     await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => ""));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }

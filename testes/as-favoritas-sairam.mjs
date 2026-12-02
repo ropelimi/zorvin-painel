@@ -12,14 +12,15 @@
 // O "Favoritar" de uma MENSAGEM (o menu da bolha) é outra coisa, e fica.
 //
 // Esta prova confere:
-//   - a fita tem "Tudo" e "Não lidas", e não "Favoritas", no computador e no
-//     celular;
+//   - a fileira de ícones (que substituiu a fita em 02/12) tem "Não lidas", e
+//     não "Favoritas", no computador e no celular;
 //   - a conversa marcada como favorita no banco não ganha estrela na linha;
 //   - o menu da conversa não oferece mais "favoritos", e continua com
 //     "Marcar como lida", "Fixar no topo" e "Arquivar";
-//   - a aba que se atualizou sozinha com o filtro "favoritas" ligado volta em
-//     "Tudo" — e, para a foto provar alguma coisa, a que voltou com "Não
-//     lidas" volta em "Não lidas";
+//   - a aba que se atualizou sozinha com o filtro "favoritas" ligado volta na
+//     aba de sempre ("Em Atendimento"; era "Tudo" enquanto havia a fita) — e,
+//     para a foto provar alguma coisa, a que voltou com "Não lidas" volta em
+//     "Não lidas";
 //   - o "Favoritar" da mensagem continua no menu da bolha.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
@@ -71,24 +72,25 @@ async function abrir({ largura = 1400, altura = 900, foto = null } = {}) {
   await page.waitForTimeout(1500);
   return { ctx, page, estouros };
 }
+// O ícone escolhido da fileira (02/12: a fita saiu, e as abas e "Não lidas"
+// viraram ícones). A aba de sempre, ao abrir, é "Em Atendimento" ("aberto").
 const abaAtiva = (page) => page.evaluate(() => {
-  // A pílula escolhida é a de fundo cheio (a cor do texto vira branco).
-  const bs = [...document.querySelectorAll("[data-fita-de-filtros] [data-aba]")];
-  const a = bs.find((b) => getComputedStyle(b).color === "rgb(255, 255, 255)");
-  return a ? a.getAttribute("data-aba") : null;
+  const a = document.querySelector("[data-icones-da-lista] [data-icone-ativo]");
+  return a ? a.getAttribute("data-icone-da-lista") : null;
 });
 
 for (const [nome, l, a] of [["computador", 1400, 900], ["celular", 390, 844]]) {
-  console.log(`\n1. A fita, no ${nome}`);
+  console.log(`\n1. A fileira de ícones, no ${nome}`);
   const { ctx, page, estouros } = await abrir({ largura: l, altura: a });
-  const fita = page.locator("[data-fita-de-filtros]");
-  ok("a fita está na tela", (await fita.count()) === 1 && await fita.first().isVisible());
-  ok("com “Tudo”", (await page.locator('[data-fita-de-filtros] [data-aba="tudo"]').count()) === 1);
-  ok("com “Não lidas”", (await page.locator('[data-fita-de-filtros] [data-aba="naolidas"]').count()) === 1);
+  const fita = page.locator("[data-icones-da-lista]");
+  ok("a fileira está na tela", (await fita.count()) === 1 && await fita.first().isVisible());
+  ok("a fita de antes não volta", (await page.locator("[data-fita-de-filtros]").count()) === 0
+     && (await page.locator('[data-aba="tudo"]').count()) === 0);
+  ok("com “Não lidas”", (await page.locator('[data-icones-da-lista] [data-aba="naolidas"]').count()) === 1);
   ok("sem a pílula “Favoritas”", (await page.locator('[data-aba="favoritas"]').count()) === 0);
-  const texto = await fita.first().innerText().catch(() => "");
-  ok("e nada na fita diz “Favoritas”", !/Favorit/i.test(texto), texto);
-  ok("“Tudo” é a escolhida", (await abaAtiva(page)) === "tudo", String(await abaAtiva(page)));
+  const texto = await fita.first().evaluate((el) => [...el.querySelectorAll("[title]")].map((b) => b.title).join(" | ")).catch(() => "");
+  ok("e nenhum ícone diz “Favoritas”", !!texto && !/Favorit/i.test(texto), texto);
+  ok("“Em Atendimento” é a escolhida", (await abaAtiva(page)) === "aberto", String(await abaAtiva(page)));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
@@ -120,7 +122,7 @@ console.log("\n2. A conversa favorita, na linha e no menu");
 console.log("\n3. A aba que se atualizou sozinha com o filtro das favoritas");
 {
   const { ctx, page, estouros } = await abrir({ foto: { filtro: "favoritas" } });
-  ok("volta em “Tudo”", (await abaAtiva(page)) === "tudo", String(await abaAtiva(page)));
+  ok("volta na aba de sempre", (await abaAtiva(page)) === "aberto", String(await abaAtiva(page)));
   ok("e a conversa favorita aparece como qualquer outra", (await page.locator('[data-conversa-id="cv-fav"]').count()) === 1);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();

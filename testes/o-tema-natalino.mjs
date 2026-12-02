@@ -88,7 +88,8 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   const enf = await page.evaluate(() => {
     const luz = [...document.querySelectorAll("[data-luzinhas]")];
     const gorro = document.querySelector("[data-rosto-do-assistente] [data-gorro-de-natal] path, [data-cabeca-do-quazar] [data-gorro-de-natal] path");
-    const aba = document.querySelector('[data-aba-da-situacao][data-aba-ativa="sim"]');
+    // Desde 02/12 as abas são ícones da fileira: o enfeite vai no ícone escolhido.
+    const aba = document.querySelector('[data-icone-da-lista][data-icone-ativo="sim"]');
     return {
       luzinhas: luz.length, luzSemClique: luz.every((l) => getComputedStyle(l).pointerEvents === "none"),
       luzAltura: Math.max(0, ...luz.map((l) => l.getBoundingClientRect().height)),
@@ -100,7 +101,7 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
       sino: !!document.querySelector("[data-abrir-tarefas] [data-sino-de-natal]"),
       gorroNaFoto: document.querySelector("[data-gorro-na-foto]") ? getComputedStyle(document.querySelector("[data-gorro-na-foto]")).pointerEvents : null,
       corDoGorro: gorro ? gorro.getAttribute("fill") : null,
-      bengala: aba ? getComputedStyle(aba).borderImageSource : null,
+      bengala: aba && aba.querySelector("[data-bengala-de-natal]") ? getComputedStyle(aba.querySelector("[data-bengala-de-natal]")).backgroundImage : null,
     };
   });
   ok("as luzinhas no alto da lista e da conversa", enf.luzinhas === 2, JSON.stringify(enf));
@@ -110,7 +111,7 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   ok("o sino das Tarefas virou o sino de Natal", enf.sino);
   ok("a sua foto de gorrinho, que não pega clique", enf.gorroNaFoto === "none", String(enf.gorroNaFoto));
   ok("o gorro do Quazar é verde, e não vermelho", enf.corDoGorro === "#1F9D55", String(enf.corDoGorro));
-  ok("a aba escolhida com o risco de bengala verde", !!enf.bengala && enf.bengala.includes("repeating-linear-gradient"), String(enf.bengala));
+  ok("o ícone escolhido com o risco de bengala verde", !!enf.bengala && enf.bengala.includes("repeating-linear-gradient"), String(enf.bengala));
   // as luzinhas não cobrem nenhum botão: no meio de cada botão do alto, o que está pintado é o botão
   const cobertos = await page.evaluate(() => [...document.querySelectorAll("button, a")].filter((b) => {
     const r = b.getBoundingClientRect(); if (r.width < 4 || r.top > 40 || r.bottom < 0) return false;

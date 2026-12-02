@@ -33,7 +33,7 @@
 //      rápido do que escrever;
 //  11. e as outras duas pesquisas que mudaram de conta: a do Funil e a da
 //      equipe, em Departamentos e acessos.
-import { abrirNavegador, ENDERECO, guiaQueAbre } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros } from "./navegador.mjs";
 import { PESQUISA_A_PARTIR_DE, chaveDaPesquisa, casaComAPesquisa, nadaComAPesquisa }
   from "../src/pesquisaNosMenus.js";
 
@@ -265,7 +265,8 @@ async function abrirConversa(page, nome) {
 console.log("\n2. O menu da seta, com as 30 etiquetas");
 {
   const { ctx, page, estouros } = await abrirPainel();
-  ok("abri o menu da seta", await clicar(page, "[data-mais-filtros]"));
+  // A seta da fita virou a seção Tags do painel de filtros (02/12).
+  ok("abri o menu da seta", await abrirFiltros(page, "tags"));
   ok("o campo de pesquisa está lá", (await page.locator('[data-campo-de-pesquisa="mais-filtros"]').count()) === 1);
   ok("e já com o cursor nele (no computador)", await cursorNoCampo(page, "mais-filtros"));
   const todas = await visiveis(page, "data-etiqueta-da-seta");
@@ -313,7 +314,8 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   // O CAMPO NÃO ROLA JUNTO: com a lista rolada até o fim, ele continua no
   // alto, PINTADO — medido pelo que está desenhado, e não pelo retângulo.
   const fixo = await page.evaluate(() => {
-    const menu = document.querySelector("[data-menu-mais-filtros]");
+    // Desde 02/12 quem rola é o painel de filtros, e não o menu dentro dele.
+    const menu = document.querySelector("[data-painel-de-filtros]");
     const campo = document.querySelector('[data-campo-de-pesquisa="mais-filtros"]');
     if (!menu || !campo) return null;
     menu.scrollTop = menu.scrollHeight;
@@ -332,13 +334,14 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   ok("“pericia” acha “Perícia”", (await visiveis(page, "data-etiqueta-da-seta")).join() === idDaEtiqueta("Perícia"));
   ok("e clicar nela escolhe o filtro", await clicar(page, `[data-etiqueta-da-seta="${idDaEtiqueta("Perícia")}"]`));
   ok("o menu fechou", (await page.locator("[data-menu-mais-filtros]").count()) === 0);
-  const pilula = await page.locator("[data-mais-filtros]").first().innerText().catch(() => "");
-  ok("e a pílula diz a etiqueta escolhida", /Perícia/.test(pilula), pilula);
+  // A pílula da seta saiu (02/12): quem diz o filtro ligado é o botão Filtros.
+  const pilula = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
+  ok("e o botão Filtros diz a etiqueta escolhida", /Perícia/.test(pilula || ""), pilula);
 
   // REABRIR COMEÇA LIMPO: a pesquisa de antes reabriria o menu mostrando uma
   // etiqueta só, e quem não lembra de ter escrito aquilo acha que as outras
   // sumiram.
-  ok("reabri o menu", await clicar(page, "[data-mais-filtros]"));
+  ok("reabri o menu", await abrirFiltros(page, "tags"));
   ok("e o campo está vazio", (await valorDoCampo(page, "mais-filtros")) === "");
   ok("com todas as etiquetas de volta", (await visiveis(page, "data-etiqueta-da-seta")).length === TOTAL_DE_ETIQUETAS);
 
@@ -578,7 +581,8 @@ console.log("\n7. O “/” das rápidas, o Encaminhar e os departamentos");
 console.log("\n8. No celular, o campo existe e o cursor não vem nele");
 {
   const { ctx, page, estouros } = await abrirPainel({ largura: 390, altura: 844 });
-  ok("abri o menu da seta", await clicar(page, "[data-mais-filtros]"));
+  // A seta da fita virou a seção Tags do painel de filtros (02/12).
+  ok("abri o menu da seta", await abrirFiltros(page, "tags"));
   ok("o campo de pesquisa está lá", (await page.locator('[data-campo-de-pesquisa="mais-filtros"]').count()) === 1);
   ok("mas sem o cursor nele — senão o teclado cobriria a lista",
      !(await cursorNoCampo(page, "mais-filtros")));
@@ -591,7 +595,7 @@ console.log("\n8. No celular, o campo existe e o cursor não vem nele");
     const m = document.querySelector("[data-menu-mais-filtros]");
     if (!m) return null;
     const r = m.getBoundingClientRect();
-    return { esquerda: r.left, direita: r.right, janela: window.innerWidth };
+    return { esquerda: r.left, direita: r.right, janela: document.documentElement.clientWidth };
   });
   ok("e o menu cabe na tela do celular", largo && largo.esquerda >= 0 && largo.direita <= largo.janela,
      JSON.stringify(largo));
@@ -609,9 +613,13 @@ console.log("\n8. No celular, o campo existe e o cursor não vem nele");
 console.log("\n9. Com as duas etiquetas e os dois colegas da bancada, nenhum campo");
 {
   const { ctx, page, estouros } = await abrirPainel({ comMuitos: false });
-  ok("abri o menu da seta", await clicar(page, "[data-mais-filtros]"));
+  // A seta da fita virou a seção Tags do painel de filtros (02/12).
+  ok("abri o menu da seta", await abrirFiltros(page, "tags"));
   ok("as duas etiquetas estão lá", (await visiveis(page, "data-etiqueta-da-seta")).length === 2);
-  ok("e não há campo de pesquisa", (await page.locator('[data-campo-de-pesquisa="mais-filtros"]').count()) === 0);
+  // INVERTIDA em 02/12, a pedido do Rodrigo ("Cada filtro tem que ter a
+  // possibilidade de pesquisar digitando também"): no painel de filtros, todo
+  // filtro tem o campo, mesmo com poucos itens. Os menus da conversa seguem a régua dos 7.
+  ok("e o painel de filtros tem o campo de pesquisa mesmo assim", (await page.locator('[data-campo-de-pesquisa="mais-filtros"]').count()) === 1);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
   const primeira = await page.locator("[data-conversa-nome]").first().getAttribute("data-conversa-nome");

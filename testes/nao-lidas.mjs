@@ -171,19 +171,26 @@ console.log("\nAs arquivadas não entram no selo, mas não somem da tela");
   // sumia INTEIRA — não era só o contador ficar errado, era a porta para as
   // conversas arquivadas desaparecer, e com ela o único aviso de que há
   // mensagem por ler lá dentro.
-  const linha = page.locator('[data-nao-lidas-arquivadas]').first();
-  ok("a linha das arquivadas aparece mesmo com elas fora da página carregada",
-     await linha.count() === 1, "a porta para as arquivadas sumiu da tela");
+  // Desde 02/12 a porta é o ÍCONE "Arquivadas" da fileira (a linha saiu), e o
+  // número dele é o total do banco; as não lidas de dentro vão no rótulo.
+  const icone = page.locator("[data-icone-arquivadas]").first();
+  ok("o ícone das arquivadas aparece mesmo com elas fora da página carregada",
+     await icone.count() === 1, "a porta para as arquivadas sumiu da tela");
 
-  const marca = page.locator("[data-nao-lidas-arquivadas]").first();
-  const nasArquivadas = Number(await marca.getAttribute("data-nao-lidas-arquivadas")
-    .catch(() => "0")) || 0;
+  const totalNoBanco = await page.evaluate((adv) => (globalThis.__TABELAS.conversas || [])
+    .filter((c) => String(c.advogado_id) === String(adv) && c.arquivada).length, molde.advogado_id);
   const arquivadasNoBanco = await page.evaluate((adv) => (globalThis.__TABELAS.conversas || [])
     .filter((c) => String(c.advogado_id) === String(adv)
                 && c.arquivada && (c.nao_lidas || 0) > 0).length, molde.advogado_id);
-  ok("mas elas aparecem no contador das arquivadas",
+  const numeroDoIcone = Number(await icone.locator("[data-numero-do-icone]").getAttribute("data-numero-do-icone").catch(() => "-1"));
+  ok("o número do ícone é o total das arquivadas no banco", numeroDoIcone === totalNoBanco && totalNoBanco > 0,
+     `ícone=${numeroDoIcone}, no banco=${totalNoBanco}`);
+  const rotulo = (await icone.getAttribute("aria-label").catch(() => "")) || "";
+  const m = rotulo.match(/\((\d+) com mensagem não lida\)/);
+  const nasArquivadas = m ? Number(m[1]) : 0;
+  ok("mas as não lidas de lá aparecem no rótulo do ícone",
      nasArquivadas === arquivadasNoBanco && nasArquivadas > 0,
-     `contador=${nasArquivadas}, no banco=${arquivadasNoBanco}`);
+     `rótulo=${nasArquivadas}, no banco=${arquivadasNoBanco} — ${rotulo}`);
 }
 
 console.log("\nE nada disso estourou no caminho");

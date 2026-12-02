@@ -4062,7 +4062,7 @@ baixar.
 | a tela inicial | a cena de Natal (`data-cena-de-natal`): a árvore com a estrela, os presentes, o boneco de neve de cachecol verde, a Vanda, e o **Quazar de corpo inteiro** (`src/QuazarDeCorpoInteiro.jsx`, pedido "deixa o Quazar inteiro, corpo inteiro"): **o desenho é o da apresentação dele** ("O Quazar precisa ser fiel a imagem que criamos em sua apresentação"), copiado caminho por caminho do slide de abertura: o corpo claro, o colete marrom com a camisa em V e os botões dourados, a gola, uma asa na cintura e a outra fazendo joia, as patas laranja, e o gorro verde por cima (`data-cabeca-do-quazar`, `data-colete-do-quazar`, `data-joia-do-quazar`). Mudou o desenho da apresentação, muda aqui junto. A frase de boas festas em verde |
 | o sino das Tarefas, na barra | o sino de Natal, dourado, com laço verde (`data-sino-de-natal`): continua sino |
 | a sua foto, no pé da barra | um gorrinho verde (`data-gorro-na-foto`) |
-| a aba escolhida (Novos, Em Atendimento, Finalizados) | o risco de baixo listrado de verde, como uma bengala doce |
+| o ícone escolhido da fileira (Novos, Em Atendimento…) | um risco embaixo listrado de verde, como uma bengala doce (`data-bengala-de-natal`; era a borda da aba escrita, até 02/12) |
 
 **A régua dos enfeites:** não pegam clique, não cobrem botão nem texto e não
 mudam o tamanho de nada; o ícone trocado diz a mesma coisa. O vermelho só
@@ -6185,6 +6185,95 @@ acima dos telefones, na barra lateral.
 
 Prova: `o-departamento-na-barra-lateral`, 23 conferências. A conferência de
 `o-topo-mais-baixo` que pedia o departamento escrito no topo foi INVERTIDA.
+
+## A fileira de ícones e o painel de filtros (02/12)
+
+Pedido do Rodrigo, com a foto de outro programa: as abas viram ícones, com o
+nome ao passar o mouse, e *"dessa forma, vamos eliminar mais duas linhas,
+ganhando mais espaço"*. E *"aonde temos o 'Responsável' quero que altere para
+'Filtros'"*, com Departamentos, Responsável, Tags e Ordem.
+
+| | antes | agora |
+|---|---|---|
+| as abas Novos · Em Atendimento · Finalizados | uma fileira de abas escritas | ícones da fileira (`data-icones-da-lista`) |
+| a fita "Tudo · Não lidas · ⌄" | uma linha | saiu: "Não lidas" virou ícone, e a seta (tags, grupos, tarefas) foi para o painel |
+| a linha "Arquivadas" | uma linha no alto da lista, e o cabeçalho de voltar | ícone da fileira |
+| a ordem (Recentes/Antigas/Esperando) | pílula na linha da marca (computador) ou na fita (celular) | seção Ordem do painel |
+| "Responsável" | botão na linha do telefone | **Filtros** (`data-filtros-botao`), com quantos filtros estão ligados |
+
+**Os seis ícones, nesta ordem** (`data-icone-da-lista`): Novos (caixa de
+entrada), Não lidas (relógio), Em Atendimento (pasta), Finalizados (tique),
+**Falha** (triângulo) e Arquivadas (caixa). O robô da foto não entrou, a pedido
+dele. Sem o 028 (sem abas), os três das abas viram um "Todas".
+
+- **Cada ícone é um lugar**, como a aba: a conversa da lista está em um deles.
+  As três abas são as de sempre, recortadas pelo banco; **"Não lidas" e "Falha"
+  valem para as três abas** (`filtroDeTodasAsAbas`: `abaDaLista` fica nula); e
+  "Arquivadas" é a pasta de antes (`verArquivadas`).
+- **O número fica embaixo do ícone**: ao lado, seis ícones com três dígitos
+  não cabem nos 336 pontos da coluna, nem nos 296 de um celular de 320. Acima
+  de mil ele encurta ("1,2k"), e o inteiro está no `title`. O número é do
+  banco, e não aparece enquanto a conta não veio: as abas e as não lidas de
+  `contarAbas` (as não lidas são a soma das três abas), as arquivadas de
+  `arquivadasNoBanco`, a falha de `falhasNoBanco`.
+- **As cores são por tema**, mais escuras no claro, para o desenho passar de
+  3:1; o número usa a letra do tema (âmbar nos Novos e vermelho na Falha, com
+  alguma conversa).
+- **Os data-* de antes ficaram nos ícones** (`data-aba-da-situacao`,
+  `data-numero-da-aba`, `data-aba="naolidas"`), para quem procura a aba achar o
+  ícone.
+
+### Falha: a última mensagem que enviamos não saiu
+
+O envio que falhou mora na fila (`fila_envio`, `status = 'erro'`), e não na
+linha da conversa. O ícone conta as conversas deste telefone com um erro nos
+últimos 30 dias **e nenhum envio que saiu depois dele** (`enviada` com
+`criado_em` maior): quem reenviou com sucesso, ou dispensou o aviso, sai.
+
+- **A conta sai quatro segundos depois de escolher o telefone** (e na hora,
+  com o ícone escolhido), e se relê de minuto em minuto e quando a fila muda
+  pelo tempo real (um erro ou um aviso dispensado, 2,5 s depois): a abertura do
+  painel não ganha idas à rede (a prova `partida` mede).
+- **Fica de fora a arquivada** (ela mora no ícone dela) e, com responsáveis
+  escolhidos, quem não é deles.
+- **A leitura que falha é dita** na faixa âmbar, com o ícone escolhido, e a
+  lista diz que não conseguiu, pela régua de `perguntasDoFiltro`.
+- **A guia de uma tela não pergunta** (`TELA_DA_GUIA`).
+
+### O painel de filtros
+
+Um painel (`data-painel-de-filtros`) com uma sanfona por seção
+(`data-filtro-secao`), fechadas ao abrir, com o que está escolhido escrito
+embaixo do nome: Departamentos (só com dois ou mais; troca o departamento,
+como o ícone da barra lateral), Responsável (o seletor de 04/11, com a mesma
+lista e pesquisa), Tags ("Todas as conversas", "Com tarefa para hoje",
+"Grupos" e as etiquetas, uma de cada vez) e Ordem. **"Limpar filtros"** volta
+responsável, tags e ordem ao padrão; **"Pronto"** fecha.
+
+- **Escolher fecha o painel**, menos marcar um responsável (escolher vários é
+  o comum), como nos menus de antes. Os data-* de dentro são os dos menus de
+  antes (`data-menu-responsaveis`, `data-menu-mais-filtros`,
+  `data-etiqueta-da-seta`, `data-ordem-opcao`…).
+- **Cada seção tem o seu campo de pesquisa, sempre** (pedido do Rodrigo, no
+  mesmo dia: *"Cada filtro tem que ter a possibilidade de pesquisar digitando
+  também"*): Departamentos, Responsável, Tags e Ordem, pela conta dos menus
+  (`casaComAPesquisa`, sem acento). Aqui não vale o "a partir de 7 itens"
+  (`PESQUISA_A_PARTIR_DE`) dos outros menus. Fechar a seção ou o painel
+  apaga o que foi escrito (`ComPesquisa`), e nada achado repete o que foi
+  escrito.
+- **O botão diz quantos filtros estão ligados**, e o `title` diz quais: com a
+  fita fora, é ele que responde "por que a lista está curta?".
+- **O painel usa o estado do menu de responsáveis** (`menuResponsaveis`): a
+  escada do Esc e o clique fora já o conheciam.
+- **A tag e "Não lidas"/"Falha" moram no mesmo `filtro`**, e é decisão:
+  escolher uma tag com "Não lidas" aberto volta para a aba; escolher "Não
+  lidas" tira a tag. Antes também era um ou outro (a pílula e a seta).
+- **O rastro de quem participou** ganhou uma linha própria nos dois leiautes
+  (`data-rastro-no-celular`), porque a fita onde ele morava saiu.
+- **As provas abrem o painel por `abrirFiltros(page, secao)`**, em
+  `testes/navegador.mjs`.
+
+Prova: `a-fileira-de-icones-e-os-filtros`.
 
 ## O funil é o quadro das três abas (02/12)
 

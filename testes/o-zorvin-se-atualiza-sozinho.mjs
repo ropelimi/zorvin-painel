@@ -36,7 +36,7 @@
 //
 // Os nomes são inventados (os repositórios são públicos).
 // ------------------------------------------------------------
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -474,11 +474,15 @@ if (vale("5")) {
     const { ctx, page } = await abrir();
     await clicar(page.locator('[data-aba-da-situacao="finalizado"]'), 900);
     ok("estou nos Finalizados", (await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")) === "true");
-    await clicar(page.locator("[data-responsaveis-botao]"), 400);
+    // Desde 02/12 o seletor de responsáveis é a seção Responsável do painel
+    // de Filtros, e quem diz a escolha é o botão Filtros (o `title`).
+    await abrirFiltros(page, "responsavel");
     ok("marquei a Jenifer", await clicar(page.locator(`[data-responsavel-opcao="${JEN}"]`), 500));
     await page.keyboard.press("Escape").catch(() => {});
     await page.waitForTimeout(500);
-    ok("o seletor diz a Jenifer", /jenifer/i.test((await texto(page, "[data-responsaveis-botao]")) || ""), q(await texto(page, "[data-responsaveis-botao]")));
+    const BOTAO = "[data-filtros-botao]";
+    const titulo = async () => (await attr(page, BOTAO, "title")) || "";
+    ok("o botão Filtros diz a Jenifer", /jenifer/i.test(await titulo()), q(await titulo()));
     await esconder(page);
     ok("escondida, a aba recarrega", await esperar(async () => (await cargas(page)) === 2, 8000), `cargas: ${await cargas(page)}`);
     await depoisDaRecarga(page, "[data-abas-da-situacao]");
@@ -488,30 +492,31 @@ if (vale("5")) {
     // A LISTA PODE VOLTAR VAZIA (os Finalizados da Jenifer, na bancada, não
     // têm conversa nenhuma), e o seletor tem de continuar à vista: é nele que
     // se vê, e se desfaz, a escolha que esvaziou a lista.
-    await esperar(async () => (await conta(page, "[data-responsaveis-botao]")) > 0, 6000);
-    ok("com a Jenifer escolhida, e o seletor à vista para desfazer",
-       (await attr(page, "[data-responsaveis-botao]", "data-responsaveis-botao")) === "escolhidos"
-       && /jenifer/i.test((await texto(page, "[data-responsaveis-botao]")) || "")
-       && await visivel(page, "[data-responsaveis-botao]"), q(await texto(page, "[data-responsaveis-botao]")));
+    await esperar(async () => (await conta(page, BOTAO)) > 0, 6000);
+    ok("com a Jenifer escolhida, e o botão Filtros à vista dizendo",
+       (await attr(page, BOTAO, "data-filtros-botao")) === "ligados" && /jenifer/i.test(await titulo())
+       && await visivel(page, BOTAO), q(await titulo()));
+    ok("e a seção Responsável continua no painel, para desfazer", await abrirFiltros(page, "responsavel")
+       && (await conta(page, '[data-responsaveis-todos]')) > 0);
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(300);
     // A FOTO VALE UMA VEZ: o F5 de depois abre como sempre.
     await page.reload().catch(() => {});
     await depoisDaRecarga(page, "[data-abas-da-situacao]");
     ok("o F5 de depois abre como sempre: na aba de sempre",
        (await attr(page, '[data-aba-da-situacao="aberto"]', "aria-selected")) === "true",
        q(await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")));
-    await esperar(async () => (await conta(page, "[data-responsaveis-botao]")) > 0, 6000);
-    ok("e sem responsável escolhido", (await attr(page, "[data-responsaveis-botao]", "data-responsaveis-botao")) === "todos",
-       q(await texto(page, "[data-responsaveis-botao]")));
+    await esperar(async () => (await conta(page, BOTAO)) > 0, 6000);
+    ok("e sem responsável escolhido", (await attr(page, BOTAO, "data-filtros-botao")) === "nenhum", q(await titulo()));
     await ctx.close();
   }
   {
     console.log("   5b. o filtro Não lidas e a busca escrita");
     const { ctx, page } = await abrir();
     await clicar(page.locator('button[data-aba="naolidas"]'), 600);
-    const ativo = () => page.evaluate(() => {
-      const b = document.querySelector('button[data-aba="naolidas"]');
-      return b ? getComputedStyle(b).color === "rgb(255, 255, 255)" : false;
-    }).catch(() => false);
+    // Desde 02/12 "Não lidas" é um ícone da fileira: ligado é o ícone escolhido.
+    const ativo = () => page.evaluate(() =>
+      document.querySelector('button[data-aba="naolidas"]')?.getAttribute("data-icone-ativo") === "sim").catch(() => false);
     ok("o filtro Não lidas está ligado", await ativo());
     await clicar(page.locator(BUSCA), 200);
     await page.keyboard.type("zzz-prova", { delay: 10 });
@@ -527,14 +532,16 @@ if (vale("5")) {
   {
     console.log("   5c. a pasta de arquivadas");
     const { ctx, page } = await abrir({ arquivada: true });
-    const entrada = page.locator("button", { hasText: "Arquivadas" });
+    // Desde 02/12 a pasta é o ícone "Arquivadas" da fileira.
+    const entrada = page.locator("[data-icone-arquivadas]");
+    const DENTRO = '[data-icone-arquivadas][data-icone-ativo="sim"]';
     ok("a entrada das arquivadas está na lista", (await entrada.count()) >= 1);
     await clicar(entrada, 900);
-    ok("estou dentro das arquivadas", (await conta(page, "[data-vendo-arquivadas]")) === 1);
+    ok("estou dentro das arquivadas", (await conta(page, DENTRO)) === 1);
     await esconder(page);
     ok("escondida, a aba recarrega", await esperar(async () => (await cargas(page)) === 2, 8000), `cargas: ${await cargas(page)}`);
-    await depoisDaRecarga(page, "[data-vendo-arquivadas]");
-    ok("e volta dentro das arquivadas", (await conta(page, "[data-vendo-arquivadas]")) === 1);
+    await depoisDaRecarga(page, DENTRO);
+    ok("e volta dentro das arquivadas", (await conta(page, DENTRO)) === 1);
     await ctx.close();
   }
   {

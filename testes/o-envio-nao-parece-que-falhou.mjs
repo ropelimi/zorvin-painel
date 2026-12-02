@@ -40,7 +40,7 @@
 // canal de quem sai e entra no Zorvin sem recarregar a página. Sem a guarda,
 // o canal da primeira montagem deixa um relógio órfão, e a janela calada da
 // cena 1 vê as releituras dele.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -87,10 +87,20 @@ async function clicar(page, seletor) {
 
 /** Quantas idas ao banco desde a última limpeza do diário, por tabela — e a
  *  conta dos selos à parte, pela função. */
+//
+// A CONTA DO ÍCONE "FALHA" (02/12) fica de fora: ela tem relógio próprio (de
+// minuto em minuto, a primeira 4 s depois de escolher o telefone), lê a fila e
+// SÓ ENTÃO as conversas daquelas falhas, e não é releitura da lista. Ela é
+// reconhecida pela forma: as idas a `conversas` logo depois de uma a
+// `fila_envio`. A fila mesma vem à parte, como `fila_envio`.
 const idas = (page) => page.evaluate(() => {
   const d = globalThis.__DIARIO || [];
   const conta = {};
+  let depoisDaFila = false;
   for (const m of d) {
+    if (!m.funcao && m.tabela === "fila_envio") depoisDaFila = true;
+    else if (!m.funcao && m.tabela === "conversas" && depoisDaFila) { conta["falha:conversas"] = (conta["falha:conversas"] || 0) + 1; continue; }
+    else depoisDaFila = false;
     const k = m.funcao ? `rpc:${m.funcao}` : m.tabela;
     conta[k] = (conta[k] || 0) + 1;
   }
@@ -150,11 +160,12 @@ console.log("\n1. Trocar de aba, de telefone e de ordem não deixa releitura rod
   await page.waitForTimeout(900);
   trocas.push(await clicar(page, '[data-telefone="Acordos 1"]'));
   await page.waitForTimeout(900);
-  if (await clicar(page, "[data-ordem]")) {
+  // Desde 02/12 a ordem mora na seção Ordem do painel de Filtros.
+  if (await abrirFiltros(page, "ordem")) {
     await page.waitForTimeout(200);
     trocas.push(await clicar(page, '[data-ordem-opcao="antigas"]'));
     await page.waitForTimeout(700);
-    if (await clicar(page, "[data-ordem]")) {
+    if (await abrirFiltros(page, "ordem")) {
       await page.waitForTimeout(200);
       trocas.push(await clicar(page, '[data-ordem-opcao="recentes"]'));
     }

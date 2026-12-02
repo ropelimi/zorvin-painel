@@ -23,7 +23,7 @@
 //      contraste: sem ele, uma tela que ignorasse o tempo real inteiro
 //      passaria nas duas de cima;
 //   4. em "Antigas", a mesma coisa — o outro sentido também era sobrescrito.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -109,8 +109,8 @@ const ordemNaTela = (page) => page.$$eval("[data-conversa-id]",
 const soAsPlantadas = (ids) => ids.filter((id) => id.startsWith("cv-f"));
 
 async function escolherOrdem(page, chave) {
-  await page.locator("[data-ordem]").first().click();
-  await page.waitForTimeout(300);
+  // Desde 02/12 a ordem mora na seção Ordem do painel de Filtros.
+  await abrirFiltros(page, "ordem");
   const opcao = page.locator(`[data-ordem-opcao="${chave}"]`);
   if (!(await opcao.count())) return false;
   await opcao.first().click();

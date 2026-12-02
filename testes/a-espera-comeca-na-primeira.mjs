@@ -27,7 +27,7 @@
 // E a terceira metade, que não é sobre ordem: SEM O SQL RODADO, a ordem nova
 // nem é oferecida. Ela pede uma coluna que não existe, e uma consulta que
 // falha não devolve "sem ordem" — devolve lista de conversas NENHUMA.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -146,8 +146,8 @@ const nomesNaTela = (page) => page.locator("[data-conversa-nome]").allTextConten
 const posicao = (nomes, quem) => nomes.findIndex((n) => n.includes(quem));
 
 async function escolherOrdem(page, chave) {
-  await page.locator("[data-ordem]").first().click();
-  await page.waitForTimeout(300);
+  // Desde 02/12 a ordem mora na seção Ordem do painel de Filtros.
+  await abrirFiltros(page, "ordem");
   const opcao = page.locator(`[data-ordem-opcao="${chave}"]`);
   if (!(await opcao.count())) return false;
   await opcao.first().click();
@@ -199,12 +199,14 @@ console.log("\nNa ordem NOVA, quem espera há mais tempo sobe — mesmo tendo es
     // A PÍLULA DIZ EM QUE ORDEM A LISTA ESTÁ. Contrato antigo desta tela: um
     // controle que troca e não conta o estado transforma "achei estranho" em
     // "está quebrado".
-    ok("e a pílula da ordem passa a dizer 'Esperando'",
-       (await page.locator("[data-ordem]").first().innerText()).includes("Esperando"));
+    // Desde 02/12 quem diz a ordem é o botão Filtros (o título lista o que
+    // está ligado), e não mais uma pílula.
+    ok("e o botão Filtros passa a dizer 'Esperando'",
+       ((await page.locator("[data-filtros-botao]").first().getAttribute("title")) || "").includes("Esperando"));
   } else {
     ok("A vem antes de C — a fila é pela espera, não pela última mensagem", false);
     ok("e quem já foi respondido fica DEPOIS dos dois", false);
-    ok("e a pílula da ordem passa a dizer 'Esperando'", false);
+    ok("e o botão Filtros passa a dizer 'Esperando'", false);
   }
   ok("sem erro de JavaScript no caminho", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
@@ -310,8 +312,7 @@ console.log("\nSem o SQL rodado, a ordem nova nem é oferecida");
   const { ctx, page, estouros } = await abrirPainel({ semColuna: true, semente: SEMENTE });
   const nomes = await nomesNaTela(page);
   ok("a lista de conversas continua de pé", nomes.length > 0, `${nomes.length} conversas`);
-  await page.locator("[data-ordem]").first().click();
-  await page.waitForTimeout(300);
+  await abrirFiltros(page, "ordem");
   ok("a ordem 'Esperando há mais tempo' NÃO aparece no menu",
      (await page.locator('[data-ordem-opcao="esperando"]').count()) === 0);
   // E AS DUAS DE SEMPRE CONTINUAM. Esconder a nova não pode virar esconder o

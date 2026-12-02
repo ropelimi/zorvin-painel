@@ -10,7 +10,7 @@
 // Esta prova confere cada um, e reprova no painel de antes:
 //   1. a marca "Ropelimi Zorvin" inteira no topo da lista, encolhendo a 320
 //      (a tela dizia "Ropelimi Zor") e com os 19 pontos de sempre a 360;
-//   2. o menu da seta da fita dentro da tela a 320 (passava da borda), e com
+//   2. o menu da seta da fita (desde 02/12, o painel de filtros) dentro da tela a 320 (passava da borda), e com
 //      os 250 pontos de sempre no computador;
 //   3. as abas da Mídia no celular: inteiras, pintadas e numa linha própria
 //      (a 320 o começo de "Mídias" ficava fora da fita, sem como rolar até
@@ -24,7 +24,7 @@
 //      três medalhas do pódio, nos dois temas;
 //   6. os atalhos do Painel, no celular, esmaecendo na ponta (rolam de lado,
 //      e "Proto" cortado seco se lia como tela quebrada).
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -101,7 +101,7 @@ async function esperar(fn, ms = 8000) {
     await new Promise((r) => setTimeout(r, 150));
   }
 }
-const naoRolaDeLado = (page) => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+const naoRolaDeLado = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1);
 
 // O CONTRASTE DA WCAG, com o fundo do primeiro ancestral de fundo sólido.
 const CONTA_DO_CONTRASTE = `
@@ -158,25 +158,24 @@ for (const largura of [320, 360, 390, 1366]) {
 }
 
 // ==================================================================
-console.log("\n2. O menu da seta da fita cabe na tela");
+console.log("\n2. O painel de filtros (que absorveu o menu da seta da fita, 02/12) cabe na tela");
 for (const largura of [320, 390, 1366]) {
   const { ctx, page, estouros } = await abrir({ largura, altura: largura < 768 ? 700 : 900 });
-  const abriu = await clicar(page.locator("[data-mais-filtros]"));
+  const abriu = await abrirFiltros(page, "tags");
   const menu = page.locator("[data-menu-mais-filtros]");
   ok(`a ${largura}: o menu abre`, abriu && await esperar(async () => (await menu.count()) === 1));
+  ok(`a ${largura}: a seta da fita não volta`, (await page.locator("[data-mais-filtros], [data-fita-de-filtros]").count()) === 0);
   if (await menu.count()) {
     const m = await page.evaluate(() => {
-      const e = document.querySelector("[data-menu-mais-filtros]").getBoundingClientRect();
-      const f = document.querySelector("[data-fita-de-filtros]");
-      const fr = f ? f.getBoundingClientRect() : null;
-      return { l: e.left, r: e.right, w: e.width, W: innerWidth, fita: fr && { l: fr.left, r: fr.right } };
+      const e = document.querySelector("[data-painel-de-filtros]").getBoundingClientRect();
+      const col = document.querySelector("[data-lista-de-conversas]").getBoundingClientRect();
+      return { l: e.left, r: e.right, w: e.width, W: document.documentElement.clientWidth, col: { l: col.left, r: col.right } };
     });
-    ok(`a ${largura}: o menu termina dentro da tela`, m.l >= -0.5 && m.r <= m.W + 0.5, q(m));
-    ok(`a ${largura}: e dentro da coluna da lista`, !m.fita || (m.r <= m.fita.r + 0.5 && m.l >= m.fita.l - 0.5), q(m));
-    // No computador, o tamanho de sempre: 250 de largura e a borda (252).
-    // No celular, a folga dos dois lados da fita (12 à esquerda, e a borda à direita).
-    ok(largura >= 768 ? `a ${largura}: com o tamanho de sempre (250 e a borda)` : `a ${largura}: com folga dos dois lados da fita`,
-       largura >= 768 ? Math.abs(m.w - 252) < 1 : (!!m.fita && m.l - m.fita.l >= 11 && m.fita.r - m.r >= 9), q(m));
+    ok(`a ${largura}: o painel termina dentro da tela`, m.l >= -0.5 && m.r <= m.W + 0.5, q(m));
+    // No computador ele cabe na coluna da lista (não derrama sobre a conversa);
+    // no celular a coluna é a tela, e o painel de 300 só precisa caber nela.
+    ok(largura >= 768 ? `a ${largura}: e dentro da coluna da lista` : `a ${largura}: e a página não rola de lado`,
+       largura >= 768 ? (m.r <= m.col.r + 0.5 && m.l >= m.col.l - 0.5) : await naoRolaDeLado(page), q(m));
     const pintado = await page.evaluate(() => {
       const op = [...document.querySelectorAll("[data-menu-mais-filtros] button")].find((b) => /Todas as conversas|Grupos/.test(b.innerText));
       if (!op) return null;

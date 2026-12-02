@@ -27,7 +27,7 @@
 // Configurações e de Departamentos e acessos, e as cinco telas. A varredura
 // completa (cada botão de cada lugar, em seis larguras) foi feita uma vez, e
 // está contada no CLAUDE.md; esta prova é a parte dela que fica.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -77,9 +77,12 @@ const DEPS = ["Departamentos e telefones", "Atendentes", "Distribuição", "Fora
 const TODAS = [[360, 780]], TAMBEM_320 = [[360, 780], [320, 568]];
 const ESTADOS = [
   ["a lista", async () => true, TAMBEM_320],
-  ["o menu da ordem", (p) => clicar(p, "[data-ordem]"), TAMBEM_320, "[data-menu-ordem]"],
-  ["o menu da seta dos filtros", (p) => clicar(p, "[data-mais-filtros]"), TAMBEM_320, "[data-menu-mais-filtros]"],
-  ["o seletor de responsáveis", (p) => clicar(p, "[data-seletor-de-responsaveis]"), TAMBEM_320, "[data-menu-responsaveis]"],
+  // A ORDEM, A SETA E O SELETOR DE RESPONSÁVEIS viraram seções do painel
+  // "Filtros" (02/12); cada uma é aberta e medida lá dentro.
+  ["o painel de filtros", (p) => abrirFiltros(p), TAMBEM_320, "[data-painel-de-filtros]"],
+  ["o menu da ordem", (p) => abrirFiltros(p, "ordem"), TAMBEM_320, "[data-menu-ordem]"],
+  ["o menu da seta dos filtros", (p) => abrirFiltros(p, "tags"), TAMBEM_320, "[data-menu-mais-filtros]"],
+  ["o seletor de responsáveis", (p) => abrirFiltros(p, "responsavel"), TAMBEM_320, "[data-menu-responsaveis]"],
   ["a nova conversa", (p) => clicar(p, '[aria-label="Nova conversa"]'), TODAS],
   ["o menu ⋮ do topo", (p) => clicar(p, "[data-menu-do-topo]"), TAMBEM_320],
   ["a conversa", abrirConversa, TAMBEM_320, "[data-campo]"],
@@ -139,7 +142,10 @@ function medir() {
     }
   }
   // Os menus que abrem para baixo, abertos agora, cabem na altura.
-  const embaixo = [...document.querySelectorAll("[data-menu-conversa], [data-menu-ordem], [data-menu-responsaveis]")]
+  // Dentro do painel "Filtros" (02/12) a ordem e os responsáveis rolam com o
+  // painel, que é a caixa que tem de caber: mede-se o painel, e não a seção.
+  const embaixo = [...new Set([...document.querySelectorAll("[data-menu-conversa], [data-menu-ordem], [data-menu-responsaveis], [data-painel-de-filtros]")]
+    .map((m) => m.closest("[data-painel-de-filtros]") || m))]
     .filter(visivel).map((m) => ({ m, r: m.getBoundingClientRect() })).filter(({ r }) => r.bottom > H + 1)
     .map(({ m, r }) => `${desc(m)} até ${Math.round(r.bottom)}`);
   return { W, H, conteudo: Math.max(de.scrollWidth, document.body.scrollWidth), janela: innerWidth,

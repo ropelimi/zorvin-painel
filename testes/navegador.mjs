@@ -107,3 +107,27 @@ export async function guiaQueAbre(ctx, gesto, prazo = 10000) {
   if (nova) await nova.waitForLoadState("domcontentloaded").catch(() => {});
   return nova;
 }
+
+// O PAINEL DE FILTROS DA LISTA (02/12): o "Responsável" do alto da lista
+// virou "Filtros", com quatro seções em sanfona — "departamentos",
+// "responsavel", "tags" e "ordem". Abre o painel (se ainda não estiver aberto)
+// e a seção pedida (se ainda não estiver aberta). Devolve se a seção abriu: a
+// prova que confere um painel que não existe reprova pelo nome, em vez de
+// esperar 30 segundos.
+export async function abrirFiltros(page, secao = null) {
+  const painel = page.locator("[data-painel-de-filtros]");
+  if (!(await painel.count())) {
+    const botao = page.locator("[data-filtros-botao]");
+    if (!(await botao.count())) return false;
+    await botao.first().click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  if (!secao) return (await painel.count()) > 0;
+  const caixa = page.locator(`[data-filtro-secao="${secao}"]`);
+  if (!(await caixa.count())) return false;
+  if ((await caixa.getAttribute("data-secao-aberta")) !== "sim") {
+    await page.locator(`[data-filtro-secao-botao="${secao}"]`).click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  return (await caixa.getAttribute("data-secao-aberta").catch(() => null)) === "sim";
+}

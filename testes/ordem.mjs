@@ -9,7 +9,12 @@
 // virar o que já está na tela mostraria "a mais antiga das 200 que vieram", que
 // numa conta com mil conversas não é a mais antiga de nada — uma resposta
 // errada com cara de certa, e justamente para essa pergunta que o filtro serve.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+//
+// DESDE 02/12 A ORDEM MORA NO PAINEL DE FILTROS (pedido do Rodrigo: o
+// "Responsável" virou "Filtros", com Departamentos, Responsável, Tags e
+// Ordem). A pílula saiu; quem diz a ordem que está valendo é o resumo da
+// seção Ordem, e o botão Filtros quando ela não é a de sempre.
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -28,7 +33,17 @@ await page.goto(ENDERECO);
 await page.waitForSelector("[data-conversa-nome]");
 await page.waitForTimeout(1200);
 
-const pilula = page.locator("[data-ordem]");
+/** O que a seção Ordem do painel diz que está valendo (abre o painel). */
+async function oQueDiz() {
+  await abrirFiltros(page, "ordem");
+  return (await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "")).trim();
+}
+async function fecharFiltros() {
+  if (await page.locator("[data-painel-de-filtros]").count()) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(250);
+  }
+}
 
 /** As datas de atividade da lista, na ordem em que estão na tela. */
 async function datasDaLista() {
@@ -56,10 +71,12 @@ function estaOrdenada(linhas, crescente) {
   return null;
 }
 
-console.log("\nA pílula está lá e diz qual ordem está valendo");
+console.log("\nA seção Ordem está lá e diz qual ordem está valendo");
 {
-  ok("existe o filtro de ordem", await pilula.count() === 1);
-  const texto = (await pilula.innerText()).trim();
+  ok("a pílula de antes saiu", await page.locator("[data-ordem]").count() === 0);
+  ok("existe a seção Ordem no painel de Filtros", await abrirFiltros(page, "ordem"));
+  const texto = await oQueDiz();
+  await fecharFiltros();
   ok("e ele começa nas mais recentes", /recentes/i.test(texto), `dizia: "${texto}"`);
   // UM BOTÃO QUE SÓ TROCA E NÃO CONTA EM QUE ESTADO ESTÁ transforma "achei
   // estranho" em "está quebrado". Por isso ele escreve a ordem, e não é só
@@ -78,8 +95,7 @@ console.log("\nAs mais recentes primeiro — a ordem de sempre");
 
 console.log("\nTrocar para as mais antigas vira a lista");
 {
-  await pilula.click();
-  await page.waitForTimeout(400);
+  await abrirFiltros(page, "ordem");
   const menu = page.locator("[data-menu-ordem]");
   ok("o menu abre", await menu.count() === 1);
   const texto = (await menu.innerText()).replace(/\s+/g, " ");
@@ -93,8 +109,13 @@ console.log("\nTrocar para as mais antigas vira a lista");
   await page.locator('[data-ordem-opcao="antigas"]').click();
   await page.waitForTimeout(1500);
 
-  const t2 = (await pilula.innerText()).trim();
-  ok("a pílula passa a dizer 'Mais antigas'", /antigas/i.test(t2), `dizia: "${t2}"`);
+  ok("escolher fecha o painel", await page.locator("[data-painel-de-filtros]").count() === 0);
+  const titulo = await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => "");
+  ok("o botão Filtros diz que a ordem está ligada", /antigas/i.test(titulo || "")
+     && (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "ligados", titulo);
+  const t2 = await oQueDiz();
+  await fecharFiltros();
+  ok("a seção passa a dizer 'Mais antigas'", /antigas/i.test(t2), `dizia: "${t2}"`);
 
   const linhas = await datasDaLista();
   const quebra = estaOrdenada(linhas, true);
@@ -147,7 +168,8 @@ console.log("\nA escolha sobrevive a recarregar a página");
   await page.reload();
   await page.waitForSelector("[data-conversa-nome]");
   await page.waitForTimeout(1500);
-  const texto = (await page.locator("[data-ordem]").innerText()).trim();
+  const texto = await oQueDiz();
+  await fecharFiltros();
   ok("depois de recarregar, continua nas mais antigas", /antigas/i.test(texto),
      `dizia: "${texto}"`);
   const linhas = await datasDaLista();
@@ -157,51 +179,44 @@ console.log("\nA escolha sobrevive a recarregar a página");
 
 console.log("\nE dá para voltar");
 {
-  await page.locator("[data-ordem]").click();
-  await page.waitForTimeout(400);
+  await abrirFiltros(page, "ordem");
   await page.locator('[data-ordem-opcao="recentes"]').click();
   await page.waitForTimeout(1500);
   const linhas = await datasDaLista();
   const quebra = estaOrdenada(linhas, false);
   ok("volta para as mais recentes", quebra === null, quebra || "");
-  const texto = (await page.locator("[data-ordem]").innerText()).trim();
-  ok("e a pílula acompanha", /recentes/i.test(texto), `dizia: "${texto}"`);
+  const texto = await oQueDiz();
+  await fecharFiltros();
+  ok("e a seção acompanha", /recentes/i.test(texto), `dizia: "${texto}"`);
+  ok("e o botão Filtros volta a não ter nada ligado",
+     (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "nenhum");
 }
 
 // ------------------------------------------------------------------
-console.log("\nA pílula PARECE escolhida nas três ordens");
+console.log("\nA ordem escolhida PARECE escolhida nas três ordens");
 {
-  // RELATO DO RODRIGO, 29/09, com três fotos: "'Recentes' e 'Esperando'
-  // quando estão selecionados, não parece que estão selecionados, pois não
-  // possuem cor de fundo".
-  //
-  // Ela pintava de verde só o `antigas` — sobra de quando havia DUAS ordens e
-  // o verde queria dizer "não é a de sempre". Com três, `esperando` é a que
-  // mais vira a lista do avesso e era a que menos aparecia.
-  //
-  // A RÉGUA SAI DA PRÓPRIA TELA, e não de um valor copiado para cá: a
-  // conferência compara com a pílula ATIVA da fita de filtros, que é o jeito
-  // da casa de dizer "escolhida". Escrever a cor à mão aqui seria uma segunda
-  // definição dela, para divergir no dia em que o tema mudar.
-  const fundoDaEscolhida = await page.evaluate(() => {
-    const ativa = [...document.querySelectorAll("[data-fita-de-filtros] [data-aba]")]
-      .find((b) => getComputedStyle(b).backgroundColor !== "rgba(0, 0, 0, 0)");
-    return ativa ? getComputedStyle(ativa).backgroundColor : null;
-  });
-  ok("achei na fita a cor de 'pílula escolhida'", !!fundoDaEscolhida, String(fundoDaEscolhida));
-
+  // RELATO DO RODRIGO, 29/09: "'Recentes' e 'Esperando' quando estão
+  // selecionados, não parece que estão selecionados". Desde 02/12 não há
+  // pílula: a ordem é uma lista no painel de Filtros, e a régua continua a
+  // mesma — as TRÊS, escolhidas, têm o MESMO jeito de escolhida (fundo e
+  // `aria-selected`), e nenhuma das não escolhidas o tem.
   const escolher = async (regra) => {
-    await page.locator("[data-ordem]").click();
-    await page.waitForTimeout(300);
-    const op = page.locator("[data-menu-ordem] button").filter({ hasText: regra });
+    await abrirFiltros(page, "ordem");
+    const op = page.locator("[data-menu-ordem] [data-ordem-opcao]").filter({ hasText: regra });
     if (await op.count() === 0) return null;
     await op.first().click();
     await page.waitForTimeout(600);
-    return page.evaluate(() => {
-      const b = document.querySelector("[data-ordem]");
-      const cs = getComputedStyle(b);
-      return { diz: b.innerText.trim(), fundo: cs.backgroundColor, cor: cs.color };
+    await abrirFiltros(page, "ordem");
+    const v = await page.evaluate(() => {
+      const ops = [...document.querySelectorAll("[data-menu-ordem] [data-ordem-opcao]")];
+      const sel = ops.filter((b) => b.getAttribute("aria-selected") === "true");
+      const outras = ops.filter((b) => b.getAttribute("aria-selected") !== "true");
+      return { escolhidas: sel.length, fundo: sel[0] ? getComputedStyle(sel[0]).backgroundColor : null,
+               fundosDasOutras: outras.map((b) => getComputedStyle(b).backgroundColor) };
     });
+    v.diz = (await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "")).trim();
+    await fecharFiltros();
+    return v;
   };
 
   const vistas = [];
@@ -210,19 +225,17 @@ console.log("\nA pílula PARECE escolhida nas três ordens");
     const v = await escolher(regra);
     if (!v) { console.log(`     ${nome}: não é oferecida nesta bancada`); continue; }
     vistas.push({ nome, ...v });
-    console.log(`     ${nome.padEnd(10)} fundo ${v.fundo} | texto ${v.cor} | diz "${v.diz}"`);
+    console.log(`     ${nome.padEnd(10)} fundo ${v.fundo} | diz "${v.diz}"`);
   }
 
-  // O TAMANHO VAI JUNTO: `.every` numa lista vazia devolve `true`, e a
-  // conferência passaria sem olhar nada — foi assim que o vigia
-  // `provas-que-reprovam` me pegou em 29/09.
+  // O TAMANHO VAI JUNTO: `.every` numa lista vazia devolve `true`.
   ok("as três ordens foram exercitadas", vistas.length === 3,
      JSON.stringify(vistas.map((v) => v.nome)));
-  ok("as TRÊS têm cor de fundo de escolhida, e é a mesma da fita",
-     vistas.length === 3 && vistas.every((v) => v.fundo === fundoDaEscolhida),
-     JSON.stringify(vistas));
-  // E A PALAVRA CONTINUA LÁ. A cor é o reforço; quem DIZ em que ordem a lista
-  // está é o texto, e é ele que serve a quem não distingue a cor.
+  ok("nas três há uma escolhida só, com cor de fundo, e é a mesma",
+     vistas.length === 3 && vistas.every((v) => v.escolhidas === 1 && v.fundo && v.fundo !== "rgba(0, 0, 0, 0)"
+       && v.fundo === vistas[0].fundo), JSON.stringify(vistas));
+  ok("e as não escolhidas não têm esse fundo",
+     vistas.length === 3 && vistas.every((v) => v.fundosDasOutras.every((f) => f !== v.fundo)), JSON.stringify(vistas));
   ok("e cada uma continua escrevendo a ordem",
      vistas.length === 3 && vistas.every((v) => v.diz.length > 5),
      JSON.stringify(vistas.map((v) => v.diz)));

@@ -27,7 +27,11 @@
 // O QUE ESTA PROVA GUARDA, filtro por filtro: enquanto procura, "procurando";
 // se falhou, a falha (com a faixa); só depois da resposta, a frase de
 // ausência DAQUELE filtro — e o contraste de cada um, com o banco respondendo.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+//
+// DESDE 02/12 a gaveta da seta é a seção Tags do painel de Filtros, "Não
+// lidas" e "Arquivadas" são ícones da fileira, e "Tudo" (o filtro desligado)
+// é a opção "Todas as conversas" da seção Tags (`semFiltro`).
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -71,9 +75,14 @@ async function irPara(page, telefone) {
   return r;
 }
 async function naGaveta(page, seletor) {
-  if (!(await clicar(page, "[data-mais-filtros]"))) return false;
-  await page.waitForTimeout(300);
+  if (!(await abrirFiltros(page, "tags"))) return false;
   return clicar(page, seletor);
+}
+/** O filtro desligado: a aba de sempre, e "Todas as conversas" nas Tags. */
+async function semFiltro(page) {
+  await clicar(page, '[data-icone-da-lista="aberto"]');
+  await page.waitForTimeout(200);
+  await naGaveta(page, "[data-todas-as-tags]");
 }
 const recado = (page) => page.evaluate(() => {
   const r = document.querySelector("[data-recado-da-lista]");
@@ -116,8 +125,7 @@ console.log("\n1 e 2. “Minhas conversas” saiu da gaveta (06/11)");
 // garantia de que a gaveta não o oferece de novo.
 {
   const { ctx, page, estouros } = await abrir();
-  ok("abri a gaveta", await clicar(page, "[data-mais-filtros]"));
-  await page.waitForTimeout(300);
+  ok("abri a gaveta (a seção Tags dos Filtros)", await abrirFiltros(page, "tags"));
   ok("e ela não oferece mais “Minhas conversas”",
      (await page.locator("[data-menu-mais-filtros]").count()) === 1 && (await page.locator("[data-minhas-opcao]").count()) === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -143,7 +151,7 @@ console.log("\n3. “Grupos”");
   ok("e nada de faixa, com tudo respondendo", (await faixa(page)) === 0);
 
   await normal(page);
-  await clicar(page, '[data-aba="tudo"]');
+  await semFiltro(page);
   await page.waitForTimeout(600);
   await quebrar(page, ["contatos"]);
   await naGaveta(page, "[data-grupos-opcao]");
@@ -172,7 +180,7 @@ console.log("\n4. “Com tarefa para hoje”");
   // AS TAREFAS VÊM, E A CONVERSA DELA (fora das páginas) NÃO: era "Nenhuma
   // conversa deste telefone com tarefa", com a tarefa a uma consulta dali.
   await normal(page);
-  await clicar(page, '[data-aba="tudo"]');
+  await semFiltro(page);
   await page.waitForTimeout(600);
   await quebrar(page, ["conversas"]);
   await naGaveta(page, "[data-tarefas-opcao]");
@@ -182,7 +190,7 @@ console.log("\n4. “Com tarefa para hoje”");
 
   // E O CONTRASTE: com tudo respondendo, a conversa lá do fundo aparece.
   await normal(page);
-  await clicar(page, '[data-aba="tudo"]');
+  await semFiltro(page);
   await page.waitForTimeout(600);
   await clicar(page, "[data-tentar-leituras]");
   await page.waitForTimeout(1500);
@@ -273,13 +281,19 @@ console.log("\n7. “Favoritas” saiu da fita (24/11), e a pasta de arquivadas 
   const { ctx, page, estouros } = await abrir();
   await page.evaluate(() => { globalThis.__TABELAS.conversas.find((c) => c.id === "a13-c450").favorita = true; });
   ok("fui ao telefone de 1.200 conversas", await irPara(page, "Arquivo"));
-  ok("a fita tem “Tudo” e “Não lidas”", (await page.locator('[data-fita-de-filtros] [data-aba="tudo"]').count()) === 1
-     && (await page.locator('[data-fita-de-filtros] [data-aba="naolidas"]').count()) === 1);
+  // A fita saiu em 02/12: "Não lidas" é um ícone da fileira, e "Favoritas"
+  // não está nem na fileira nem no painel de Filtros.
+  ok("a fileira tem “Não lidas”, e a fita saiu", (await page.locator('[data-icones-da-lista] [data-aba="naolidas"]').count()) === 1
+     && (await page.locator("[data-fita-de-filtros]").count()) === 0);
+  await abrirFiltros(page);
+  const textoDosFiltros = await page.locator("[data-painel-de-filtros]").innerText().catch(() => "");
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
   ok("e não oferece mais “Favoritas”", (await page.locator('[data-aba="favoritas"]').count()) === 0
-     && !/Favoritas/.test(await page.locator("[data-fita-de-filtros]").innerText().catch(() => "")));
+     && !/Favoritas/.test(await page.locator("[data-icones-da-lista]").innerHTML().catch(() => "")) && !/Favoritas/.test(textoDosFiltros));
   ok("a favorita da posição 450 continua fora da lista", !(await idsNaLista(page)).includes("a13-c450"));
 
-  ok("entrei nas arquivadas", await clicar(page, 'text="Arquivadas"'));
+  ok("entrei nas arquivadas", await clicar(page, "[data-icone-arquivadas]"));
   await page.waitForTimeout(3000);
   ok("a arquivada de duzentos dias atrás aparece, e não “Nenhuma conversa arquivada.”",
      (await idsNaLista(page)).includes("a13-arquivada"), `${await marca(page)} ${JSON.stringify(await idsNaLista(page))}`);
@@ -304,18 +318,26 @@ console.log("\n8. “Não lidas” num telefone sem nenhuma, e com o banco falha
   await lento(page, "conversas", 2500);
   ok("escolhi “Não lidas”", await clicar(page, '[data-aba="naolidas"]'));
   await page.waitForTimeout(600);
-  ok("com o banco no ar, a lista diz que procura", (await marca(page)) === "procurando-filtro", String(await marca(page)));
+  // DESDE 02/12 "Não lidas" vale para as três abas: escolhê-la troca também a
+  // pergunta da lista (sem a aba), e o recado pode ser o da troca
+  // ("Carregando as conversas…"). Os dois dizem que procura; nenhum afirma
+  // ausência.
+  const procurando = await marca(page);
+  ok("com o banco no ar, a lista diz que procura", ["procurando-filtro", "trocando-de-aba"].includes(procurando), String(procurando));
   await page.waitForTimeout(4500);
   const r = await recado(page);
   ok("com a resposta, a frase é das não lidas, e não “Nenhuma conversa ainda.”", r && r.marca === "sem-nao-lidas", JSON.stringify(r));
 
   await normal(page);
-  await clicar(page, '[data-aba="tudo"]');
+  await semFiltro(page);
   await page.waitForTimeout(600);
   await quebrar(page, ["conversas"]);
   await clicar(page, '[data-aba="naolidas"]');
   await page.waitForTimeout(2500);
-  ok("a leitura que falhou não vira “nenhuma não lida”", (await marca(page)) === "falhou-filtro", String(await marca(page)));
+  // A falha pode ser a do filtro ou a da lista (a mesma tabela, `conversas`):
+  // as duas dizem que falhou, e nenhuma vira "nenhuma não lida".
+  const falhou = await marca(page);
+  ok("a leitura que falhou não vira “nenhuma não lida”", ["falhou-filtro", "falhou-aba"].includes(falhou), String(falhou));
   ok("e a faixa âmbar acende", (await faixa(page)) === 1);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
@@ -336,8 +358,10 @@ console.log("\n9. “Não lidas” na ordem “Antigas”");
     }
   });
   ok("fui ao telefone de 1.200 conversas", await irPara(page, "Arquivo"));
-  const pilula = await page.locator('[data-aba="naolidas"]').innerText().catch(() => "");
-  ok("a pílula diz quantas não lidas há", /Não lidas \d+/.test(pilula), pilula);
+  // Desde 02/12 o número fica embaixo do ícone "Não lidas".
+  await page.waitForSelector('[data-aba="naolidas"] [data-numero-do-icone]', { timeout: 6000 }).catch(() => {});
+  const pilula = await page.locator('[data-aba="naolidas"] [data-numero-do-icone]').getAttribute("data-numero-do-icone").catch(() => "");
+  ok("o ícone diz quantas não lidas há", /^\d+$/.test(pilula || "") && Number(pilula) > 0, String(pilula));
   ok("escolhi “Não lidas”", await clicar(page, '[data-aba="naolidas"]'));
   await page.waitForTimeout(3500);
   const ids = await idsNaLista(page);

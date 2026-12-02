@@ -218,7 +218,8 @@ const estado = (page) => page.evaluate(() => {
     doBruno: visivel(document.querySelector('[data-msg-id="m-b1"]')),
     telefone,
     aba: document.querySelector('[data-aba-da-situacao][data-aba-ativa="sim"]')?.getAttribute("data-aba-da-situacao") || null,
-    pasta: document.querySelectorAll("[data-vendo-arquivadas]").length === 1,
+    // a pasta é o ícone "Arquivadas" escolhido (desde 02/12 não há o cabeçalho de voltar)
+    pasta: document.querySelector('[data-icone-arquivadas][data-icone-ativo="sim"]') !== null,
     linhaDoOutro: visivel(document.querySelector('[data-conversa-id="cv-c2"]')),
     linhaDoBruno: visivel(document.querySelector('[data-conversa-id="cv-b1"]')),
     aviso: document.querySelector("[data-aviso]")?.innerText || "",
