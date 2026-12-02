@@ -473,24 +473,21 @@ console.log("\n6. A tela de tarefas");
 }
 
 // ------------------------------------------------------------------
-console.log("\n7. O filtro 'Com tarefa para hoje'");
+console.log("\n7. O filtro 'Com tarefa para hoje' saiu do painel de Filtros (02/12)");
+// INVERTIDA, e não apagada. (02/12) pedido do Rodrigo: a seção Tags dos
+// Filtros ficou só com as etiquetas. A cena conferia quais conversas o filtro
+// mostrava (a atrasada, a da colega, sem a de amanhã) e o título do botão;
+// sem a opção na tela, esse estado não se alcança mais. O que fica: com o
+// script 018 no banco (o contraste da cena 1), a opção não volta, e as
+// tarefas continuam à mão pelo sino.
 {
   const { ctx, page, estouros } = await abrirPainel();
+  ok("com as tarefas no banco, o sino está na barra", (await page.locator("[data-abrir-tarefas]").count()) === 1);
   ok("abri a seção Tags dos Filtros", await abrirFiltros(page, "tags"));
-  await clicar(page.locator("[data-tarefas-opcao]"));
-  await page.waitForTimeout(1200);
-  const nomes = await page.locator("[data-conversa-nome]").evaluateAll((els) => els.map((e) => e.getAttribute("data-conversa-nome")));
-  ok("mostra a da tarefa atrasada (minha)", nomes.includes(NOMES.a), JSON.stringify(nomes));
-  ok("e a da colega, que também atrasou", nomes.includes(NOMES.d), JSON.stringify(nomes));
-  ok("NÃO mostra a de amanhã", !nomes.includes(NOMES.b), JSON.stringify(nomes));
-  // A DE HOJE só existe se ainda havia dia quando a semente foi feita; sem
-  // ela, a Carla não tem tarefa para hoje e não pode aparecer.
-  ok(TEM_HOJE ? "mostra a de hoje que ainda não venceu" : "sem tarefa de hoje, a Carla não aparece",
-     TEM_HOJE ? nomes.includes(NOMES.c) : !nomes.includes(NOMES.c), JSON.stringify(nomes));
-  ok("e só elas", nomes.length === (TEM_HOJE ? 3 : 2), JSON.stringify(nomes));
-  // A pílula da seta saiu (02/12): quem diz o filtro é o botão Filtros.
-  ok("o botão Filtros diz o filtro", /tarefa para hoje/i.test(await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => "") || ""),
-     await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => ""));
+  const texto = await page.locator("[data-painel-de-filtros]").innerText().catch(() => "");
+  ok("e ela não oferece mais 'Com tarefa para hoje'",
+     (await page.locator("[data-tarefas-opcao]").count()) === 0 && !/tarefa para hoje/i.test(texto), texto.slice(0, 200));
+  await page.keyboard.press("Escape");
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }

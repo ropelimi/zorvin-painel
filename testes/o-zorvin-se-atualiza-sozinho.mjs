@@ -36,7 +36,7 @@
 //
 // Os nomes são inventados (os repositórios são públicos).
 // ------------------------------------------------------------
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -470,15 +470,16 @@ if (vale("4")) {
 if (vale("5")) {
   console.log("\n5. A volta traz a tela como estava");
   {
-    console.log("   5a. a aba Finalizados e o responsável escolhido");
+    console.log("   5a. a aba Finalizadas e o responsável escolhido");
     const { ctx, page } = await abrir();
     await clicar(page.locator('[data-aba-da-situacao="finalizado"]'), 900);
-    ok("estou nos Finalizados", (await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")) === "true");
+    ok("estou nos Finalizadas", (await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")) === "true");
     // Desde 02/12 o seletor de responsáveis é a seção Responsável do painel
     // de Filtros, e quem diz a escolha é o botão Filtros (o `title`).
     await abrirFiltros(page, "responsavel");
     ok("marquei a Jenifer", await clicar(page.locator(`[data-responsavel-opcao="${JEN}"]`), 500));
-    await page.keyboard.press("Escape").catch(() => {});
+    // (02/12) a escolha só vale com o "Pronto" (o Esc a descartaria).
+    await aplicarFiltros(page);
     await page.waitForTimeout(500);
     const BOTAO = "[data-filtros-botao]";
     const titulo = async () => (await attr(page, BOTAO, "title")) || "";
@@ -487,9 +488,9 @@ if (vale("5")) {
     ok("escondida, a aba recarrega", await esperar(async () => (await cargas(page)) === 2, 8000), `cargas: ${await cargas(page)}`);
     await depoisDaRecarga(page, "[data-abas-da-situacao]");
     await page.waitForTimeout(600);
-    ok("e volta nos Finalizados", (await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")) === "true",
+    ok("e volta nos Finalizadas", (await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")) === "true",
        q(await attr(page, '[data-aba-da-situacao="finalizado"]', "aria-selected")));
-    // A LISTA PODE VOLTAR VAZIA (os Finalizados da Jenifer, na bancada, não
+    // A LISTA PODE VOLTAR VAZIA (os Finalizadas da Jenifer, na bancada, não
     // têm conversa nenhuma), e o seletor tem de continuar à vista: é nele que
     // se vê, e se desfaz, a escolha que esvaziou a lista.
     await esperar(async () => (await conta(page, BOTAO)) > 0, 6000);

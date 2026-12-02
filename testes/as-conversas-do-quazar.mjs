@@ -297,7 +297,7 @@ console.log("\n2. A tela: a espera, as escolhas e cada linha");
      q(await campo(page, "cv-qz-3", "equipe-entrou")));
   ok("sem responsável", /sem responsável/.test(await campo(page, "cv-qz-3", "responsavel-do-quazar")), q(await campo(page, "cv-qz-3", "responsavel-do-quazar")));
   ok("a do SAC: o telefone, a aba e \"com você\"",
-     (await campo(page, "cv-qz-o", "telefone-do-quazar")) === "SAC" && /Finalizados/.test(await campo(page, "cv-qz-o", "aba-do-quazar"))
+     (await campo(page, "cv-qz-o", "telefone-do-quazar")) === "SAC" && /Finalizadas/.test(await campo(page, "cv-qz-o", "aba-do-quazar"))
        && /com você desde 19\/11/.test(await campo(page, "cv-qz-o", "responsavel-do-quazar")),
      q([await campo(page, "cv-qz-o", "telefone-do-quazar"), await campo(page, "cv-qz-o", "aba-do-quazar"), await campo(page, "cv-qz-o", "responsavel-do-quazar")]));
 
@@ -310,7 +310,7 @@ console.log("\n2. A tela: a espera, as escolhas e cada linha");
      q(await campo(page, "cv-qz-0", "frase-da-espera")));
   ok("conta as mensagens do Quazar dos dois momentos", /^2 mensagens do Quazar$/.test(await campo(page, "cv-qz-0", "quantas-do-quazar")),
      q(await campo(page, "cv-qz-0", "quantas-do-quazar")));
-  ok("e a aba Novos", /Novos/.test(await campo(page, "cv-qz-0", "aba-do-quazar")), q(await campo(page, "cv-qz-0", "aba-do-quazar")));
+  ok("e a aba Novas", /Novas/.test(await campo(page, "cv-qz-0", "aba-do-quazar")), q(await campo(page, "cv-qz-0", "aba-do-quazar")));
   await clicar(page.locator('[data-ver-conversa-do-quazar="cv-qz-0"]'));
   await esperar(page, '[data-mensagens-do-quazar="cv-qz-0"] [data-mensagem-da-conversa-do-quazar]', 6000);
   const noite = await texto(page.locator('[data-mensagens-do-quazar="cv-qz-0"]'));
@@ -401,7 +401,11 @@ const idsDaLista = (page) => page.evaluate(() =>
   // 080 da ponte), e a do SAC entra: eram 3, são 4.
   await page.waitForFunction(() => document.querySelector("[data-conversas-do-quazar]"), null, { timeout: 8000 }).catch(() => {});
   const qtd = await texto(page.locator("[data-conversas-do-quazar]"));
-  ok("mostra quantas conversas o Quazar tem em todos os telefones (4, com a do SAC)", qtd.trim() === "4", q(qtd));
+  // E DESDE 02/12 O NÚMERO É "DESTE TELEFONE/DE TODOS": 3 aqui, 4 em todos.
+  ok("mostra quantas conversas o Quazar tem neste telefone e em todos (3/4, com a do SAC)", qtd.trim() === "3/4", q(qtd));
+  ok("e o title diz o que é cada número",
+     /3 conversas neste telefone, de 4 conversas em todos os telefones/.test(await attr(page.locator("[data-conversas-do-quazar]"), "title") || ""),
+     q(await attr(page.locator("[data-conversas-do-quazar]"), "title")));
   const antesDasPessoas = await page.evaluate(() => {
     const o = document.querySelector("[data-menu-quem] [data-participou-quazar]");
     const p = document.querySelector("[data-menu-quem] [data-quem]");
@@ -481,7 +485,7 @@ console.log("\n6b. A Vanda (a IA do Vantoro, os avisos automáticos) também, lo
   // automática, e não é da Vanda).
   await page.waitForFunction(() => document.querySelector("[data-conversas-da-vanda]"), null, { timeout: 8000 }).catch(() => {});
   const qtd = await texto(page.locator("[data-conversas-da-vanda]"));
-  ok("mostra quantas conversas a Vanda tem neste telefone (1)", qtd.trim() === "1", q(qtd));
+  ok("mostra quantas conversas a Vanda tem neste telefone e em todos (1/1)", qtd.trim() === "1/1", q(qtd));
   await clicar(op);
   await page.waitForTimeout(1500);
   ok("marcada", (await attr(page.locator("[data-participou-vanda]"), "data-participou-vanda")) === "marcado");

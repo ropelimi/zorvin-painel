@@ -8,7 +8,7 @@
 // esquerda (`conversas.find`). E desde as abas (19/10) a lista vem do banco
 // recortada pela aba — "Em Atendimento", ao abrir. O botão do histórico
 // trocava de telefone e recarregava a lista; a conversa do outro telefone que
-// estava em "Novos", em "Finalizados" ou além das 200 mais recentes não vinha
+// estava em "Novas", em "Finalizadas" ou além das 200 mais recentes não vinha
 // nela, e o clique terminava em "Selecione uma conversa", sem uma palavra.
 //
 // A aba foi consertada pelo link (#281) e pelo histórico (#283), na mesma
@@ -230,7 +230,7 @@ const estado = (page) => page.evaluate(() => {
 for (const [titulo, opcoes, abaEsperada] of [
   ["em atendimento no outro telefone (a de sempre)", { situacao: "aberto" }, "aberto"],
   ["finalizada no outro telefone", { situacao: "finalizado" }, "finalizado"],
-  ["em “Novos” no outro telefone", { situacao: "aguardando" }, "aguardando"],
+  ["em “Novas” no outro telefone", { situacao: "aguardando" }, "aguardando"],
 ]) {
   console.log(`\nA conversa ${titulo} abre`);
   const { ctx, page, estouros } = await abrirPainel(semente(opcoes));
@@ -341,7 +341,7 @@ console.log("\nCom o cliente que NINGUÉM respondeu ainda, o histórico também 
   ok("e continua dizendo que ninguém respondeu", /Ninguém do escritório enviou/.test(frase));
   const e = await estado(page);
   ok("a conversa do outro telefone ABRE", e.doOutro && /CLARA/.test(e.topo), `topo: “${e.topo.slice(0, 60)}”`);
-  ok("na aba dela (Novos)", e.aba === "aguardando", `aba ativa: ${e.aba}`);
+  ok("na aba dela (Novas)", e.aba === "aguardando", `aba ativa: ${e.aba}`);
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();
 }
@@ -361,7 +361,7 @@ console.log("\nA “Nova conversa” com um cliente de conversa finalizada abre"
   ok("cheguei ao contato na agenda", chegou);
   const e = await estado(page);
   ok("a conversa finalizada ABRE", e.doBruno && /BRUNO/.test(e.topo), `topo: “${e.topo.slice(0, 60)}”`);
-  ok("a lista vai para “Finalizados”", e.aba === "finalizado", `aba ativa: ${e.aba}`);
+  ok("a lista vai para “Finalizadas”", e.aba === "finalizado", `aba ativa: ${e.aba}`);
   ok("e mostra a linha dele", e.linhaDoBruno);
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();

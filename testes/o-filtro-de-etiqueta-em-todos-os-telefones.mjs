@@ -8,7 +8,7 @@
 // do telefone dela (`data-selo-do-telefone`), e o clique tem de levar ao
 // telefone dela, já com a conversa aberta — como na busca. As deste telefone
 // vêm primeiro. Sem filtro, a lista volta a ser só deste telefone, sem selo.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -65,6 +65,7 @@ console.log("\n1. A “Urgente” filtrada de outro telefone");
   await abrirFiltros(page, "tags");
   await page.waitForTimeout(300);
   ok("escolhi “Urgente”", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
+  ok("e apertei Pronto (02/12)", await aplicarFiltros(page));
   await page.waitForTimeout(3500);
   const l = await linhas(page);
   const ids = l.map((x) => x.id);

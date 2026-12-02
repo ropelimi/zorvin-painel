@@ -3,8 +3,8 @@
 // Pedido do Rodrigo, com a foto do alto da lista: "Excluir a mensagem
 // 'ATENDENDO COMO' e ao lado no número de telefone colocar uma opção de
 // selecionar o responsável pela conversa. Ao selecionar o responsável,
-// aparecer apenas as conversas do responsável, mostrando em 'Novos', 'Em
-// atendimento', 'Finalizados' e 'Não lidas' apenas as conversas
+// aparecer apenas as conversas do responsável, mostrando em 'Novas', 'Em
+// atendimento', 'Finalizadas' e 'Não lidas' apenas as conversas
 // correspondentes ao responsável selecionado. Precisa ter a possibilidade de
 // selecionar mais de um responsável."
 //
@@ -46,7 +46,7 @@
 // é um ícone da fileira que vale para as TRÊS abas. As conferências do botão
 // de antes foram invertidas para o botão e a seção de agora, e as da pílula
 // "Não lidas" por aba passaram a conferir o número do ícone, das três abas.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -315,14 +315,25 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   ok("cheguei à Jenifer no menu", await marcar(page, JEN));
   let r = await retrato(page);
   ok("marcar NÃO fecha o menu — escolher várias é o pedido", r.menu);
+  // (02/12) MARCAR SÓ MUDA O RASCUNHO: a seção diz a Jenifer, e o botão (o que
+  // está APLICADO) continua sem filtro até o "Pronto".
+  const resumoDoRascunho = await page.locator('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]').textContent().catch(() => "");
+  ok("(02/12) antes do Pronto, a seção diz a Jenifer e o botão continua sem filtro",
+     /JENIFER/.test(resumoDoRascunho || "") && r.rotulo === "Todos", JSON.stringify({ resumoDoRascunho, rotulo: r.rotulo }));
+  // (02/12) O ESC DESCARTA O RASCUNHO: fecha o painel sem aplicar nada.
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+  r = await retrato(page);
+  ok("(02/12) o Esc fecha o painel e descarta a escolha", !r.menu && r.rotulo === "Todos", JSON.stringify({ menu: r.menu, rotulo: r.rotulo }));
+  await marcar(page, JEN);
+  await aplicarFiltros(page);
   await assentar(page);
   r = await retrato(page);
   ok("o botão diz o nome dela", r.rotulo === "JENIFER" && r.estado === "escolhidos", JSON.stringify({ rotulo: r.rotulo, estado: r.estado }));
   ok("e o porquê, no título do botão", /Filtros ligados — Responsável: JENIFER/.test(r.titulo), r.titulo);
   let nomes = await nomesNaLista(page);
   ok("“Em Atendimento” mostra só as conversas dela", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
-  ok("os números das abas são os dela: Novos 1, Em Atendimento 1, Finalizados 1",
+  ok("os números das abas são os dela: Novas 1, Em Atendimento 1, Finalizadas 1",
      mesmasAbas(r.abas, { aguardando: 1, aberto: 1, finalizado: 1 }), JSON.stringify(r.abas));
   ok("e “Não lidas” conta só as dela, nas três abas: 2 (Joana e Julio)", r.naoLidas === 2, String(r.naoLidas));
   const ultima = (await pedidas(page)).pop() || {};
@@ -332,13 +343,13 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   await irParaAba(page, "aguardando");
   nomes = await nomesNaLista(page);
   r = await retrato(page);
-  ok("“Novos” mostra só a dela", nomes.length === 1 && nomes[0] === P.julio.nome, JSON.stringify(nomes));
+  ok("“Novas” mostra só a dela", nomes.length === 1 && nomes[0] === P.julio.nome, JSON.stringify(nomes));
   ok("e “Não lidas” não muda com a aba: vale para as três", r.naoLidas === 2, String(r.naoLidas));
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
   r = await retrato(page);
-  ok("“Finalizados” mostra só a dela", nomes.length === 1 && nomes[0] === P.jaci.nome, JSON.stringify(nomes));
-  ok("e em Finalizados, sem não lida ali, “Não lidas” continua dizendo as das três abas", r.naoLidas === 2, String(r.naoLidas));
+  ok("“Finalizadas” mostra só a dela", nomes.length === 1 && nomes[0] === P.jaci.nome, JSON.stringify(nomes));
+  ok("e em Finalizadas, sem não lida ali, “Não lidas” continua dizendo as das três abas", r.naoLidas === 2, String(r.naoLidas));
 
   // A PÍLULA LIGADA, com a escolha: só as não lidas dela.
   await irParaAba(page, "aberto");
@@ -362,6 +373,8 @@ console.log("\n2b. Enquanto a conta da Jenifer não chega, as abas não ficam co
   const todos = (await retrato(page)).abas;
   ok("começa com os números do telefone inteiro", todos.aberto != null && todos.aberto > 1, JSON.stringify(todos));
   await marcar(page, JEN);
+  // (02/12) A ESCOLHA SÓ VALE COM O "PRONTO": é dele que a conta é pedida.
+  await aplicarFiltros(page);
   const vistos = [];
   const fim = Date.now() + 1100;
   while (Date.now() < fim) {
@@ -369,7 +382,6 @@ console.log("\n2b. Enquanto a conta da Jenifer não chega, as abas não ficam co
     await page.waitForTimeout(60);
   }
   ok("no intervalo, nenhuma aba mostra o número de todos", !vistos.includes(todos.aberto), JSON.stringify(vistos));
-  await page.keyboard.press("Escape");
   const v = await esperarAte(page, () => {
     const n = document.querySelector('[data-aba-da-situacao="aberto"] [data-numero-da-aba]')?.getAttribute("data-numero-da-aba");
     return { pronto: n === "1", n };
@@ -385,7 +397,7 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, ISA);
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   let r = await retrato(page);
   ok("duas pessoas: o botão diz a primeira e quantas mais", r.rotulo === "ISABELA +1", r.rotulo);
@@ -396,7 +408,7 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   ok("e os números são a soma das duas", mesmasAbas(r.abas, { aguardando: 1, aberto: 2, finalizado: 1 }), JSON.stringify(r.abas));
 
   await marcar(page, "sem");
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   r = await retrato(page);
   ok("com as sem responsável: “ISABELA +2”", r.rotulo === "ISABELA +2", r.rotulo);
@@ -415,9 +427,16 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   // DESFAZER TUDO DE UMA VEZ fecha o menu.
   await abrirMenu(page);
   await clicar(page, "[data-responsaveis-todos]");
+  await page.waitForTimeout(300);
+  r = await retrato(page);
+  // (02/12) INVERTIDA: "Todos os responsáveis" não fecha mais o painel, e só
+  // vale com o "Pronto". Até lá, o botão continua dizendo a escolha aplicada.
+  ok("(02/12) “Todos os responsáveis” NÃO fecha o menu, e não aplica antes do Pronto", r.menu && r.rotulo === "ISABELA +2",
+     JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
+  await aplicarFiltros(page);
   await assentar(page);
   r = await retrato(page);
-  ok("“Todos os responsáveis” desfaz a escolha e fecha o menu", r.rotulo === "Todos" && r.estado === "todos" && !r.menu,
+  ok("com o Pronto, “Todos os responsáveis” desfaz a escolha e o painel fecha", r.rotulo === "Todos" && r.estado === "todos" && !r.menu,
      JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
   nomes = await nomesNaLista(page);
   ok("e a minha volta para a lista", nomes.includes(P.rafael.nome));
@@ -433,7 +452,7 @@ console.log("\n4. Só você");
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, EU);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   const r = await retrato(page);
   ok("o botão diz “Você”, e não o seu nome", r.rotulo === "Você", r.rotulo);
@@ -456,7 +475,7 @@ console.log("\n5. O telefone de 1200 conversas: a escolha vai junto, e o BANCO r
     }
   }, JEN);
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   const chegou = await clicar(page, '[data-telefone="Arquivo"]');
   ok("cheguei ao telefone de 1200 conversas", chegou);
@@ -489,7 +508,7 @@ console.log("\n5b. A carteira grande: “Não lidas” pergunta ao banco já rec
     }
   }, JEN);
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   ok("cheguei ao telefone de 1200 conversas", await clicar(page, '[data-telefone="Arquivo"]'));
   await page.waitForTimeout(800);
@@ -519,7 +538,7 @@ console.log("\n6. A busca atravessa a escolha, como atravessa a aba");
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   const caixa = page.locator('input[placeholder^="Buscar por nome"]');
   const temCaixa = (await caixa.count()) > 0;
@@ -563,7 +582,7 @@ console.log("\n7. O tempo real: a conversa passada à Jenifer entra, e a que ela
   await page.waitForTimeout(600);
 
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   let nomes = await nomesNaLista(page);
   ok("começa com a Joana, e sem a Ivone", nomes.includes(P.joana.nome) && !nomes.includes(P.ivone.nome), JSON.stringify(nomes));
@@ -608,6 +627,7 @@ console.log("\n7. O tempo real: a conversa passada à Jenifer entra, e a que ela
   // régua da situação, de 19/10), e isso não é sobre o dono.
   await abrirMenu(page);
   await clicar(page, "[data-responsaveis-todos]");
+  await aplicarFiltros(page);
   await assentar(page);
   await page.waitForTimeout(3200);
   const naLista = (await nomesNaLista(page)).includes(P.ivone.nome);
@@ -635,7 +655,7 @@ async function pelaNovaConversa(page, nome, ct) {
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, ISA);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   ok("cheguei à Ivone pela “Nova conversa”", await pelaNovaConversa(page, P.ivone.nome, `ct-${P.ivone.id}`));
   let r = await retrato(page);
@@ -646,7 +666,7 @@ async function pelaNovaConversa(page, nome, ct) {
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   ok("cheguei à Ivone pela “Nova conversa”, com a Jenifer escolhida", await pelaNovaConversa(page, P.ivone.nome, `ct-${P.ivone.id}`));
   await assentar(page);
@@ -664,11 +684,11 @@ console.log("\n9. A lista vazia diz o que está escolhido");
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, ISA);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   await irParaAba(page, "aguardando");
   let r = await retrato(page);
-  ok("“Novos” vazio diz que é da Isabela", r.marcaDoRecado === "sem-conversa-aguardando"
+  ok("“Novas” vazio diz que é da Isabela", r.marcaDoRecado === "sem-conversa-aguardando"
      && /Mostrando só as conversas em que o responsável é ISABELA\./.test(r.recado || ""), r.recado);
   await irParaAba(page, "aberto");
   await clicar(page, '[data-aba="naolidas"]');
@@ -687,6 +707,7 @@ console.log("\n9. A lista vazia diz o que está escolhido");
   await irParaAba(page, "aguardando");
   await page.waitForTimeout(1800);
   await marcar(page, ISA);
+  await aplicarFiltros(page);
   const marcas = [];
   const fim = Date.now() + 1000;
   while (Date.now() < fim) {
@@ -764,7 +785,7 @@ console.log("\n11. Recarregar volta a mostrar todos");
 {
   const { ctx, page, estouros } = await abrirPainel();
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   ok("escolhida a Jenifer", (await retrato(page)).rotulo === "JENIFER");
   await page.reload();
@@ -814,7 +835,7 @@ for (const [largura, altura] of [[360, 740], [390, 844]]) {
   ok("o menu cabe na tela", Boolean(menu && menu.cabe), JSON.stringify(menu));
   await clicar(page, `[data-responsavel-opcao="${JEN}"]`);
   await page.waitForTimeout(400);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await assentar(page);
   const nomes = await nomesNaLista(page);
   ok("e escolher a Jenifer funciona no celular", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
@@ -829,7 +850,7 @@ console.log("\n13. O banco sem o script 046 da ponte: a lista recorta, e a aba f
   let r = await retrato(page);
   ok("sem escolha, os números de sempre", mesmasAbas(r.abas, await contaNoBanco(page, ADV, null)), JSON.stringify(r.abas));
   await marcar(page, JEN);
-  await page.keyboard.press("Escape");
+  await aplicarFiltros(page);
   await page.waitForTimeout(2500);
   r = await retrato(page);
   const nomes = await nomesNaLista(page);
@@ -840,6 +861,7 @@ console.log("\n13. O banco sem o script 046 da ponte: a lista recorta, e a aba f
   ok("sem acender a faixa âmbar: não é falha, é o banco de antes", !/número de cada aba/i.test(r.faixa), r.faixa);
   await abrirMenu(page);
   await clicar(page, "[data-responsaveis-todos]");
+  await aplicarFiltros(page);
   await assentar(page);
   r = await retrato(page);
   ok("voltando a todos, os números voltam", mesmasAbas(r.abas, await contaNoBanco(page, ADV, null)), JSON.stringify(r.abas));

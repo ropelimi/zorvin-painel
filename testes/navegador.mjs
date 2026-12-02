@@ -114,6 +114,31 @@ export async function guiaQueAbre(ctx, gesto, prazo = 10000) {
 // e a seção pedida (se ainda não estiver aberta). Devolve se a seção abriu: a
 // prova que confere um painel que não existe reprova pelo nome, em vez de
 // esperar 30 segundos.
+/**
+ * O "PRONTO" DO PAINEL DE FILTROS (02/12): desde então o que se escolhe no
+ * painel só vale ao clicar nele. Devolve se clicou.
+ */
+export async function aplicarFiltros(page) {
+  const b = page.locator("[data-aplicar-filtros]");
+  if (!(await b.count())) return false;
+  await b.first().click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  return (await page.locator("[data-painel-de-filtros]").count()) === 0;
+}
+
+/**
+ * Abre o painel de filtros (e a seção, se pedida), escolhe o que `seletor`
+ * acha e aperta "Pronto". Para as provas que só querem o filtro ligado.
+ */
+export async function escolherNoFiltro(page, secao, seletor) {
+  if (!(await abrirFiltros(page, secao))) return false;
+  const el = page.locator(`[data-painel-de-filtros] ${seletor}`);
+  if (!(await el.count())) return false;
+  await el.first().click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(100);
+  return aplicarFiltros(page);
+}
+
 export async function abrirFiltros(page, secao = null) {
   const painel = page.locator("[data-painel-de-filtros]");
   if (!(await painel.count())) {

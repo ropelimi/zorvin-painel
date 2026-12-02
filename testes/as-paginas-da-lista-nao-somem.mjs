@@ -84,7 +84,7 @@ console.log("\n1. A página atrasada que chega depois da releitura da primeira")
   // A PÁGINA 2 DEMORA; e, com ela em voo, uma conversa que a lista não tem
   // ganha mensagem — e a primeira página é relida. Uma mensagem NOSSA (um
   // colega, pelo celular): a do cliente numa conversa que ninguém atendeu a
-  // levaria para "Novos", e a lista de "Em Atendimento" não seria relida.
+  // levaria para "Novas", e a lista de "Em Atendimento" não seria relida.
   await page.evaluate(() => { globalThis.__ATRASO_DA_PAGINA = { conversas: { aPartirDe: 300, ms: 3500 } }; });
   ok("pedi a página 2", await mostrarMais(page, 150));
   await page.evaluate(() => globalThis.__MENSAGEM_PELA_PONTE("a13-c1190", "advogado", "oi, voltei", undefined,

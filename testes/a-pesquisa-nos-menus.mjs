@@ -33,7 +33,7 @@
 //      rápido do que escrever;
 //  11. e as outras duas pesquisas que mudaram de conta: a do Funil e a da
 //      equipe, em Departamentos e acessos.
-import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 import { PESQUISA_A_PARTIR_DE, chaveDaPesquisa, casaComAPesquisa, nadaComAPesquisa }
   from "../src/pesquisaNosMenus.js";
 
@@ -280,8 +280,10 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   ok("“minuta” deixa só as duas etiquetas com minuta",
      achadas.length === 2 && achadas.includes(idDaEtiqueta("Acordo Fechado - Ag. Minuta"))
        && achadas.includes(idDaEtiqueta("Ag. assinatura da minuta")), achadas.join(", "));
-  ok("e as opções fixas que não casam saem também (Grupos)",
-     (await page.locator("[data-grupos-opcao]").count()) === 0);
+  // (02/12) As opções fixas (Todas as conversas, tarefas de hoje, Grupos)
+  // saíram da seção Tags: a conferência fica, dizendo que não voltam.
+  ok("e não há mais opções fixas na seção (02/12)",
+     (await page.locator("[data-grupos-opcao], [data-todas-as-tags], [data-tarefas-opcao]").count()) === 0);
   ok("mas “Gerenciar etiquetas” fica — é um gesto, não um item",
      (await page.locator('[data-menu-mais-filtros] button:has-text("Gerenciar etiquetas")').count()) === 1);
 
@@ -296,10 +298,13 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   ok("“minuta acordo” acha “Acordo Fechado - Ag. Minuta”, fora de ordem",
      achadas.length === 1 && achadas[0] === idDaEtiqueta("Acordo Fechado - Ag. Minuta"), achadas.join(", "));
 
+  // (02/12) INVERTIDA: "grupo" achava a opção Grupos, que saiu da seção.
+  // Hoje não acha nada, e por isso o menu diz que nada foi achado.
   await escrever(page, "mais-filtros", "grupo");
-  ok("“grupo” acha a opção Grupos", (await page.locator("[data-grupos-opcao]").count()) === 1);
+  ok("“grupo” não acha mais opção Grupos (02/12)", (await page.locator("[data-grupos-opcao]").count()) === 0);
   ok("e nenhuma etiqueta", (await visiveis(page, "data-etiqueta-da-seta")).length === 0);
-  ok("(e por isso não diz que nada foi achado)", (await page.locator("[data-nada-com-a-pesquisa]").count()) === 0);
+  ok("e por isso diz que nada foi achado (02/12)",
+     (await frase(page)) === "Nenhuma etiqueta com “grupo”.", await frase(page));
 
   await escrever(page, "mais-filtros", "zzz");
   ok("nada casando, o menu diz o que foi escrito",
@@ -332,7 +337,15 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   // ESCOLHER: a etiqueta achada vira o filtro, e o menu fecha.
   await escrever(page, "mais-filtros", "pericia");
   ok("“pericia” acha “Perícia”", (await visiveis(page, "data-etiqueta-da-seta")).join() === idDaEtiqueta("Perícia"));
-  ok("e clicar nela escolhe o filtro", await clicar(page, `[data-etiqueta-da-seta="${idDaEtiqueta("Perícia")}"]`));
+  ok("e clicar nela a marca", await clicar(page, `[data-etiqueta-da-seta="${idDaEtiqueta("Perícia")}"]`));
+  ok("marcada", (await page.locator(`[data-etiqueta-da-seta="${idDaEtiqueta("Perícia")}"]`).first()
+       .getAttribute("aria-selected").catch(() => null)) === "true");
+  // (02/12) INVERTIDA: escolher fechava o menu e ligava o filtro na hora.
+  // Hoje marcar só mexe no rascunho: o menu fica, e o filtro não vale ainda.
+  ok("o menu continua aberto ao marcar (02/12)", (await page.locator("[data-menu-mais-filtros]").count()) === 1);
+  const antes = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
+  ok("e o botão Filtros ainda não diz a etiqueta (02/12)", !/Perícia/.test(antes || ""), antes);
+  ok("apertei Pronto, e o painel fechou", await aplicarFiltros(page));
   ok("o menu fechou", (await page.locator("[data-menu-mais-filtros]").count()) === 0);
   // A pílula da seta saiu (02/12): quem diz o filtro ligado é o botão Filtros.
   const pilula = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");

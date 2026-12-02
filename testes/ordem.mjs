@@ -9,7 +9,7 @@
 // virar o que já está na tela mostraria "a mais antiga das 200 que vieram", que
 // numa conta com mil conversas não é a mais antiga de nada — uma resposta
 // errada com cara de certa, e justamente para essa pergunta que o filtro serve.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 //
 // DESDE 02/12 A ORDEM MORA NO PAINEL DE FILTROS (pedido do Rodrigo: o
 // "Responsável" virou "Filtros", com Departamentos, Responsável, Tags e
@@ -106,10 +106,20 @@ console.log("\nTrocar para as mais antigas vira a lista");
      /esperando há mais tempo/i.test(texto) && /falou por último/i.test(texto),
      `dizia: "${texto}"`);
 
+  const antesDoPronto = await datasDaLista();
   await page.locator('[data-ordem-opcao="antigas"]').click();
+  await page.waitForTimeout(1200);
+  // (02/12) PEDIDO DO RODRIGO: nada do que se escolhe no painel vale antes do
+  // "Pronto". Escolher a ordem não fecha o painel nem vira a lista.
+  ok("escolher NÃO fecha o painel (só o Pronto aplica)",
+     await page.locator("[data-painel-de-filtros]").count() === 1);
+  ok("e antes do Pronto a lista continua na ordem de antes",
+     estaOrdenada(await datasDaLista(), false) === null
+       && JSON.stringify(await datasDaLista()) === JSON.stringify(antesDoPronto));
+  ok("e o botão Filtros ainda não diz nada ligado",
+     (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "nenhum");
+  ok("o Pronto aplica e fecha o painel", await aplicarFiltros(page));
   await page.waitForTimeout(1500);
-
-  ok("escolher fecha o painel", await page.locator("[data-painel-de-filtros]").count() === 0);
   const titulo = await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => "");
   ok("o botão Filtros diz que a ordem está ligada", /antigas/i.test(titulo || "")
      && (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "ligados", titulo);
@@ -181,6 +191,7 @@ console.log("\nE dá para voltar");
 {
   await abrirFiltros(page, "ordem");
   await page.locator('[data-ordem-opcao="recentes"]').click();
+  await aplicarFiltros(page);
   await page.waitForTimeout(1500);
   const linhas = await datasDaLista();
   const quebra = estaOrdenada(linhas, false);
@@ -205,6 +216,7 @@ console.log("\nA ordem escolhida PARECE escolhida nas três ordens");
     const op = page.locator("[data-menu-ordem] [data-ordem-opcao]").filter({ hasText: regra });
     if (await op.count() === 0) return null;
     await op.first().click();
+    await aplicarFiltros(page);
     await page.waitForTimeout(600);
     await abrirFiltros(page, "ordem");
     const v = await page.evaluate(() => {

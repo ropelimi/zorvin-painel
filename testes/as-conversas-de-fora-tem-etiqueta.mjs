@@ -25,7 +25,7 @@
 //
 // CADA CENA NUMA JANELA NOVA: aberta numa cena, a conversa continuaria aberta
 // na seguinte, e o alto já estaria desenhado antes de a cena começar.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -82,6 +82,7 @@ console.log("\n1. O filtro “Urgente”");
   await abrirFiltros(page, "tags"); // a seta virou a seção Tags do painel (02/12)
   await page.waitForTimeout(300);
   ok("escolhi “Urgente”", await clicar(page, '[data-etiqueta-da-seta="t-urgente"]'));
+  ok("e apertei Pronto (02/12)", await aplicarFiltros(page));
   await page.waitForTimeout(3500);
   const l = await linhas(page);
   ok("as cinco estão na lista — inclusive as de fora das páginas", l.length === 5, JSON.stringify(l));

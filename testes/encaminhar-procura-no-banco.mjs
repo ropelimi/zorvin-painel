@@ -3,12 +3,12 @@
 //
 // A janela "Encaminhar para" procurava o destino em `conversas` — a aba que
 // está aberta, e só as páginas que a lista já trouxe. Quem quisesse mandar a
-// mensagem para um cliente em "Finalizados", ou para um que não fala há
+// mensagem para um cliente em "Finalizadas", ou para um que não fala há
 // meses, lia "Nenhuma conversa encontrada.": a tela afirmando que o cliente
 // não existe, quando ele estava a uma consulta de distância. É o defeito que
 // a busca da lista teve e consertou indo ao banco (`buscar_conversas`).
 //
-// O QUE ESTA PROVA GUARDA: o destino em "Finalizados" aparece; o que mora
+// O QUE ESTA PROVA GUARDA: o destino em "Finalizadas" aparece; o que mora
 // além das páginas lidas também, e a mensagem vai para ele; e, com o banco
 // falhando, a janela não diz "Nenhuma conversa encontrada." — diz que não
 // conseguiu procurar.
@@ -86,7 +86,7 @@ const pesquisar = async (page, termo) => {
 const destinos = (page) => page.locator("[data-encaminhar-para]").evaluateAll((els) => els.map((e) => e.getAttribute("data-encaminhar-para")));
 
 // ==================================================================
-console.log("\n1. O destino que está em “Finalizados”");
+console.log("\n1. O destino que está em “Finalizadas”");
 {
   const { ctx, page, estouros } = await abrir();
   ok("abri o Encaminhar de uma mensagem", await encaminharDe(page, "cv-enc-origem", "m-enc-1"));

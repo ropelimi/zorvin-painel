@@ -177,12 +177,18 @@ for (const largura of [320, 390, 1366]) {
     ok(largura >= 768 ? `a ${largura}: e dentro da coluna da lista` : `a ${largura}: e a página não rola de lado`,
        largura >= 768 ? (m.r <= m.col.r + 0.5 && m.l >= m.col.l - 0.5) : await naoRolaDeLado(page), q(m));
     const pintado = await page.evaluate(() => {
-      const op = [...document.querySelectorAll("[data-menu-mais-filtros] button")].find((b) => /Todas as conversas|Grupos/.test(b.innerText));
-      if (!op) return null;
-      const r = op.getBoundingClientRect();
-      const x = Math.min(innerWidth - 2, r.right - 4), y = r.top + r.height / 2;
-      const el = document.elementFromPoint(x, y);
-      return !!el && (op === el || op.contains(el));
+      // "Todas as conversas" e "Grupos" saíram da seção (02/12): mede-se a
+      // primeira etiqueta e o "Limpar selecionadas", que ocupam a largura toda.
+      const ops = [document.querySelector("[data-menu-mais-filtros] [data-etiqueta-da-seta]"),
+                   document.querySelector("[data-menu-mais-filtros] [data-limpar-tags]")];
+      if (ops.some((o) => !o)) return null;
+      return ops.every((op) => {
+        op.scrollIntoView({ block: "nearest" });
+        const r = op.getBoundingClientRect();
+        const x = Math.min(document.documentElement.clientWidth - 2, r.right - 4), y = r.top + r.height / 2;
+        const el = document.elementFromPoint(x, y);
+        return !!el && (op === el || op.contains(el));
+      });
     });
     ok(`a ${largura}: a ponta direita das opções está pintada`, pintado === true, q(pintado));
   }

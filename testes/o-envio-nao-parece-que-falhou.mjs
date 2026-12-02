@@ -40,7 +40,7 @@
 // canal de quem sai e entra no Zorvin sem recarregar a página. Sem a guarda,
 // o canal da primeira montagem deixa um relógio órfão, e a janela calada da
 // cena 1 vê as releituras dele.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -164,10 +164,13 @@ console.log("\n1. Trocar de aba, de telefone e de ordem não deixa releitura rod
   if (await abrirFiltros(page, "ordem")) {
     await page.waitForTimeout(200);
     trocas.push(await clicar(page, '[data-ordem-opcao="antigas"]'));
+    // (02/12) A ordem só vale no "Pronto".
+    await aplicarFiltros(page);
     await page.waitForTimeout(700);
     if (await abrirFiltros(page, "ordem")) {
       await page.waitForTimeout(200);
       trocas.push(await clicar(page, '[data-ordem-opcao="recentes"]'));
+      await aplicarFiltros(page);
     }
   } else trocas.push(false);
   await page.waitForTimeout(900);

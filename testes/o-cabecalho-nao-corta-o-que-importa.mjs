@@ -219,7 +219,9 @@ console.log("\n4. O painel de Filtros cai DENTRO da coluna");
   // conversas" moram na seção Tags do painel de Filtros, que pende do botão
   // "Filtros" no alto da lista. O que esta cena guarda continua o mesmo: o
   // painel, com a seção Tags aberta, abre INTEIRO dentro da coluna da lista
-  // (a régua é a coluna, e não a janela) e "Todas as conversas" se lê inteira.
+  // (a régua é a coluna, e não a janela). "Todas as conversas" saiu da seção
+  // na segunda rodada de 02/12; quem se lê inteiro agora é "Limpar
+  // selecionadas", a última linha larga da lista de etiquetas.
   const { ctx, page, estouros } = await abrir(1366);
   const temBotao = await page.locator("[data-filtros-botao]").count() === 1;
   ok("o botão Filtros está no alto da lista", temBotao);
@@ -230,7 +232,7 @@ console.log("\n4. O painel de Filtros cai DENTRO da coluna");
   const m = await page.evaluate(() => {
     const painel = document.querySelector("[data-painel-de-filtros]");
     const coluna = document.querySelector("[data-icones-da-lista]");
-    const todas = document.querySelector("[data-todas-as-tags]");
+    const todas = document.querySelector("[data-menu-mais-filtros] [data-limpar-tags]");
     if (!painel || !coluna || !todas) return null;
     const r = painel.getBoundingClientRect(), f = coluna.getBoundingClientRect();
     todas.scrollIntoView({ block: "nearest" });
@@ -249,7 +251,7 @@ console.log("\n4. O painel de Filtros cai DENTRO da coluna");
   ok("e termina dentro dela também", m && m.painel.right <= m.coluna.right + 1, JSON.stringify(m));
   ok("e não passa do pé da tela", m && m.painel.bottom <= m.tela.h + 1, JSON.stringify(m));
   ok("e o canto de baixo à esquerda está pintado, não cortado", m && m.cantoPintado, JSON.stringify(m));
-  ok("e “Todas as conversas” se lê inteira, pintada", m && m.todasPintada && m.todasDentro, JSON.stringify(m));
+  ok("e “Limpar selecionadas” se lê inteira, pintada", m && m.todasPintada && m.todasDentro, JSON.stringify(m));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }

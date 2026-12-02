@@ -1,7 +1,7 @@
 // O FUNIL É O QUADRO DAS TRÊS ABAS (02/12)
 //
-// Pedido do Rodrigo, com a foto das abas: "Hoje temos 'Novos', 'Em
-// Atendimento' e 'Finalizados'. Quero que isso seja o funil também, que um
+// Pedido do Rodrigo, com a foto das abas: "Hoje temos 'Novas', 'Em
+// Atendimento' e 'Finalizadas'. Quero que isso seja o funil também, que um
 // esteja vinculado ao outro para podermos ter um outro tipo de visualização,
 // que é o funil estilo Kanban." Respostas dele: o funil de etapas antigo SAI;
 // o quadro é só para ver; e ele mora na tela das conversas (o ⋮ da lista
@@ -23,7 +23,7 @@
 //      o-funil-nao-se-desmancha-sozinho): nenhum selo de etapa na conversa,
 //      nenhuma seção de etapas em Departamentos e acessos, nenhum relatório do
 //      funil no Painel, e ?tela=funil abre as conversas.
-import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -95,11 +95,11 @@ console.log("\n1. As colunas são as abas");
   const colunas = await page.$$eval("[data-coluna-do-quadro]", (ns) => ns.map((n) => n.getAttribute("data-coluna-do-quadro")));
   ok("três colunas, na ordem das abas", JSON.stringify(colunas) === JSON.stringify(["aguardando", "aberto", "finalizado"]), JSON.stringify(colunas));
   const titulos = await page.$$eval("[data-coluna-do-quadro] header", (ns) => ns.map((n) => n.innerText.replace(/\s+\d+$/, "").trim()));
-  ok("com os nomes das abas", JSON.stringify(titulos) === JSON.stringify(["Novos", "Em Atendimento", "Finalizados"]), JSON.stringify(titulos));
+  ok("com os nomes das abas", JSON.stringify(titulos) === JSON.stringify(["Novas", "Em Atendimento", "Finalizadas"]), JSON.stringify(titulos));
   const novos = await naColuna(page, "aguardando"), abertos = await naColuna(page, "aberto"), fins = await naColuna(page, "finalizado");
-  ok("o cliente novo está em Novos", novos.includes("cv-q-novo"), JSON.stringify(novos));
+  ok("o cliente novo está em Novas", novos.includes("cv-q-novo"), JSON.stringify(novos));
   ok("o em atendimento está em Em Atendimento", abertos.includes("cv-q-aberto"), JSON.stringify(abertos));
-  ok("o finalizado está em Finalizados", fins.includes("cv-q-fim"), JSON.stringify(fins));
+  ok("o finalizado está em Finalizadas", fins.includes("cv-q-fim"), JSON.stringify(fins));
   ok("cada conversa numa coluna só", ![...novos, ...abertos].includes("cv-q-fim") && !novos.includes("cv-q-aberto"));
   ok("a arquivada não aparece", ![...novos, ...abertos, ...fins].includes("cv-q-arq"));
   ok("nem a conversa que nunca teve mensagem", !novos.includes("cv-q-vazio"));
@@ -124,7 +124,7 @@ console.log("\n2. O cartão abre a conversa, e o Esc volta ao quadro");
   ok("o clique no cartão do finalizado", await clicar(page, '[data-cartao-do-quadro="cv-q-fim"]'));
   await page.waitForTimeout(2000);
   ok("abre a conversa", /CLIENTE QUADRO FINALIZADO/.test(await page.locator("[data-nome-do-contato]").first().innerText().catch(() => "")));
-  ok("e leva a lista à aba dela (Finalizados)", (await page.locator('[data-aba-da-situacao="finalizado"][data-aba-ativa="sim"]').count()) === 1);
+  ok("e leva a lista à aba dela (Finalizadas)", (await page.locator('[data-aba-da-situacao="finalizado"][data-aba-ativa="sim"]').count()) === 1);
   ok("o quadro sai do lugar da conversa", (await page.locator("[data-quadro-kanban]").count()) === 0);
   await page.locator("textarea[data-campo]").first().blur().catch(() => {});
   await page.keyboard.press("Escape");
@@ -153,7 +153,8 @@ console.log("\n3. O quadro segue os responsáveis escolhidos");
   await abrirFiltros(page, "responsavel");
   await page.waitForTimeout(300);
   await clicar(page, '[data-menu-responsaveis] [data-responsavel-opcao="u1"]');
-  await page.keyboard.press("Escape");
+  // Desde 02/12 a escolha só vale com o "Pronto" (o Esc a descartaria).
+  await aplicarFiltros(page);
   await page.waitForTimeout(2500);
   const ab = await naColuna(page, "aberto");
   ok("escolhido “Você”, só a minha fica", ab.includes("cv-q-aberto") && !ab.includes("cv-q-outro"), JSON.stringify(ab));
@@ -165,7 +166,7 @@ console.log("\n3. O quadro segue os responsáveis escolhidos");
 console.log("\n4. A conversa que muda de aba muda de coluna");
 {
   const { ctx, page } = await abrir();
-  ok("o finalizado começa em Finalizados", (await naColuna(page, "finalizado")).includes("cv-q-fim"));
+  ok("o finalizado começa em Finalizadas", (await naColuna(page, "finalizado")).includes("cv-q-fim"));
   await page.evaluate(() => {
     const c = globalThis.__TABELAS.conversas.find((x) => x.id === "cv-q-fim");
     c.situacao = "aberto";
@@ -174,7 +175,7 @@ console.log("\n4. A conversa que muda de aba muda de coluna");
   let mudou = false;
   for (let i = 0; i < 20 && !mudou; i++) { await page.waitForTimeout(500); mudou = (await naColuna(page, "aberto")).includes("cv-q-fim"); }
   ok("reaberta, ela passa para Em Atendimento sem recarregar", mudou);
-  ok("e sai de Finalizados", !(await naColuna(page, "finalizado")).includes("cv-q-fim"));
+  ok("e sai de Finalizadas", !(await naColuna(page, "finalizado")).includes("cv-q-fim"));
   await ctx.close();
 }
 
