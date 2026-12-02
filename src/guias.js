@@ -28,7 +28,6 @@
 
 /** As telas que abrem numa guia, com o nome que vai no título da guia. */
 export const TELAS_DA_GUIA = {
-  funil: "Funil",
   tarefas: "Tarefas",
   esperando: "Esperando resposta",
   painel: "Painel",

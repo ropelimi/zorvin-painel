@@ -493,27 +493,10 @@ console.log("\n7. O filtro 'Com tarefa para hoje'");
 }
 
 // ------------------------------------------------------------------
-console.log("\n8. O cartão do funil diz a tarefa do cliente");
-{
-  const sem = { ...SEMENTE, zorvin_cartoes: [
-    { id: "cartao-ta", contato_id: "ct-ta", departamento_id: DEP, etapa_id: `et-${DEP}-1`,
-      criado_em: iso(agora), movido_em: iso(agora), movido_por: "u1" },
-    { id: "cartao-tb", contato_id: "ct-tb", departamento_id: DEP, etapa_id: `et-${DEP}-1`,
-      criado_em: iso(agora), movido_em: iso(agora), movido_por: "u1" },
-  ] };
-  const { ctx, page: conversas, estouros } = await abrirPainel({ semente: sem });
-  await clicar(conversas.getByRole("button", { name: "Menu", exact: true }));
-  // O FUNIL ABRE NUMA GUIA NOVA (02/11).
-  const funil = await guiaQueAbre(ctx, () => clicar(conversas.locator("[data-abrir-funil]")));
-  ok("o funil abre numa guia nova", Boolean(funil));
-  const page = funil || conversas;
-  await page.waitForSelector('[data-tela="funil"]', { timeout: 20000 }).catch(() => {});
-  await page.waitForTimeout(1200);
-  ok("o cartão com tarefa atrasada diz", (await page.locator('[data-cartao-do-funil="ct-ta"] [data-tarefa-no-cartao="atrasada"]').count()) === 1);
-  ok("o de amanhã diz que é para depois", (await page.locator('[data-cartao-do-funil="ct-tb"] [data-tarefa-no-cartao="proxima"]').count()) === 1);
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
+// 8. O CARTÃO DO FUNIL DIZIA A TAREFA DO CLIENTE: o funil de etapas saiu em
+// 02/12 (o funil é o quadro das três abas, e o cartão é a conversa). A cena
+// saiu junto; quem confere que o funil antigo não volta é a prova
+// `o-funil-e-o-quadro-das-abas`.
 
 // ------------------------------------------------------------------
 console.log("\n9. Os selos da linha do número NÃO se sobrepõem");

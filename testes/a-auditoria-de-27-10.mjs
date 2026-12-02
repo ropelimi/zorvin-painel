@@ -280,7 +280,9 @@ if (vale("4")) {
   const selos = await page.locator("[data-etapa-da-conversa]").count();
   ok("o grupo não mostra a etapa de ninguém", selos === 0, `selos de etapa: ${selos}`);
   ok("voltei para A", await abrirConversa(page, D.alvo, 1500));
-  ok("e A mostra a etapa dela", (await page.locator("[data-etapa-da-conversa]").count()) > 0);
+  // INVERTIDA EM 02/12: o funil de etapas saiu (o funil passou a ser o quadro
+  // das três abas), e nenhuma conversa mostra etapa.
+  ok("e A também não mostra etapa nenhuma (o funil de etapas saiu em 02/12)", (await page.locator("[data-etapa-da-conversa]").count()) === 0);
   await ctx.close();
 }
 
@@ -553,8 +555,8 @@ if (vale("12b")) for (const L of [360, 390]) {
              tarefa: ler("[data-tarefa-da-conversa]") };
   });
   ok(`(${L}) o responsável continua escrito`, m.resp && /responsável|com /.test(m.resp.texto), JSON.stringify(m.resp));
-  ok(`(${L}) a etapa vira ícone, com o nome no rótulo`, m.etapa && m.etapa.compacto === "sim" && m.etapa.texto === ""
-     && /funil/i.test(m.etapa.rotulo), JSON.stringify(m.etapa));
+  // INVERTIDA EM 02/12: o funil de etapas saiu, e a linha não tem mais a etapa.
+  ok(`(${L}) a etapa do funil não aparece (saiu em 02/12)`, m.etapa === null, JSON.stringify(m.etapa));
   ok(`(${L}) a tarefa vira ícone, com o rótulo`, m.tarefa && m.tarefa.compacto === "sim" && m.tarefa.texto === ""
      && /tarefa/i.test(m.tarefa.rotulo), JSON.stringify(m.tarefa));
   await ctx.close();
@@ -566,7 +568,7 @@ if (vale("12b")) {
     const el = document.querySelector("[data-etapa-da-conversa]");
     return el ? { texto: (el.textContent || "").trim(), compacto: el.getAttribute("data-selo-compacto") } : null;
   });
-  ok("(700) com espaço, a etapa continua escrita", etapa && etapa.compacto === "nao" && etapa.texto.length > 0, JSON.stringify(etapa));
+  ok("(700) nem com espaço a etapa do funil aparece (saiu em 02/12)", etapa === null, JSON.stringify(etapa));
   await ctx.close();
 }
 
