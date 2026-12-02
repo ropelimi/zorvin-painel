@@ -3601,7 +3601,16 @@ export const supabase = {
         return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${nome}` } };
       }
       const advId = args && args.p_advogado;
-      const minhas = TABELAS.conversas.filter((c) => String(c.advogado_id) === String(advId));
+      // EM TODOS OS TELEFONES (script 080 da ponte, 02/12): o argumento novo
+      // tira o recorte do telefone. `__QUEM_SO_NO_TELEFONE` é o banco sem o
+      // 080: a chamada com o argumento novo não acha a função (PGRST202).
+      const emTodos = !!(args && Object.prototype.hasOwnProperty.call(args, "p_todos_os_telefones"));
+      if (emTodos && globalThis.__QUEM_SO_NO_TELEFONE) {
+        return { data: null, error: { code: "PGRST202", message: `Could not find the function public.${nome}(p_advogado, p_todos_os_telefones) in the schema cache` } };
+      }
+      if (globalThis.__CHAMADAS_DE_QUEM) globalThis.__CHAMADAS_DE_QUEM.push({ nome, args });
+      const todosOsTelefones = emTodos && !!args.p_todos_os_telefones;
+      const minhas = TABELAS.conversas.filter((c) => todosOsTelefones || String(c.advogado_id) === String(advId));
       const daqui = new Map(minhas.map((c) => [String(c.id), c]));
       const porNomeDoUsuario = new Map(
         (TABELAS.usuarios || []).map((u) => [semAcentoN(u.nome), String(u.id)]));
@@ -3650,10 +3659,12 @@ export const supabase = {
       for (const [k, ids] of quemFalou) {
         const quantos = pedidos.filter((u) => ids.has(String(u))).length;
         if (todos ? quantos === pedidos.length : quantos > 0) {
-          saida.push({ id: daqui.get(k).id, ultima_atividade: daqui.get(k).ultima_atividade });
+          saida.push({ id: daqui.get(k).id, ultima_atividade: daqui.get(k).ultima_atividade, advogado_id: daqui.get(k).advogado_id });
         }
       }
-      saida.sort((a, b) => String(b.ultima_atividade || "").localeCompare(String(a.ultima_atividade || "")));
+      // As do telefone aberto primeiro, como a função do 080.
+      saida.sort((a, b) => (String(b.advogado_id) === String(advId)) - (String(a.advogado_id) === String(advId))
+        || String(b.ultima_atividade || "").localeCompare(String(a.ultima_atividade || "")));
       await espera(150);
       return { data: saida.slice(0, (args && args.p_limite) || 500), error: null };
     }

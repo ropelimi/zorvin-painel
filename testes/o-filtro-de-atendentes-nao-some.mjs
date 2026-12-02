@@ -124,8 +124,10 @@ console.log("\n3. As conversas de fora das páginas não piscam, e não somem");
   await page.keyboard.press("Escape");
   await clicar(page, "[data-fita-de-filtros]");
   const antes = await idsNaLista(page);
-  ok("as três conversas dela, todas de fora das páginas, aparecem",
-     antes.length === 3 && FORA.every((id) => antes.includes(id)), JSON.stringify(antes));
+  // DESDE 02/12 o filtro procura em todos os telefones (o 080 da ponte): as
+  // conversas dela de outros telefones também aparecem, DEPOIS das deste.
+  ok("as três conversas dela, todas de fora das páginas, aparecem, e primeiro",
+     FORA.every((id) => antes.includes(id)) && antes.slice(0, 3).every((id) => FORA.includes(id)), JSON.stringify(antes));
 
   // O FILME: abrir uma delas não pode tirar as outras da tela, nem por um
   // instante.

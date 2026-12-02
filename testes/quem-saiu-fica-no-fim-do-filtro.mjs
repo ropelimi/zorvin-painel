@@ -89,7 +89,9 @@ const descoberta = await (async () => {
     const tab = globalThis.__TABELAS;
     const c = (tab.conversas || []).find((x) => String(x.id) === String(cid));
     if (!c) return null;
-    const dele = (tab.conversas || []).filter((x) => String(x.advogado_id) === String(c.advogado_id))
+    // DE TODOS OS TELEFONES: desde 02/12 o filtro conta e procura em todos
+    // (o script 080 da ponte), e as contagens do menu já são dessa régua.
+    const dele = (tab.conversas || []).slice()
       .sort((a, b) => String(b.ultima_atividade || "").localeCompare(String(a.ultima_atividade || "")))
       .map((x) => String(x.id));
     return { adv: c.advogado_id, conversas: dele };
