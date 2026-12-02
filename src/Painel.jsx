@@ -22,7 +22,8 @@ import FichaVantoro from "./FichaVantoro";
 import { numeroCanonico, chaveDoNumero, porQueNaoRecebeWhatsApp, daParaChamar,
          telefoneLegivel, formasDoNumeroNaBusca } from "./numeros.js";
 import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
-import { lerRepasse, avisoDoRepasse } from "./repasse.js";
+import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
+import { lembreteDaOs } from "./tarefasDaOs.js";
 import { useTemVantoro, enderecoNoVantoro } from "./temVantoro.js";
 import { useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
@@ -4105,7 +4106,12 @@ export default function Painel({ sessao }) {
   // perguntei, `false` o script não rodou, `true` existe OU não consegui
   // saber — esconder por falha de rede sumiria com os lembretes de todo mundo
   // no dia em que a rede tossisse.
-  const [temTarefas, setTemTarefas] = useState(null);
+  // AS TAREFAS DO ZORVIN SAÍRAM (02/12), a pedido do Rodrigo: todas foram
+  // apagadas (o script 081 da ponte), e o lembrete passou a vir do Vantoro, as
+  // tarefas atrasadas da OS no alto da conversa (`tarefasDaOs.js`). Saíram o
+  // "Lembrar", a tela de Tarefas e o sino; a constante segura tudo o que
+  // dependia delas, pelo precedente de `temFunil`.
+  const temTarefas = false;
   const telaTarefas = TELA_DA_GUIA === "tarefas";
   // ---- QUEM ESTÁ ESPERANDO DEMAIS (31/10) — ver `esperandoDemais.js` ----
   // `temAvisoDeEspera` tem TRÊS estados, pela régua de `temVantoro.js`: `null`
@@ -7266,24 +7272,6 @@ export default function Painel({ sessao }) {
     lerFunilDaConversa(contatoDoFunil, funil);
   }, [temFunil, contatoDoFunil, chaveFunilConv, erroDosFunis, lerFunilDaConversa]);
 
-  // ---- As tarefas: existem? ----
-  //
-  // UMA pergunta por abertura, como a do funil.
-  useEffect(() => {
-    let vivo = true;
-    (async () => {
-      try {
-        const { error } = await supabase.from("zorvin_tarefas").select("id").limit(1);
-        if (!vivo) return;
-        if (error && !semATabelaDeTarefas(error)) console.error("Zorvin — tarefas:", error);
-        setTemTarefas(error ? !semATabelaDeTarefas(error) : true);
-      } catch (e) {
-        console.error("Zorvin — tarefas:", e);
-        if (vivo) setTemTarefas(true);
-      }
-    })();
-    return () => { vivo = false; };
-  }, []);
 
   // ---- As tarefas da conversa aberta ----
   //
@@ -11305,14 +11293,35 @@ export default function Painel({ sessao }) {
   useEffect(() => {
     if (!clienteDaConversa) return;
     let valeu = true;
-    lerRepasse(clienteDaConversa, (id) => chamarPonte(`/vantoro/cliente/${encodeURIComponent(id)}`))
-      .then((repasse) => { if (valeu) setRepasseDaConversa({ cliente: String(clienteDaConversa), repasse }); })
+    // A mesma ida dá o repasse e as tarefas da OS (02/12): a ficha inteira,
+    // guardada por cinco minutos em `repasse.js`.
+    lerFichaInteira(clienteDaConversa, (id) => chamarPonte(`/vantoro/cliente/${encodeURIComponent(id)}`))
+      .then((r) => {
+        if (!valeu) return;
+        const ficha = (r && r.cliente) || null;
+        setRepasseDaConversa({ cliente: String(clienteDaConversa), repasse: (ficha && ficha.repasse) || null, ficha });
+      })
       .catch(() => {});
     return () => { valeu = false; };
   }, [clienteDaConversa]);
   const avisoDeRepasse = clienteDaConversa && repasseDaConversa
     && repasseDaConversa.cliente === String(clienteDaConversa)
     ? avisoDoRepasse(repasseDaConversa.repasse) : null;
+  // AS TAREFAS ATRASADAS DA OS (02/12), da mesma ficha: ver `tarefasDaOs.js`.
+  const avisoDaOs = clienteDaConversa && repasseDaConversa
+    && repasseDaConversa.cliente === String(clienteDaConversa)
+    ? lembreteDaOs(repasseDaConversa.ficha) : null;
+  // O clique abre a ficha e leva até a caixa da OS.
+  function verAsTarefasDaOs() {
+    alternarFicha(true);
+    let tentativas = 0;
+    const rolar = () => {
+      const caixa = document.querySelector("[data-os-na-ficha]");
+      if (caixa) { caixa.scrollIntoView({ block: "start", behavior: "smooth" }); return; }
+      if (++tentativas < 40) setTimeout(rolar, 150);
+    };
+    setTimeout(rolar, 50);
+  }
 
   // Trocar de conversa zera a escolha: o processo de um cliente não vale para
   // outro, e uma escolha que sobrevive à troca é a receita para a nota entrar
@@ -21686,6 +21695,21 @@ export default function Painel({ sessao }) {
                 <span><b>Repasse pendente: <span data-valor-do-repasse>{avisoDeRepasse.valor}</span></b>{" "}
                   <span style={{ color: C.textSecondary }}>(despesa em aberto no Andon)</span></span>
               </div>
+            )}
+
+            {avisoDaOs && (
+              <button type="button" data-aviso-da-os onClick={verAsTarefasDaOs}
+                   title="Tarefas da ordem de serviço com o prazo vencido, no Vantoro. Clique para ver na Ficha no Vantoro."
+                   style={{ background: modo === "escuro" ? "#3a1f1f" : "#fdecea",
+                            border: "none", borderBottom: `1px solid ${modo === "escuro" ? "#a3443d" : "#e8a29b"}`,
+                            padding: estreito ? "7px 12px" : "8px 16px", width: "100%", textAlign: "left",
+                            display: "flex", alignItems: "center", gap: 8, cursor: "pointer", font: "inherit",
+                            fontSize: estreito ? 12.5 : 13, color: C.textPrimary }}>
+                <AlertCircle size={16} color={C.erroTexto} style={{ flexShrink: 0 }} />
+                <span style={{ minWidth: 0 }}><b data-titulo-da-os style={{ color: C.erroTexto }}>{avisoDaOs.titulo}</b>{" "}
+                  <span style={{ color: C.textSecondary }}>({avisoDaOs.detalhe})</span></span>
+                <span style={{ marginLeft: "auto", color: C.link, whiteSpace: "nowrap", fontSize: 12.5 }}>Ver na ficha</span>
+              </button>
             )}
 
             {/* O RESUMO DA CONVERSA (01/11), pendurado numa âncora de altura
