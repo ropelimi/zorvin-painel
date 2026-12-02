@@ -589,12 +589,15 @@ export default function Funil({
           {existe ? `${total} ${total === 1 ? "cliente" : "clientes"}` : ""}
         </span>
         <div style={{ flex: "1 1 auto" }} />
-        <label style={{ ...botaoFraco, cursor: "text", padding: "5px 10px" }}>
+        {/* A BUSCA ESTICA ATÉ 240 E ENCOLHE ATÉ 150 (revisão de 02/12): com
+            170 fixos, no celular a frase saía cortada ("Buscar nome ou númer"),
+            e a caixa não usava a linha que sobrava. */}
+        <label style={{ ...botaoFraco, cursor: "text", padding: "5px 10px", flex: "1 1 180px", minWidth: 150, maxWidth: 260 }}>
           <Search size={15} color={C.textSecondary} />
           <input data-busca-no-funil value={busca} onChange={(e) => setBusca(e.target.value)}
                  placeholder="Buscar nome ou número"
                  style={{ border: "none", outline: "none", background: "transparent", color: C.textPrimary,
-                          fontSize: 13, width: 170 }} />
+                          fontSize: 13, flex: 1, minWidth: 0, width: "100%" }} />
           {busca && (
             <button onClick={() => setBusca("")} aria-label="Limpar a busca"
                     style={{ border: "none", background: "transparent", cursor: "pointer", display: "flex", padding: 0 }}>
@@ -670,17 +673,22 @@ export default function Funil({
           {souAdmin ? " Crie as etapas em Menu → Departamentos e acessos → Estrutura." : " Avise quem administra o Zorvin."}
         </div>
       ) : (
-        <div style={{ flex: 1, minHeight: 0, overflowX: "auto", overflowY: "hidden", padding: "12px 16px 16px" }}>
-          <div style={{ display: "flex", gap: 12, height: "100%", alignItems: "stretch" }}>
-            {ativas.map((e) => coluna(e, porEtapa.m.get(String(e.id)) || []))}
-            {porEtapa.orfaos.length > 0 && coluna(null, porEtapa.orfaos, true)}
-          </div>
+        <div style={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", padding: "12px 16px 16px", gap: 10 }}>
+          {/* O FUNIL VAZIO DIZ, EM CIMA DAS COLUNAS (revisão de 02/12). A frase
+              era puxada para dentro das colunas (margem de -40) e era escrita
+              por cima da borda delas, no pé da tela. */}
           {existe && !carregando && total === 0 && !falha && (
-            <div data-funil-vazio style={{ position: "relative", marginTop: -40, fontSize: 13, color: C.textSecondary }}>
+            <div data-funil-vazio style={{ fontSize: 13, color: C.textSecondary, lineHeight: 1.45 }}>
               Ninguém neste funil ainda. Os clientes novos entram sozinhos na primeira etapa
               {souAdmin ? "; os que já conversavam entram por “Trazer conversas”." : "."}
             </div>
           )}
+          <div style={{ flex: 1, minHeight: 0, overflowX: "auto", overflowY: "hidden" }}>
+            <div style={{ display: "flex", gap: 12, height: "100%", alignItems: "stretch" }}>
+              {ativas.map((e) => coluna(e, porEtapa.m.get(String(e.id)) || []))}
+              {porEtapa.orfaos.length > 0 && coluna(null, porEtapa.orfaos, true)}
+            </div>
+          </div>
         </div>
       )}
       {carregando && existe !== false && (

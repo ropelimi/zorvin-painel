@@ -1174,7 +1174,7 @@ const TEMAS = {
     // é a letra miúda da tela inteira: o número, a hora, a prévia. O #54656f é
     // o do WhatsApp Web de hoje: 6,1 no branco, 5,4 no cinza, 5,5 na bolha.
     greenDark: "#008069", textPrimary: "#111b21", textSecondary: "#54656f",
-    divider: "#e9edef", unread: "#008069", inputBg: "#ffffff", searchBg: "#f0f2f5",
+    divider: "#e9edef", listHover: "#f5f6f6", unread: "#008069", inputBg: "#ffffff", searchBg: "#f0f2f5",
     scrollbar: "rgba(11,20,26,.24)", scrollbarForte: "rgba(11,20,26,.38)",
     // A barra de digitar: SÓ O BALÃO. `barraFundo` é transparente, então o
     // fundo da conversa — inclusive o padrão de fundo — passa por trás dele.
@@ -1204,7 +1204,7 @@ const TEMAS = {
     rail: "#161717", headerBar: "#202c33", panel: "#111b21", listActive: "#2a3942",
     chatBg: "#0b141a", bubbleIn: "#202c33", bubbleOut: "#005c4b", green: "#00a884",
     greenDark: "#025144", textPrimary: "#e9edef", textSecondary: "#9aa8b1",
-    divider: "#222d34", unread: "#008069", inputBg: "#2a3942", searchBg: "#202c33",
+    divider: "#222d34", listHover: "#202c33", unread: "#008069", inputBg: "#2a3942", searchBg: "#202c33",
     scrollbar: "rgba(233,237,239,.16)", scrollbarForte: "rgba(233,237,239,.28)",
     barraFundo: "transparent", balaoFundo: "#2a3942",
     // Um tom acima do #8696a0 de antes: aquele dava 5,7:1 na linha comum, mas
@@ -2874,6 +2874,8 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
     // "figurinha indisponível" sobre o fundo da conversa, sem
     // moldura, não se lê como mensagem.
     const figurinhaNua = m.tipo === "figurinha" && Boolean(m.midia_url);
+    // O rabinho só na primeira bolha de uma sequência do mesmo lado.
+    const comRabinho = !mesmoRemetente && !figurinhaNua;
     return (
       <React.Fragment key={m.id}>
         {/* O TRECHO DO MEIO QUE NÃO ESTÁ NA TELA (26/10), logo acima das
@@ -2990,7 +2992,43 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 </div>
               ) : (
               <div style={{ position: "relative", background: "#a35e0c", color: "#fff", borderRadius: 8, padding: "7px 11px 6px", boxShadow: "0 1px 0.5px rgba(0,0,0,.2)", minWidth: 120 }}>
-                <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 1 }}>{quem.nome || "equipe"}:</div>
+                {/* O NOME E OS BOTÕES NA MESMA FILEIRA (revisão de 02/12). Os
+                    botões de editar e apagar eram pendurados no canto da bolha
+                    (position:absolute), e no celular, com os 40 pontos de alvo
+                    de dedo, desciam por cima da primeira linha do texto da nota
+                    ("ligar depo[✎]is das [🗑]18h"). Na fileira do nome eles têm
+                    o lugar deles, e a margem negativa devolve a altura. */}
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 1 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" }}>{quem.nome || "equipe"}:</div>
+                  {/* Só para quem pode mexer — oferecer e depois recusar é
+                      pior do que não oferecer. */}
+                  {podeMexerNaNota(m) && !m._status && (
+                    <span data-acoes-da-nota style={{ display: "flex", gap: 2, flexShrink: 0, margin: estreito ? "-10px -8px -10px 0" : "-4px -6px -4px 0" }}>
+                      {/* EDITAR A NOTA É ESCREVER A NOTA.
+                          Aqui estava `setModoNota(false)`: a caixa voltava ao
+                          modo mensagem — verde, "Corrija a mensagem e aperte
+                          Enter" — para corrigir uma NOTA. E como a barra do
+                          processo só existe no modo nota, não havia como trocar
+                          o processo vinculado: a única saída era apagar a nota e
+                          escrever outra, perdendo quem a escreveu e quando.
+                          Agora é o mesmo campo âmbar, com a mesma barra de
+                          processo, já apontando para o processo que a nota tem.
+                          PELO MESMO `iniciarEdicao` da mensagem (auditoria de
+                          28/10): aqui ela apagava o que estava sendo escrito na
+                          caixa. */}
+                      <button onClick={() => iniciarEdicao(m)}
+                              title="Editar nota"
+                              style={{ border: "none", background: "transparent", cursor: "pointer", color: "rgba(255,255,255,.75)", padding: 3, display: "flex", minHeight: estreito ? 40 : 24, minWidth: estreito ? 40 : 24, alignItems: "center", justifyContent: "center" }}>
+                        <Pencil size={13} />
+                      </button>
+                      <button onClick={() => setNotaParaApagar(m)}
+                              title="Apagar nota"
+                              style={{ border: "none", background: "transparent", cursor: "pointer", color: "rgba(255,255,255,.75)", padding: 3, display: "flex", minHeight: estreito ? 40 : 24, minWidth: estreito ? 40 : 24, alignItems: "center", justifyContent: "center" }}>
+                        <Trash2 size={13} />
+                      </button>
+                    </span>
+                  )}
+                </div>
                 {/* O ARQUIVO DA NOTA (05/11, script 053 da ponte), com o
                     mesmo desenho da conversa — a foto que abre grande, o
                     vídeo, o áudio, o cartão do documento que baixa com o
@@ -3057,35 +3095,6 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                   {m.editada_em && <span title={`Editada por ${nomeDeHoje(m.editada_por_id, m.editada_por) || "alguém"}`}>editada ·</span>}
                   <StickyNote size={11} /> Mensagem interna{m._status === "enviando" ? " · salvando…" : ""}
                 </div>
-                {/* O menu aparece ao passar o rato, como o das
-                    mensagens. Só para quem pode mexer — oferecer e
-                    depois recusar é pior do que não oferecer. */}
-                {podeMexerNaNota(m) && !m._status && (
-                  <span style={{ position: "absolute", top: 2, right: 4, display: "flex", gap: 2 }}>
-                    {/* EDITAR A NOTA É ESCREVER A NOTA.
-                        Aqui estava `setModoNota(false)`: a caixa voltava ao
-                        modo mensagem — verde, "Corrija a mensagem e aperte
-                        Enter" — para corrigir uma NOTA. E como a barra do
-                        processo só existe no modo nota, não havia como trocar
-                        o processo vinculado: a única saída era apagar a nota e
-                        escrever outra, perdendo quem a escreveu e quando.
-                        Agora é o mesmo campo âmbar, com a mesma barra de
-                        processo, já apontando para o processo que a nota tem.
-                        PELO MESMO `iniciarEdicao` da mensagem (auditoria de
-                        28/10): aqui ela apagava o que estava sendo escrito na
-                        caixa. */}
-                    <button onClick={() => iniciarEdicao(m)}
-                            title="Editar nota"
-                            style={{ border: "none", background: "transparent", cursor: "pointer", color: "rgba(255,255,255,.75)", padding: 3, display: "flex", minHeight: estreito ? 40 : 24, minWidth: estreito ? 40 : 24, alignItems: "center", justifyContent: "center" }}>
-                      <Pencil size={13} />
-                    </button>
-                    <button onClick={() => setNotaParaApagar(m)}
-                            title="Apagar nota"
-                            style={{ border: "none", background: "transparent", cursor: "pointer", color: "rgba(255,255,255,.75)", padding: 3, display: "flex", minHeight: estreito ? 40 : 24, minWidth: estreito ? 40 : 24, alignItems: "center", justifyContent: "center" }}>
-                      <Trash2 size={13} />
-                    </button>
-                  </span>
-                )}
               </div>
               )}
             </div>
@@ -3153,7 +3162,20 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
               aoVerTudo={() => setReagindoTudo(true)}
               aoReagir={(e) => { setRostoAberto(null); reagir(m, e); }} />
           )}
-          <div style={{ position: "relative", maxWidth: estreito ? "84%" : "65%", background: figurinhaNua ? "transparent" : (saida ? C.bubbleOut : C.bubbleIn), color: C.textPrimary, borderRadius: 8, padding: figurinhaNua ? 0 : (m.tipo === "imagem" ? 4 : (estreito ? "5px 40px 6px 9px" : "5px 7px 6px 9px")), boxShadow: figurinhaNua ? "none" : "0 1px 0.5px rgba(0,0,0,.15)", outline: casa ? "2px solid #f4c430" : "none" }}>
+          <div style={{ position: "relative", maxWidth: estreito ? "84%" : "65%", background: figurinhaNua ? "transparent" : (saida ? C.bubbleOut : C.bubbleIn), color: C.textPrimary, borderRadius: 8,
+                        ...(comRabinho ? (saida ? { borderTopRightRadius: 0 } : { borderTopLeftRadius: 0 }) : {}), padding: figurinhaNua ? 0 : (m.tipo === "imagem" ? 4 : (estreito ? "5px 40px 6px 9px" : "5px 7px 6px 9px")), boxShadow: figurinhaNua ? "none" : "0 1px 0.5px rgba(0,0,0,.15)", outline: casa ? "2px solid #f4c430" : "none" }}>
+            {/* O RABINHO DA BOLHA (revisão de 02/12), como no WhatsApp Web: só
+                na primeira de uma sequência do mesmo lado, no canto de cima,
+                para o lado de quem falou. As seguintes ficam sem, e a
+                sequência se lê como uma fala só. Fora da bolha (8 pontos para
+                o lado), sem pegar clique; a figurinha sem fundo não tem bolha
+                e não ganha rabinho. */}
+            {comRabinho && (
+              <svg data-rabinho-da-bolha aria-hidden="true" width="8" height="13" viewBox="0 0 8 13"
+                   style={{ position: "absolute", top: 0, [saida ? "right" : "left"]: -8, display: "block", pointerEvents: "none" }}>
+                <path d={saida ? "M0 0 H8 L0 13 Z" : "M8 0 H0 L8 13 Z"} fill={saida ? C.bubbleOut : C.bubbleIn} />
+              </svg>
+            )}
             {/* O RÓTULO NÃO É UM NOME, e não se veste de nome.
                 Em negrito e colorido como os outros, "Pelo celular"
                 se lia como alguém chamado assim. Em cinza, com o
@@ -18625,6 +18647,18 @@ export default function Painel({ sessao }) {
            encosto para a letra mais larga que a das provas: a frase é
            cortada na borda, e a caixa continua com uma linha. */
         textarea[data-campo]::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* O "⌄" DAS OPÇÕES DA CONVERSA SÓ APARECE AO PASSAR O MOUSE (revisão
+           de 02/12), como no WhatsApp Web: o chevron em todas as linhas, o
+           tempo todo, era um desenho a mais em cada conversa da fila. Só onde
+           há mouse (hover: hover); no toque ele continua sempre à vista, que é
+           o único jeito de o dedo achá-lo. O teclado também o acende (o foco),
+           e o menu aberto o mantém aceso. A faixa dele continua guardada: a
+           linha não muda de largura ao passar o mouse. */
+        @media (hover: hover) and (pointer: fine) {
+          [data-opcoes-da-conversa] { opacity: 0; }
+          [data-opcoes-da-conversa="acesa"], [data-opcoes-da-conversa]:focus-visible,
+          [data-conversa-id]:focus-visible [data-opcoes-da-conversa] { opacity: 1; }
+        }
         @media (max-width: 767px) {
           button, [role="button"], select,
           input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
@@ -20092,7 +20126,16 @@ export default function Painel({ sessao }) {
               // subiam até aqui, o `preventDefault` cancelava o botão e a
               // conversa abria no lugar do menu — e Fixar e Arquivar
               // só existem nele.
-              <div key={c.id} data-conversa-nome={nome} data-conversa-id={c.id} role="button" tabIndex={0} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirConversa(c); } }} onClick={() => abrirConversa(c)} onMouseEnter={() => setConvHover(c.id)} onMouseLeave={() => setConvHover((h) => (h === c.id ? null : h))} style={{ position: "relative", width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: estreito ? 10 : 12, padding: estreito ? "10px 8px" : "10px 14px", background: c.id === conversaId ? C.listActive : (convHover === c.id ? C.divider : C.panel), borderBottom: `1px solid ${C.divider}`, cursor: "pointer", color: C.textPrimary }}>
+              <div key={c.id} data-conversa-nome={nome} data-conversa-id={c.id} role="button" tabIndex={0} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirConversa(c); } }} onClick={() => abrirConversa(c)} onMouseEnter={() => setConvHover(c.id)} onMouseLeave={() => setConvHover((h) => (h === c.id ? null : h))} style={{ position: "relative", width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: estreito ? 10 : 12, padding: estreito ? "10px 8px" : "10px 14px", backgroundColor: c.id === conversaId ? C.listActive : (convHover === c.id ? C.listHover : C.panel),
+                // O TRAÇO ENTRE AS CONVERSAS COMEÇA DEPOIS DA FOTO, como no
+                // WhatsApp Web: um traço de ponta a ponta corta a foto da
+                // linha de baixo da de cima e pesa na lista. É desenhado no
+                // fundo, sobre a borda transparente: a linha tem a mesma
+                // altura de antes.
+                backgroundImage: `linear-gradient(${C.divider}, ${C.divider})`, backgroundRepeat: "no-repeat",
+                backgroundOrigin: "border-box", backgroundPosition: "right bottom",
+                backgroundSize: `calc(100% - ${(estreito ? 8 + 10 : 14 + 12) + 48}px) 1px`,
+                borderBottom: "1px solid transparent", cursor: "pointer", color: C.textPrimary }}>
                 <Avatar nome={nome} foto={c.contato?.foto_url} size={48} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -20249,7 +20292,7 @@ export default function Painel({ sessao }) {
                     dois temas, com o horário riscado por um chevron meio
                     transparente. Aqui ele é um irmão do bloco de texto: ocupa a
                     sua faixa e não tem como cobrir nada. */}
-                <button aria-label="Opções da conversa" onClick={(e) => { e.stopPropagation(); setMenuConversa(menuConversa === c.id ? null : c.id); }} title="Opções" style={{ alignSelf: "center", flexShrink: 0, border: "none", background: "transparent", borderRadius: 8, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 6, marginRight: -6, minWidth: 40, minHeight: 40, color: C.textSecondary, opacity: (convHover === c.id || menuConversa === c.id) ? 1 : 0.6, transition: "opacity .12s" }}>
+                <button aria-label="Opções da conversa" data-opcoes-da-conversa={(convHover === c.id || menuConversa === c.id) ? "acesa" : ""} onClick={(e) => { e.stopPropagation(); setMenuConversa(menuConversa === c.id ? null : c.id); }} title="Opções" style={{ alignSelf: "center", flexShrink: 0, border: "none", background: "transparent", borderRadius: 8, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 6, marginRight: -6, minWidth: 40, minHeight: 40, color: C.textSecondary, transition: "opacity .12s" }}>
                   <ChevronDown size={18} color={C.textSecondary} />
                 </button>
                 {menuConversa === c.id && (

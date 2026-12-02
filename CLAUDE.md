@@ -10928,6 +10928,34 @@ dias"; hoje as duas pedem o vermelho da lista (#c62828 no claro).
   de tempo se confere rodando a prova de novo, sozinha, antes de procurar
   defeito.
 
+## A revisão de 02/12 — os detalhes do WhatsApp Web, e dois defeitos
+
+Pedido do Rodrigo: *"faça uma revisão em todas geral, para encontrar algum bug
+a ser corrigido, e melhore o layout também, deixe um visual premium,
+priorizando a responsividade e usabilidade do usuário. Mantendo a identidade,
+o sistema parecido o máximo possível com o WhatsApp Web"*.
+
+Uma varredura abriu a lista, a conversa, a ficha, o menu, as Configurações e
+as quatro telas (Funil, Tarefas, Esperando resposta e Painel) em sete tamanhos
+(de 1440 a 360), nos dois temas e com o Natal ligado. Ela mediu rolagem de
+lado, o que sai da tela e os erros de JavaScript, e as fotos foram olhadas uma
+a uma. Nada rolava de lado nem saía da tela.
+
+| o quê | antes | agora |
+|---|---|---|
+| **a nota interna no celular** (defeito) | os botões de editar e apagar ficavam pendurados no canto da bolha, e com os 40 pontos de dedo desciam por cima do texto da nota | na fileira do nome (`data-acoes-da-nota`), com margem negativa: a bolha não cresce |
+| **o funil vazio** (defeito) | a frase "Ninguém neste funil ainda" era puxada para dentro das colunas (margem de -40) e escrita por cima da borda delas | em cima das colunas |
+| a busca do funil | 170 pontos fixos: no celular a frase saía cortada | estica de 150 a 260 |
+| o rabinho da bolha | nenhum | na primeira bolha de uma sequência do mesmo lado (`data-rabinho-da-bolha`), como no WhatsApp Web; a figurinha sem fundo não ganha |
+| o "⌄" de cada conversa da lista | sempre à vista, meio apagado | só ao passar o mouse, com o foco do teclado e com o menu aberto (`data-opcoes-da-conversa`); no toque, sempre à vista. A faixa dele continua guardada |
+| o traço entre as conversas | de ponta a ponta | começa depois da foto, desenhado no fundo sobre a borda transparente: a linha tem a mesma altura |
+| a conversa sob o mouse | o cinza do traço (`divider`) | o tom do WhatsApp Web (`listHover`: #f5f6f6 no claro, #202c33 no escuro) |
+
+**Fica de fora, e é decisão:** o sorriso de reagir e o "⌄" de cada bolha
+continuam sempre à vista no celular (não há mouse para acendê-los), e o rótulo
+"Pelo celular" continua em cada bolha da sequência (as provas dos autores o
+leem bolha a bolha).
+
 ## A revisão responsiva de 24/11 — o celular de 320 e as cores que faltavam
 
 Pedido do Rodrigo: *"Reveja todas as telas, inclusive na versão mobile para
