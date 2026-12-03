@@ -539,7 +539,7 @@ if (vale("11")) {
 }
 
 // ==================================================================
-if (vale("12b")) console.log("\n12b. No celular, a etapa e a tarefa viram ícone; o responsável continua escrito");
+if (vale("12b")) console.log("\n12b. No celular, o responsável continua escrito (a etapa e a tarefa saíram em 02/12)");
 if (vale("12b")) for (const L of [360, 390]) {
   const { ctx, page } = await abrir({ largura: L, altura: 800, celular: true });
   ok(`(${L}) abri a conversa`, await abrirConversa(page, D.alvo, 1600));
@@ -552,13 +552,17 @@ if (vale("12b")) for (const L of [360, 390]) {
                cortado: el.scrollWidth > el.clientWidth + 1 };
     };
     return { resp: ler("[data-responsavel-da-conversa]"), etapa: ler("[data-etapa-da-conversa]"),
-             tarefa: ler("[data-tarefa-da-conversa]") };
+             tarefa: ler("[data-tarefa-da-conversa]"),
+             lembrar: document.querySelectorAll("[data-nova-tarefa]").length };
   });
   ok(`(${L}) o responsável continua escrito`, m.resp && /responsável|com /.test(m.resp.texto), JSON.stringify(m.resp));
   // INVERTIDA EM 02/12: o funil de etapas saiu, e a linha não tem mais a etapa.
   ok(`(${L}) a etapa do funil não aparece (saiu em 02/12)`, m.etapa === null, JSON.stringify(m.etapa));
-  ok(`(${L}) a tarefa vira ícone, com o rótulo`, m.tarefa && m.tarefa.compacto === "sim" && m.tarefa.texto === ""
-     && /tarefa/i.test(m.tarefa.rotulo), JSON.stringify(m.tarefa));
+  // INVERTIDA EM 02/12: as tarefas do Zorvin saíram, a pedido do Rodrigo. A
+  // linha do número não tem mais o selo da tarefa nem o "Lembrar". Quem garante
+  // que a linha foi lida de verdade é a conferência do responsável, logo acima.
+  ok(`(${L}) o selo da tarefa e o "Lembrar" não aparecem (saíram em 02/12)`,
+     m.tarefa === null && m.lembrar === 0, JSON.stringify({ tarefa: m.tarefa, lembrar: m.lembrar }));
   await ctx.close();
 }
 if (vale("12b")) {
