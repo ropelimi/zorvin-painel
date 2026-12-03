@@ -1,32 +1,27 @@
-// TAREFAS E LEMBRETES (06/10) — o terceiro passo para CRM, depois do
-// responsável e do funil.
+// TAREFAS E LEMBRETES — AS TAREFAS DO ZORVIN SAÍRAM (02/12)
+//
+// Esta prova nasceu em 06/10 com as tarefas e lembretes do Zorvin (o terceiro
+// passo para CRM). Em 02/12, a pedido do Rodrigo, as tarefas do Zorvin
+// saíram: o script 081 da ponte apagou todas, e o painel tirou o sino da
+// barra, o "Lembrar" e o selo da tarefa na linha do número, os itens do menu
+// e a tela de Tarefas (`?tela=tarefas` abre as conversas). O lembrete passou
+// a vir da OS do Vantoro (`as-tarefas-atrasadas-da-os`).
+//
+// As conferências foram INVERTIDAS, e não apagadas: o que provava que as
+// tarefas existiam prova agora que elas NÃO voltam — com a tabela das tarefas
+// plantada com tarefas abertas, vencidas e de hoje, que é o caso em que o
+// painel de antes desenharia tudo. E a linha do número, que dividia espaço
+// com o selo da tarefa, continua sem nada por cima do responsável.
 //
 // O QUE ESTA PROVA GUARDA:
-//
-//   1. sem o script 018, NADA das tarefas aparece: nem o sino da barra, nem o
-//      item do menu, nem o selo na conversa, nem o filtro;
-//   2. criar pela conversa grava o texto, a hora, a conversa e a pessoa — e a
-//      frase diz para quem e quando; para um colega, grava o colega;
-//   3. a janela não aceita sem texto, nem hora que já passou;
-//   4. concluir, reabrir, editar e apagar gravam, e a frase espera o banco;
-//      o banco que recusa (calado ou com código) é DITO, e nunca "concluída";
-//   5. a falha ao criar fica NA JANELA, que continua aberta;
-//   6. o número da barra conta atrasadas e de hoje — as MINHAS, não as dos
-//      colegas;
-//   7. o aviso na hora toca para QUEM RECEBEU, uma vez só (recarregar não
-//      toca de novo), e não toca a tarefa vencida há mais de 12 horas;
-//   8. a tela de tarefas separa Minhas e Da equipe, conta cada pessoa, e a
-//      leitura que falha diz que falhou, com o código;
-//   9. o filtro "Com tarefa para hoje" mostra só as conversas com tarefa que
-//      vence hoje ou já venceu;
-//  10. o cartão do funil diz a tarefa atrasada do cliente;
-//  11. os selos da linha do número NÃO se sobrepõem — e foi esta prova que
-//      achou a sobreposição que o funil tinha deixado a 1400 com a ficha;
-//  12. no celular, as tarefas vão pelo ⋮.
-//
-// OS CLIENTES E AS TAREFAS SÃO PLANTADOS (`__SEMENTE`), num telefone
-// descoberto — ver `o-funil-de-etapas`.
-import { abrirNavegador, ENDERECO, guiaQueAbre, bancoDividido, abrirFiltros } from "./navegador.mjs";
+//   1. no computador, com tarefas no banco: sem o sino, sem o item no menu do
+//      topo, sem a opção "Com tarefa para hoje" nos Filtros, sem o selo nem o
+//      "Lembrar" na conversa, e sem aviso de lembrete;
+//   2. `?tela=tarefas` abre as conversas, e não uma tela de tarefas;
+//   3. a linha do número: só o responsável, inteiro e pintado, em várias
+//      larguras;
+//   4. no celular (390): sem o selo, sem o item no ⋮ da conversa.
+import { abrirNavegador, ENDERECO, abrirFiltros } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -156,421 +151,106 @@ async function clicar(loc) {
   try { await loc.first().click({ timeout: 3000 }); } catch (_) { return false; }
   return true;
 }
-/** Abre o menu das tarefas da conversa SÓ se estiver fechado: o selo é um
- *  interruptor, e clicar com o menu aberto o fecharia. */
-async function menuDasTarefas(page) {
-  if (await page.locator("[data-menu-tarefas]").isVisible().catch(() => false)) return true;
-  const r = await clicar(page.locator("[data-tarefa-da-conversa]"));
-  await page.waitForTimeout(300);
-  return r;
-}
-/** `fill` GUARDADO, pela mesma razão do clique. */
-async function preencher(loc, valor) {
-  if (!(await loc.count())) return false;
-  try { await loc.first().fill(valor, { timeout: 3000 }); } catch (_) { return false; }
-  return true;
-}
 async function abrirConversa(page, nome) {
   await clicar(page.locator(`[data-conversa-nome="${nome}"]`));
   await page.waitForTimeout(1200);
 }
-const tarefaNoBanco = (page, id) => page.evaluate((i) =>
-  (globalThis.__TABELAS.zorvin_tarefas || []).find((t) => t.id === i) || null, id);
-const tarefasNoBanco = (page) => page.evaluate(() => (globalThis.__TABELAS.zorvin_tarefas || []).slice());
+
 const avisosVistos = (page) => page.evaluate(() => (globalThis.__AVISOS_VISTOS || []).join(" | "));
 const notificacoes = (page) => page.evaluate(() => (globalThis.__NOTIFICACOES || []).map((n) => n.titulo));
-/** Abre a tela de tarefas pelo sino da barra, como quem clica: ela abre numa
- *  GUIA NOVA (02/11), e é ela que volta, já desenhada — ou `null`. */
-async function abrirTarefas(ctx, page) {
-  if (!(await page.locator("[data-abrir-tarefas]").count())) return null;
-  const guia = await guiaQueAbre(ctx, () => clicar(page.locator("[data-abrir-tarefas]")));
-  if (!guia) return null;
-  await guia.waitForSelector('[data-tela="tarefas"]', { timeout: 20000 }).catch(() => {});
-  await guia.waitForTimeout(800);
-  return guia;
-}
-/** O número do sino da barra, esperando até `prazo` que ele valha `quanto`. */
-async function seloQuandoValer(page, quanto, prazo = 5000) {
-  const fim = Date.now() + prazo;
-  let n = -1;
-  while (Date.now() < fim) {
-    n = Number(await page.locator("[data-selo-tarefas]").getAttribute("data-selo-tarefas", { timeout: 1000 }).catch(() => -1));
-    if (n === quanto) return n;
-    await page.waitForTimeout(200);
-  }
-  return n;
-}
-/** "Amanhã às 9h" no relógio do navegador, como ISO — para comparar com o banco. */
-const amanhaAs9 = (page) => page.evaluate(() => {
-  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(9, 0, 0, 0); return d.toISOString();
-});
 
 // ------------------------------------------------------------------
-console.log("\n1. Sem o script 018, nada das tarefas aparece");
+console.log("\n1. No computador, com tarefas no banco, nada das tarefas aparece");
 {
-  const { ctx, page, estouros } = await abrirPainel({ semTarefas: true });
+  const { ctx, page, estouros } = await abrirPainel();
+  ok("as tarefas estão plantadas no banco",
+     (await page.evaluate(() => (globalThis.__TABELAS.zorvin_tarefas || []).length)) >= 5);
   ok("sem o sino na barra", (await page.locator("[data-abrir-tarefas]").count()) === 0);
-  await clicar(page.getByRole("button", { name: "Menu", exact: true }));
+  ok("sem o número do sino", (await page.locator("[data-selo-tarefas]").count()) === 0);
+  ok("a ampulheta continua na barra", (await page.locator("[data-abrir-esperando]").count()) === 1);
+  ok("abri o menu do topo", await clicar(page.getByRole("button", { name: "Menu", exact: true })));
+  await page.waitForTimeout(300);
   ok("sem o item no menu do topo", (await page.locator("[data-abrir-tarefas-menu]").count()) === 0);
+  ok("e o Esperando resposta continua no menu", (await page.locator("[data-abrir-esperando-menu]").count()) === 1);
   await page.keyboard.press("Escape");
-  // Desde 02/12 a gaveta é a seção Tags do painel de Filtros.
-  ok("abri a seção Tags dos Filtros", await abrirFiltros(page, "tags"));
-  ok("sem o filtro na gaveta", (await page.locator("[data-tarefas-opcao]").count()) === 0);
-  await page.keyboard.press("Escape");
-  await abrirConversa(page, NOMES.a);
-  ok("sem o selo na conversa", (await page.locator("[data-tarefa-da-conversa]").count()) === 0);
-  ok("sem aviso de tarefa nenhum", !/Lembrete/.test(await avisosVistos(page)), await avisosVistos(page));
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n2. Criar pela conversa: grava, e a frase diz para quem e quando");
-{
-  const { ctx, page, estouros } = await abrirPainel();
-  await abrirConversa(page, NOMES.c);
-  const selo = page.locator("[data-tarefa-da-conversa]").first();
-  const antes = await selo.getAttribute("data-tarefa-da-conversa").catch(() => null);
-  ok("a conversa diz a próxima tarefa", TEM_HOJE ? antes === "hoje" : antes === "", String(antes));
-  await clicar(selo);
-  await page.waitForTimeout(300);
-  ok("o menu abre", await page.locator("[data-menu-tarefas]").isVisible().catch(() => false));
-  ok("e mostra a concluída à parte", (await page.locator('[data-tarefa-da-conversa-item="tf-5"][data-situacao="feita"]').count()) === 1);
-  await clicar(page.locator("[data-nova-tarefa]"));
-  await page.waitForTimeout(300);
-  const confirmar = page.locator("[data-tarefa-confirmar]");
-  ok("a janela abre com o nome do cliente", (await page.locator("[data-tarefa-cliente]").innerText().catch(() => "")).includes(NOMES.c));
-  ok("sem texto, o botão nasce desligado", await confirmar.isDisabled().catch(() => false));
-  await preencher(page.locator("[data-tarefa-texto]"), "Mandar a minuta do acordo");
-  ok("com texto e sem hora, continua desligado", await confirmar.isDisabled().catch(() => false));
-  // HORA QUE JÁ PASSOU: ontem.
-  const ontem = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10); });
-  await preencher(page.locator("[data-tarefa-dia]"), ontem);
-  await preencher(page.locator("[data-tarefa-hora]"), "10:00");
-  ok("hora que já passou é DITA", /já passou/.test(await page.locator("[data-tarefa-problema]").innerText().catch(() => "")));
-  ok("e o botão não liga", await confirmar.isDisabled().catch(() => false));
-  await clicar(page.locator('[data-tarefa-rapida="amanha9"]'));
-  ok("o botão diz para quem e quando", /Lembrar você amanhã às 09:00/.test(await confirmar.innerText()), await confirmar.innerText());
-  const antesN = (await tarefasNoBanco(page)).length;
-  await clicar(confirmar);
-  await page.waitForTimeout(800);
-  const todas = await tarefasNoBanco(page);
-  const nova = todas.find((t) => t.texto === "Mandar a minuta do acordo");
-  ok("gravou uma tarefa", todas.length === antesN + 1 && !!nova, `${antesN} → ${todas.length}`);
-  ok("na conversa certa, para mim", nova && nova.conversa_id === "cv-tc" && nova.para_quem === "u1", JSON.stringify(nova));
-  ok("na hora escolhida", nova && nova.vence_em === await amanhaAs9(page), nova && nova.vence_em);
-  ok("a janela fechou", (await page.locator("[data-janela-tarefa]").count()) === 0);
-  ok("a frase diz para quem e quando", /Lembrete marcado para você, amanhã às 09:00/.test(await avisosVistos(page)), await avisosVistos(page));
-
-  console.log("\n   …e para um colega");
-  await menuDasTarefas(page);
-  await clicar(page.locator("[data-nova-tarefa]"));
-  await page.waitForTimeout(300);
-  await preencher(page.locator("[data-tarefa-texto]"), "Ver o processo da Carla");
-  await page.locator("[data-tarefa-para-quem]").selectOption("u-jenifer", { timeout: 3000 }).catch(() => {});
-  await clicar(page.locator('[data-tarefa-rapida="amanha14"]'));
-  ok("o botão diz o nome da colega", /Lembrar JENIFER/.test(await page.locator("[data-tarefa-confirmar]").innerText()),
-     await page.locator("[data-tarefa-confirmar]").innerText());
-  await clicar(page.locator("[data-tarefa-confirmar]"));
-  await page.waitForTimeout(800);
-  const daColega = (await tarefasNoBanco(page)).find((t) => t.texto === "Ver o processo da Carla");
-  ok("gravou para a colega", daColega && daColega.para_quem === "u-jenifer", JSON.stringify(daColega));
-  ok("e a frase diz o nome dela", /Lembrete marcado para JENIFER/.test(await avisosVistos(page)), await avisosVistos(page));
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n3. Concluir, reabrir, editar e apagar — pela conversa");
-{
-  const { ctx, page, estouros } = await abrirPainel();
-  await abrirConversa(page, NOMES.b);
-  await menuDasTarefas(page);
-  await clicar(page.locator('[data-concluir-tarefa="tf-2"]'));
-  await page.waitForTimeout(700);
-  let t = await tarefaNoBanco(page, "tf-2");
-  ok("concluir grava a hora e quem", !!(t && t.feita_em && t.feita_por === "u1"), JSON.stringify(t));
-  ok("e a frase diz", /Tarefa concluída/.test(await avisosVistos(page)));
-  await menuDasTarefas(page);
-  ok("ela passa para as concluídas", (await page.locator('[data-tarefa-da-conversa-item="tf-2"][data-situacao="feita"]').count()) === 1);
-  await clicar(page.locator('[data-reabrir-tarefa="tf-2"]'));
-  await page.waitForTimeout(700);
-  t = await tarefaNoBanco(page, "tf-2");
-  ok("reabrir limpa", !!t && !t.feita_em && !t.feita_por, JSON.stringify(t));
-
-  await menuDasTarefas(page);
-  await clicar(page.locator('[data-editar-tarefa="tf-2"]'));
-  await page.waitForTimeout(300);
-  ok("editar abre a janela com o texto", (await page.locator("[data-tarefa-texto]").inputValue().catch(() => "")) === "Cobrar o comprovante do Bruno");
-  ok("e com a hora que estava", (await page.locator("[data-tarefa-hora]").inputValue().catch(() => "")) !== "");
-  await preencher(page.locator("[data-tarefa-texto]"), "Cobrar o comprovante e o RG do Bruno");
-  await clicar(page.locator("[data-tarefa-confirmar]"));
-  await page.waitForTimeout(700);
-  t = await tarefaNoBanco(page, "tf-2");
-  ok("editar grava o texto novo", t && t.texto === "Cobrar o comprovante e o RG do Bruno", t && t.texto);
-
-  await menuDasTarefas(page);
-  await clicar(page.locator('[data-apagar-tarefa="tf-2"]'));
-  await page.waitForTimeout(700);
-  ok("apagar tira do banco", (await tarefaNoBanco(page, "tf-2")) === null);
-  ok("e a frase diz", /Tarefa apagada/.test(await avisosVistos(page)));
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n4. O banco que recusa é DITO — nunca 'concluída'");
-{
-  const { ctx, page } = await abrirPainel({ semEfeito: ["zorvin_tarefas"] });
-  await abrirConversa(page, NOMES.b);
-  await menuDasTarefas(page);
-  await clicar(page.locator('[data-concluir-tarefa="tf-2"]'));
-  await page.waitForTimeout(700);
-  const filme = await avisosVistos(page);
-  ok("recusa calada: a frase diz que o banco não deixou", /o banco não deixou/.test(filme), filme);
-  ok("e NÃO diz que concluiu", !/Tarefa concluída/.test(filme), filme);
-  ok("e o banco continua aberto", !(await tarefaNoBanco(page, "tf-2")).feita_em);
-  await ctx.close();
-}
-{
-  const { ctx, page } = await abrirPainel({ erroNaGravacao: { zorvin_tarefas: { code: "42501", message: "permission denied" } } });
-  await abrirConversa(page, NOMES.c);
-  await menuDasTarefas(page);
-  await clicar(page.locator("[data-nova-tarefa]"));
-  await page.waitForTimeout(300);
-  await preencher(page.locator("[data-tarefa-texto]"), "Esta não vai gravar");
-  await clicar(page.locator('[data-tarefa-rapida="amanha9"]'));
-  await clicar(page.locator("[data-tarefa-confirmar]"));
-  await page.waitForTimeout(700);
-  const erro = await page.locator("[data-tarefa-erro]").innerText().catch(() => "");
-  ok("criar com erro: a falha aparece NA JANELA", /Não consegui criar a tarefa/.test(erro), erro);
-  ok("com o código", /42501/.test(erro), erro);
-  ok("a janela continua aberta, com o texto", (await page.locator("[data-tarefa-texto]").inputValue().catch(() => "")) === "Esta não vai gravar");
-  ok("e nada foi gravado", !(await tarefasNoBanco(page)).some((t) => t.texto === "Esta não vai gravar"));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n5. O número da barra e o aviso na hora");
-{
-  const { ctx, page, estouros } = await abrirPainel();
-  await page.waitForTimeout(500);
-  const selo = page.locator("[data-selo-tarefas]");
-  const n = Number(await selo.getAttribute("data-selo-tarefas").catch(() => -1));
-  const atr = Number(await selo.getAttribute("data-atrasadas").catch(() => -1));
-  // Minhas abertas: tf-1 (atrasada), tf-4 (atrasada, velha), tf-6 (hoje, se houver). tf-2 é amanhã,
-  // tf-3 é da colega, tf-5 está feita.
-  ok("o número conta as minhas atrasadas e de hoje", n === (TEM_HOJE ? 3 : 2), String(n));
-  ok("e diz quantas atrasaram", atr === 2, String(atr));
-  const notifs = await notificacoes(page);
-  ok("a minha que venceu há 40 min TOCOU", notifs.some((t) => /Ligar para a Ana/.test(t)), JSON.stringify(notifs));
-  ok("a da colega NÃO tocou para mim", !notifs.some((t) => /Diego/.test(t)), JSON.stringify(notifs));
-  ok("a vencida há 30 horas NÃO tocou", !notifs.some((t) => /velha/.test(t)), JSON.stringify(notifs));
-  ok("a de amanhã NÃO tocou", !notifs.some((t) => /Bruno/.test(t)), JSON.stringify(notifs));
-  ok("e a tela diz o lembrete", /Lembrete: Ligar para a Ana/.test(await avisosVistos(page)), await avisosVistos(page));
-  const guardadas = await page.evaluate(() => localStorage.getItem("zorvin-tarefas-avisadas") || "");
-  ok("e guarda que tocou", /tf-1@/.test(guardadas), guardadas);
-  await page.reload();
-  await page.waitForSelector("[data-conversa-nome]");
-  await page.waitForTimeout(1800);
-  ok("recarregar NÃO toca de novo", !(await notificacoes(page)).some((t) => /Ligar para a Ana/.test(t)),
-     JSON.stringify(await notificacoes(page)));
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-{
-  // A COLEGA: quem abre o painel é sempre u1, então a prova troca de lado —
-  // a tarefa da colega vira minha, e a minha vira dela.
-  const sem = { ...SEMENTE, zorvin_tarefas: SEMENTE.zorvin_tarefas.map((t) =>
-    t.id === "tf-1" ? { ...t, para_quem: "u-jenifer" } : t) };
-  const { ctx, page } = await abrirPainel({ semente: sem });
-  ok("passada para a colega, a de 40 min NÃO toca para mim",
-     !(await notificacoes(page)).some((t) => /Ligar para a Ana/.test(t)), JSON.stringify(await notificacoes(page)));
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n6. A tela de tarefas");
-{
-  const { ctx, page: conversas, estouros } = await abrirPainel();
-  // A TELA ABRE NUMA GUIA NOVA (02/11), e o que ela grava chega à guia das
-  // conversas antes do aviso entre as guias — o banco é um só.
-  await bancoDividido(ctx, conversas, ["zorvin_tarefas"]);
-  const guia = await abrirTarefas(ctx, conversas);
-  ok("o sino da barra abre a tela numa guia nova", Boolean(guia));
-  const page = guia || conversas;
-  ok("a tela abre", (await page.locator('[data-tela="tarefas"]').count()) === 1);
-  const minhas = await page.locator("[data-tarefa-da-tela]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tarefa-da-tela")));
-  ok("Minhas: as minhas abertas", minhas.includes("tf-1") && minhas.includes("tf-2") && minhas.includes("tf-4"),
-     JSON.stringify(minhas));
-  ok("e NÃO a da colega", !minhas.includes("tf-3"), JSON.stringify(minhas));
-  ok("nem a já feita", !minhas.includes("tf-5"), JSON.stringify(minhas));
-  ok("a atrasada mora em Atrasadas",
-     (await page.locator('[data-secao-de-tarefas="atrasada"] [data-tarefa-da-tela="tf-1"]').count()) === 1);
-  ok("a de amanhã mora em Próximas",
-     (await page.locator('[data-secao-de-tarefas="proxima"] [data-tarefa-da-tela="tf-2"]').count()) === 1);
-  ok("a linha diz de quem é o cliente",
-     (await page.locator('[data-tarefa-da-tela="tf-1"] [data-cliente-da-tarefa]').innerText().catch(() => "")).includes(NOMES.a));
-  await clicar(page.locator("[data-ver-feitas]"));
-  ok("as concluídas ficam à parte", (await page.locator('[data-secao-de-tarefas="feita"] [data-tarefa-da-tela="tf-5"]').count()) === 1);
-
-  await clicar(page.locator('[data-aba-tarefas="equipe"]'));
-  await page.waitForTimeout(300);
-  const daEquipe = await page.locator("[data-tarefa-da-tela]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tarefa-da-tela")));
-  ok("Da equipe: a da colega aparece", daEquipe.includes("tf-3"), JSON.stringify(daEquipe));
-  ok("e a conta dela diz 1 atrasada",
-     (await page.locator('[data-conta-da-pessoa="u-jenifer"] [data-atrasadas-da-pessoa]').getAttribute("data-atrasadas-da-pessoa").catch(() => "")) === "1");
-  await clicar(page.locator('[data-conta-da-pessoa="u-jenifer"]'));
-  const soDela = await page.locator("[data-tarefa-da-tela]").evaluateAll((els) => els.map((e) => e.getAttribute("data-tarefa-da-tela")));
-  ok("clicar na conta dela mostra só as dela", soDela.length === 1 && soDela[0] === "tf-3", JSON.stringify(soDela));
-
-  await clicar(page.locator('[data-aba-tarefas="minhas"]'));
-  await clicar(page.locator('[data-concluir-tarefa="tf-4"]'));
-  await page.waitForTimeout(900);
-  ok("concluir pela tela grava", !!(await tarefaNoBanco(page, "tf-4")).feita_em);
-  ok("e diz", /Tarefa concluída/.test(await page.locator("[data-aviso-das-tarefas]").innerText().catch(() => "")));
-
-  // O NÚMERO DA BARRA MORA NA GUIA DAS CONVERSAS, e ela relê os lembretes
-  // quando a guia das tarefas avisa que concluiu um (02/11). Era o que fechar
-  // a tela fazia quando ela abria por cima das conversas.
-  const n = await seloQuandoValer(conversas, TEM_HOJE ? 2 : 1);
-  ok("e o número da barra, na guia das conversas, já desceu", n === (TEM_HOJE ? 2 : 1), String(n));
-  // INVERTIDA EM 02/11: clicar na tarefa fechava a tela e abria a conversa
-  // por baixo. Hoje a conversa abre noutra guia, e a tela fica.
-  const guiaDaConversa = await guiaQueAbre(ctx, () => clicar(page.locator('[data-tarefa-da-tela="tf-1"] [data-abrir-tarefa]')));
-  const topo = guiaDaConversa
-    ? await guiaDaConversa.waitForSelector("[data-topo-conversa]", { timeout: 20000 })
-        .then(() => guiaDaConversa.locator("[data-topo-conversa]").innerText()).catch(() => "")
-    : "";
-  ok("clicar na tarefa abre a conversa numa guia nova", topo.includes(NOMES.a), topo.slice(0, 80));
-  ok("e a tela de tarefas continua na guia dela", (await page.locator('[data-tela="tarefas"]').count()) === 1);
-  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
-  await ctx.close();
-}
-{
-  const { ctx, page: conversas } = await abrirPainel({ recusarLeitura: ["zorvin_tarefas"] });
-  const guia = await abrirTarefas(ctx, conversas);
-  ok("a tela abre numa guia nova", Boolean(guia));
-  const page = guia || conversas;
-  const t = await page.locator("[data-falha-das-tarefas]").innerText().catch(() => "");
-  ok("a leitura que falha diz que falhou", /Não consegui ler as tarefas/.test(t), t);
-  ok("com o código", /PGRST301/.test(t), t);
-  ok("e não diz 'nenhuma tarefa'", (await page.locator("[data-sem-tarefas]").count()) === 0);
-  // INVERTIDA EM 02/11: o Esc fechava a tela, que abria por cima das
-  // conversas. Numa guia própria a tela É a guia, e o Esc não a esvazia.
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
-  ok("o Esc não tira a tela da guia dela", page !== conversas && (await page.locator('[data-tela="tarefas"]').count()) === 1);
-  // A FAIXA ÂMBAR É DA GUIA DAS CONVERSAS: é lá que o número da barra diz
-  // os lembretes, e é lá que ele ficaria parado sem dizer por quê.
-  const ambar = await conversas.locator("[data-falha-de-leitura]").innerText().catch(() => "");
-  ok("e a faixa âmbar, na guia das conversas, diz que os lembretes não vieram", /lembretes/.test(ambar), ambar);
-  await abrirConversa(conversas, NOMES.a);
-  await menuDasTarefas(conversas);
-  ok("na conversa, o menu diz a falha, e não 'nenhuma'",
-     (await conversas.locator("[data-erro-das-tarefas]").count()) === 1 && (await conversas.locator("[data-sem-tarefas-na-conversa]").count()) === 0);
-  await ctx.close();
-}
-
-// ------------------------------------------------------------------
-console.log("\n7. O filtro 'Com tarefa para hoje' saiu do painel de Filtros (02/12)");
-// INVERTIDA, e não apagada. (02/12) pedido do Rodrigo: a seção Tags dos
-// Filtros ficou só com as etiquetas. A cena conferia quais conversas o filtro
-// mostrava (a atrasada, a da colega, sem a de amanhã) e o título do botão;
-// sem a opção na tela, esse estado não se alcança mais. O que fica: com o
-// script 018 no banco (o contraste da cena 1), a opção não volta, e as
-// tarefas continuam à mão pelo sino.
-{
-  const { ctx, page, estouros } = await abrirPainel();
-  ok("com as tarefas no banco, o sino está na barra", (await page.locator("[data-abrir-tarefas]").count()) === 1);
   ok("abri a seção Tags dos Filtros", await abrirFiltros(page, "tags"));
   const texto = await page.locator("[data-painel-de-filtros]").innerText().catch(() => "");
-  ok("e ela não oferece mais 'Com tarefa para hoje'",
+  ok("sem 'Com tarefa para hoje' nos Filtros",
      (await page.locator("[data-tarefas-opcao]").count()) === 0 && !/tarefa para hoje/i.test(texto), texto.slice(0, 200));
   await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await abrirConversa(page, NOMES.a);
+  ok("a conversa abriu", (await page.locator("[data-linha-do-numero]").count()) === 1);
+  ok("sem o selo da tarefa na conversa", (await page.locator("[data-tarefa-da-conversa]").count()) === 0);
+  ok("sem o Lembrar", (await page.locator("[data-nova-tarefa]").count()) === 0);
+  ok("sem o menu das tarefas", (await page.locator("[data-menu-tarefas]").count()) === 0);
+  // A tarefa da Ana venceu há 40 min: no painel de antes ela tocava ao abrir.
+  await page.waitForTimeout(1500);
+  ok("sem aviso de lembrete", !/Lembrete/i.test(await avisosVistos(page)), await avisosVistos(page));
+  const notif = await notificacoes(page);
+  ok("sem notificação de lembrete", !notif.some((t) => /lembrete|tarefa/i.test(t || "")), JSON.stringify(notif));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
 // ------------------------------------------------------------------
-// 8. O CARTÃO DO FUNIL DIZIA A TAREFA DO CLIENTE: o funil de etapas saiu em
-// 02/12 (o funil é o quadro das três abas, e o cartão é a conversa). A cena
-// saiu junto; quem confere que o funil antigo não volta é a prova
-// `o-funil-e-o-quadro-das-abas`.
+console.log("\n2. ?tela=tarefas abre as conversas");
+{
+  const ctx = await nav.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.addInitScript((s) => { globalThis.__SEMENTE = s; }, SEMENTE);
+  const page = await ctx.newPage();
+  const estouros = [];
+  page.on("pageerror", (e) => estouros.push(e.message));
+  await page.goto(ENDERECO + "?tela=tarefas");
+  await page.waitForSelector("[data-conversa-nome]", { timeout: 20000 }).catch(() => {});
+  ok("abre a lista de conversas", (await page.locator("[data-conversa-nome]").count()) > 0);
+  ok("e não a tela de tarefas", (await page.locator('[data-tela="tarefas"]').count()) === 0
+     && (await page.locator("[data-guia-abrindo]").count()) === 0);
+  ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
 
 // ------------------------------------------------------------------
-console.log("\n9. Os selos da linha do número NÃO se sobrepõem");
-// A FORMA ESPERADA em cada largura, medida em 06/10: escrita onde cabem os três
-// selos com ~92px cada, ícone onde não cabem. Conferida em TODAS as larguras —
-// um "if" só na de 1920 passaria calado nas outras.
-// E O TELEFONE (12/11) MUDOU DUAS: quem administra ganhou o telefone no
-// cabeçalho, que soma à conta da fila. A 1400 com a ficha a fila agora recolhe
-// no ⋮, e a linha do número ganha espaço para os selos escritos; a 1440 sem a
-// ficha, a fila solta come o espaço que os deixava escritos.
-// E O FUNIL DE ETAPAS SAIU (02/12): a etapa deixou a linha, e ficam DOIS
-// selos (o responsável e a tarefa). Com um a menos, eles ficam escritos em
-// mais larguras; só a 1366 sem a ficha a linha ainda os aperta.
-for (const [largura, ficha, forma] of [[1280, "nao", "nao"], [1366, "nao", "sim"], [1400, "sim", "nao"],
-                                       [1440, "nao", "nao"], [1600, "sim", "nao"], [1920, "sim", "nao"]]) {
+console.log("\n3. A linha do número: só o responsável, inteiro");
+// O selo da tarefa dividia esta linha com o responsável (e, até 02/12, com a
+// etapa), e a prova de 06/10 conferia que nenhum se sobrepunha. Sem a tarefa,
+// o que fica é o responsável: ele tem de estar lá, inteiro e pintado.
+for (const [largura, ficha] of [[1280, "nao"], [1366, "nao"], [1400, "sim"], [1920, "sim"]]) {
   const { ctx, page } = await abrirPainel({ largura, ficha });
   await abrirConversa(page, NOMES.a);
   const m = await page.evaluate(() => {
     const linha = document.querySelector("[data-linha-do-numero]");
     if (!linha) return null;
     const l = linha.getBoundingClientRect();
-    const sel = ["[data-responsavel-da-conversa]", "[data-etapa-da-conversa]", "[data-tarefa-da-conversa]"]
-      .map((q) => document.querySelector(q)).filter(Boolean);
-    const rs = sel.map((e) => e.getBoundingClientRect());
-    let sobre = false;
-    for (let i = 1; i < rs.length; i++) if (rs[i].left < rs[i - 1].right - 0.5) sobre = true;
-    // O QUE ESTÁ PINTADO, e não o retângulo: o centro de cada selo tem de ser
-    // dele — um vizinho pintado por cima é o defeito de 1400.
-    const pintado = sel.every((e) => {
-      const r = e.getBoundingClientRect();
-      const no = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      return no && (e === no || e.contains(no));
-    });
-    return { selos: sel.length, sobre, pintado, cortado: sel.some((e) => e.scrollWidth > e.clientWidth + 1),
-             fora: rs.some((r) => r.right > l.right + 0.5), compacto: sel[0] && sel[0].getAttribute("data-selo-compacto") };
+    const e = document.querySelector("[data-responsavel-da-conversa]");
+    if (!e) return { responsavel: false, tarefa: document.querySelectorAll("[data-tarefa-da-conversa]").length };
+    const r = e.getBoundingClientRect();
+    const no = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return { responsavel: true, tarefa: document.querySelectorAll("[data-tarefa-da-conversa]").length,
+             pintado: Boolean(no && (e === no || e.contains(no))),
+             cortado: e.scrollWidth > e.clientWidth + 1, fora: r.right > l.right + 0.5 };
   });
-  ok(`${largura} (ficha ${ficha}): os dois selos estão lá (sem a etapa)`, m && m.selos === 2, JSON.stringify(m));
-  ok(`${largura} (ficha ${ficha}): nenhum por cima do outro`, m && !m.sobre && m.pintado, JSON.stringify(m));
-  ok(`${largura} (ficha ${ficha}): nenhum cortado nem fora da linha`, m && !m.cortado && !m.fora, JSON.stringify(m));
-  ok(`${largura} (ficha ${ficha}): ${forma === "sim" ? "em ícone" : "escritos"}`, m && m.compacto === forma, JSON.stringify(m));
+  ok(`${largura} (ficha ${ficha}): o responsável está na linha, e o selo da tarefa não`,
+     m && m.responsavel && m.tarefa === 0, JSON.stringify(m));
+  ok(`${largura} (ficha ${ficha}): pintado, sem corte e dentro da linha`,
+     m && m.pintado && !m.cortado && !m.fora, JSON.stringify(m));
   await ctx.close();
 }
 
 // ------------------------------------------------------------------
-console.log("\n10. No celular, as tarefas vão pelo ⋮");
+console.log("\n4. No celular (390), as tarefas também não voltam");
 {
-  // A 390 NÃO CABE ESCRITA, e vira o sino (auditoria de 27/10). Esta
-  // conferência exigia o texto a qualquer largura — e a 390, com o
-  // responsável e a etapa na mesma linha, ele saía cortado em "se…" ou
-  // "tar…", que diz menos que o sino. Foi INVERTIDA, e não apagada: a 390 a
-  // tarefa continua na linha, e o rótulo diz qual é; a 700, onde cabe, ela
-  // continua escrita.
   const { ctx, page, estouros } = await abrirPainel({ largura: 390, altura: 844 });
+  ok("sem o sino na barra", (await page.locator("[data-abrir-tarefas]").count()) === 0);
   await abrirConversa(page, NOMES.a);
-  const selo = page.locator("[data-tarefa-da-conversa]").first();
-  const forma = await selo.getAttribute("data-selo-compacto").catch(() => null);
-  const rotulo = await selo.getAttribute("aria-label").catch(() => null);
-  ok("a 390, a tarefa está na linha como o sino, e o rótulo diz a tarefa",
-     forma === "sim" && /tarefa/i.test(rotulo || ""), `${forma} · ${rotulo}`);
-  await clicar(page.locator('[aria-label="Mais opções desta conversa"]'));
+  ok("a conversa abriu", (await page.locator("[data-linha-do-numero]").count()) === 1);
+  ok("sem o selo da tarefa na linha", (await page.locator("[data-tarefa-da-conversa]").count()) === 0);
+  ok("abri o ⋮ da conversa", await clicar(page.locator('[aria-label="Mais opções desta conversa"]')));
   await page.waitForTimeout(300);
-  ok("o ⋮ tem o item das tarefas", (await page.locator("[data-menu-tarefa-item]").count()) === 1);
-  await clicar(page.locator("[data-menu-tarefa-item]"));
-  await page.waitForTimeout(300);
-  ok("e ele abre a lista", await page.locator("[data-menu-tarefas]").isVisible().catch(() => false));
+  ok("e ele não tem o item das tarefas", (await page.locator("[data-menu-tarefa-item]").count()) === 0);
+  ok("sem o menu das tarefas", (await page.locator("[data-menu-tarefas]").count()) === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
-
-  // E ONDE CABE, ESCRITA — a metade da conferência que não mudou.
-  const largo = await abrirPainel({ largura: 700, altura: 900 });
-  await abrirConversa(largo.page, NOMES.a);
-  const linha = await largo.page.locator("[data-tarefa-da-conversa]").first().innerText().catch(() => "");
-  ok("a 700, onde cabe, a linha diz a tarefa em texto", /tarefa/.test(linha), linha);
-  await largo.ctx.close();
 }
 
 await nav.close();

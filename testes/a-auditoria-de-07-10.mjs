@@ -21,7 +21,7 @@
 //   7. a agenda acha o contato pelo nome do CADASTRO, e não só pelo do WhatsApp;
 //   8. "Voltar para a fila" desfaz só o ÚLTIMO "Já tratei", e não os antigos;
 //   9. o atalho "7 dias" do Painel cobre 7 dias, e não 8;
-//  10. uma tarefa atrasada se edita sem trocar a hora — e a hora fica a mesma.
+//  10. as tarefas do Zorvin saíram (02/12): o selo e a edição não voltam.
 import { abrirNavegador, ENDERECO, abrirATela } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -299,28 +299,17 @@ console.log("\n9. O atalho “7 dias” cobre 7 dias");
 }
 
 // ==================================================================
-console.log("\n10. A tarefa atrasada se edita sem trocar a hora");
+console.log("\n10. As tarefas do Zorvin saíram (02/12): a tarefa não aparece nem se edita");
+// INVERTIDA, e não apagada: a cena conferia a edição da tarefa atrasada. Desde
+// 02/12 as tarefas do Zorvin saíram (o script 081 da ponte as apagou, e o
+// lembrete vem da OS do Vantoro): o selo e a edição não podem voltar.
 {
   const { ctx, page } = await abrir({ largura: 1920 });
   await pronto(page);
   await abrirConversa(page, "a1");
-  if (!(await page.locator("[data-menu-tarefas]").isVisible().catch(() => false))) {
-    await clicar(page.locator("[data-tarefa-da-conversa]"));
-    await page.waitForTimeout(300);
-  }
-  const abriu = await clicar(page.locator('[data-editar-tarefa="tf-atrasada"]'));
-  await page.waitForTimeout(300);
-  ok("abri a edição da tarefa atrasada", abriu);
-  await preencher(page.locator("[data-tarefa-texto]"), "Ligar para a Alice — a Jenifer cobre");
-  const ligado = await page.locator("[data-tarefa-confirmar]").isEnabled().catch(() => false);
-  ok("o botão de salvar liga sem precisar escolher outra hora", ligado);
-  const antes = SEMENTE.zorvin_tarefas[0].vence_em;
-  await clicar(page.locator("[data-tarefa-confirmar]"));
-  await page.waitForTimeout(800);
-  const t = await page.evaluate(() => (globalThis.__TABELAS.zorvin_tarefas || []).find((x) => x.id === "tf-atrasada") || null);
-  ok("o texto novo foi gravado", t && /Jenifer cobre/.test(t.texto), t && t.texto);
-  ok("e a hora ficou EXATAMENTE a mesma — o lembrete já avisado não toca de novo",
-     t && t.vence_em === antes, `${t && t.vence_em} × ${antes}`);
+  ok("a conversa não oferece o selo das tarefas", (await page.locator("[data-tarefa-da-conversa]").count()) === 0);
+  ok("nem a edição da tarefa", (await page.locator('[data-editar-tarefa="tf-atrasada"]').count()) === 0);
+  ok("nem a janela da tarefa", (await page.locator("[data-tarefa-texto]").count()) === 0);
   await ctx.close();
 }
 

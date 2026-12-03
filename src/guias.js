@@ -28,7 +28,6 @@
 
 /** As telas que abrem numa guia, com o nome que vai no título da guia. */
 export const TELAS_DA_GUIA = {
-  tarefas: "Tarefas",
   esperando: "Esperando resposta",
   painel: "Painel",
   // A TELA DE TESTE DAS LIGAÇÕES (11/11), só para quem administra — ver

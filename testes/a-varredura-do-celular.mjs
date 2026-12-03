@@ -94,7 +94,10 @@ const ESTADOS = [
     n === "Departamentos e telefones" ? TAMBEM_320 : TODAS]),
   // O FUNIL É O QUADRO DAS TRÊS ABAS desde 02/12, nesta guia (era uma tela).
   ["o funil (o quadro das abas)", async (p) => (await clicar(p, "[data-menu-do-topo]")) && clicar(p, "[data-abrir-funil]"), TAMBEM_320, "[data-quadro-kanban]"],
-  ...["tarefas", "esperando", "painel", "ligacoes"].map((t) => [`a tela ${t}`, { tela: t }, TODAS]),
+  // A TELA DE TAREFAS SAIU EM 02/12, a pedido do Rodrigo (as tarefas do Zorvin
+  // foram zeradas; o lembrete vem da OS do Vantoro). Quem confere que ela não
+  // volta é a prova tarefas-e-lembretes.
+  ...["esperando", "painel", "ligacoes"].map((t) => [`a tela ${t}`, { tela: t }, TODAS]),
 ];
 
 function medir() {

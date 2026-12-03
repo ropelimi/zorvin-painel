@@ -13,12 +13,17 @@
 // ------------------------------------------------------------
 // O QUE ESTA PROVA GUARDA
 //
-//   1. quem saiu não é oferecido onde se ESCOLHE alguém — "Passar para", o
-//      seletor de responsáveis, o "para quem" da tarefa —, e as colegas
-//      ativas continuam lá (o contraste: uma lista vazia também "não oferece");
-//   2. o NOME dela continua onde é história: a mensagem que ela escreveu, a
-//      conversa que ainda está com ela ("desde …"), e a tarefa dela, que a
-//      janela de editar diz que é de quem não está mais na equipe;
+//   1. quem saiu não é oferecido onde se ESCOLHE alguém — "Passar para" e o
+//      seletor de responsáveis —, e as colegas ativas continuam lá (o
+//      contraste: uma lista vazia também "não oferece");
+//   2. o NOME dela continua onde é história: a mensagem que ela escreveu e a
+//      conversa que ainda está com ela ("desde …").
+//
+// O "PARA QUEM" DA TAREFA SAIU (02/12): as tarefas do Zorvin saíram, a pedido
+// do Rodrigo (o lembrete vem da OS do Vantoro). A cena da tarefa nova e da
+// tarefa dela foi INVERTIDA, e não apagada: com a tarefa dela no banco, a
+// conversa não oferece mais o selo da tarefa nem o "Lembrar" — e por isso não
+// há janela de "para quem" onde quem saiu pudesse aparecer.
 //   3. o banco SEM o 047: a primeira leitura da equipe é recusada pela coluna
 //      que falta, a lista é lida de novo sem ela, e TODO MUNDO pode ser
 //      escolhido, como sempre pôde — sem faixa âmbar e sem estouro. É aqui
@@ -183,25 +188,6 @@ async function opcoesDoSeletor(page, { fechar = true } = {}) {
   return { aberto, ids, marcados };
 }
 
-/** A janela da tarefa nova, aberta pelo menu de tarefas da conversa: as opções de "para quem". */
-async function paraQuemDaTarefa(page, { editar = null } = {}) {
-  if (!(await clicar(page, "[data-tarefa-da-conversa]"))) return { aberto: false, opcoes: [] };
-  if (editar) await clicar(page, `[data-editar-tarefa="${editar}"]`);
-  else await clicar(page, "[data-nova-tarefa]");
-  const aberto = (await page.locator("[data-janela-tarefa]").count()) > 0;
-  const opcoes = await page.evaluate(() => [...document.querySelectorAll("[data-tarefa-para-quem] option")]
-    .map((o) => ({ valor: o.value, texto: o.textContent.trim() })));
-  const escolhido = await page.evaluate(() => document.querySelector("[data-tarefa-para-quem]")?.value ?? null);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
-  if (await page.locator("[data-janela-tarefa]").count()) {
-    // Sem o Esc da janela, fecha pelo fundo.
-    await page.mouse.click(5, 5);
-    await page.waitForTimeout(300);
-  }
-  return { aberto, opcoes, escolhido };
-}
-
 // ------------------------------------------------------------------
 console.log("\n1. Com o 047: quem saiu não é oferecido para escolher");
 {
@@ -219,22 +205,14 @@ console.log("\n1. Com o 047: quem saiu não é oferecido para escolher");
      passar.ids.includes(JEN) && passar.ids.includes(ISA), JSON.stringify(passar.ids));
   ok("e NÃO oferece quem saiu", !passar.ids.includes(SAIU), JSON.stringify(passar.ids));
 
-  // O "PARA QUEM" DA TAREFA NOVA
-  const nova = await paraQuemDaTarefa(page);
-  ok("a janela da tarefa nova abre", nova.aberto);
-  const valoresNova = nova.opcoes.map((o) => o.valor);
-  ok("e oferece eu e as colegas que estão no escritório",
-     valoresNova.includes(EU) && valoresNova.includes(JEN) && valoresNova.includes(ISA), JSON.stringify(valoresNova));
-  ok("e NÃO oferece quem saiu", !valoresNova.includes(SAIU), JSON.stringify(nova.opcoes));
-
-  // A TAREFA DELA, aberta para editar: diz que é de quem não está mais na
-  // equipe, e não some nem passa calada para outra pessoa.
-  const dela = await paraQuemDaTarefa(page, { editar: "tf-saiu" });
-  ok("a tarefa dela abre para editar", dela.aberto);
-  ok("e continua sendo dela", dela.escolhido === SAIU, String(dela.escolhido));
-  const opcaoDela = dela.opcoes.find((o) => o.valor === SAIU);
-  ok("com a frase de quem não está mais na equipe, e não o nome oferecido como colega",
-     !!opcaoDela && /não está mais na equipe/.test(opcaoDela.texto), JSON.stringify(dela.opcoes));
+  // O "PARA QUEM" DA TAREFA — INVERTIDA (02/12): as tarefas do Zorvin
+  // saíram. Com a tarefa dela no banco, a conversa não oferece mais nenhum
+  // caminho para a janela da tarefa.
+  ok("a tarefa dela está no banco (o caso em que o painel de antes a mostraria)",
+     await page.evaluate(() => (globalThis.__TABELAS.zorvin_tarefas || []).some((t) => t.id === "tf-saiu")));
+  ok("a conversa não tem o selo da tarefa", (await page.locator("[data-tarefa-da-conversa]").count()) === 0);
+  ok("nem o Lembrar", (await page.locator("[data-nova-tarefa]").count()) === 0);
+  ok("nem a janela da tarefa", (await page.locator("[data-janela-tarefa], [data-tarefa-para-quem]").count()) === 0);
 
   // O SELETOR DE RESPONSÁVEIS
   const sel = await opcoesDoSeletor(page);

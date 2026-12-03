@@ -895,16 +895,18 @@ if (vale("15")) {
 // ==================================================================
 if (vale("16")) {
   console.log("\n16. A guia de uma tela não recarrega escondida de dia; de madrugada, recarrega na mesma tela");
-  const { ctx, page } = await abrir({ endereco: `${ENDERECO}?tela=tarefas` });
-  await page.waitForSelector('[data-tela="tarefas"]', { timeout: 15000 }).catch(() => {});
-  ok("a guia das Tarefas abriu", (await conta(page, '[data-tela="tarefas"]')) >= 1);
+  // A GUIA DO PAINEL no lugar da das Tarefas: as tarefas do Zorvin saíram em
+  // 02/12, a pedido do Rodrigo, e `?tela=tarefas` abre as conversas.
+  const { ctx, page } = await abrir({ endereco: `${ENDERECO}?tela=painel` });
+  await page.waitForSelector('[data-tela="painel"]', { timeout: 15000 }).catch(() => {});
+  ok("a guia do Painel abriu", (await conta(page, '[data-tela="painel"]')) >= 1);
   await esconder(page);
   await page.waitForTimeout(4000);
   ok("escondida, de dia, ela NÃO recarrega", (await cargas(page)) === 1, `cargas: ${await cargas(page)}`);
   await page.evaluate(() => { globalThis.__MADRUGADA = [0, 24]; });
   ok("de madrugada, recarrega", await esperar(async () => (await cargas(page)) === 2, 8000), `cargas: ${await cargas(page)}`);
-  await page.waitForSelector('[data-tela="tarefas"]', { timeout: 15000 }).catch(() => {});
-  ok("e continua na tela das Tarefas", page.url().includes("tela=tarefas") && (await conta(page, '[data-tela="tarefas"]')) >= 1, page.url());
+  await page.waitForSelector('[data-tela="painel"]', { timeout: 15000 }).catch(() => {});
+  ok("e continua na tela do Painel", page.url().includes("tela=painel") && (await conta(page, '[data-tela="painel"]')) >= 1, page.url());
   await ctx.close();
 }
 

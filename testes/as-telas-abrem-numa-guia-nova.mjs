@@ -48,8 +48,11 @@ const ok = (nome, cond, det = "") => {
 const nav = await abrirNavegador();
 const NOME_DA_ABA = "Ropelimi Zorvin";
 
+// AS TAREFAS DO ZORVIN SAÍRAM EM 02/12, a pedido do Rodrigo (as tarefas
+// moram no Vantoro): o item do menu, o sino e a guia `?tela=tarefas` não
+// existem mais. As cenas que abriam a guia das Tarefas passaram a abrir a do
+// Painel, que é leve do mesmo jeito; e a cena 3 confere que elas não voltam.
 const TELAS = [
-  { tela: "tarefas", marca: "[data-abrir-tarefas-menu]", nome: "Tarefas" },
   { tela: "esperando", marca: "[data-abrir-esperando-menu]", nome: "Esperando resposta" },
   { tela: "painel", marca: "[data-abrir-painel]", nome: "Painel" },
 ];
@@ -219,6 +222,10 @@ console.log("\n1. Os cinco itens do menu ⋮ abrem cada um numa guia nova");
     ok(`${t.nome}: e o menu ⋮ fechou`, !(await visivel(page, t.marca)));
     if (await visivel(page, t.marca)) await page.keyboard.press("Escape");
   }
+  // INVERTIDA (02/12): as Tarefas saíram do menu.
+  ok("o menu ⋮ abre, mais uma vez", await abrirMenu(page));
+  ok("e não oferece mais as Tarefas (saíram em 02/12)", (await contar(page, "[data-abrir-tarefas-menu]")) === 0);
+  await page.keyboard.press("Escape");
   ok("sem erro de JavaScript nas guias", estouros.length === 0, estouros.slice(0, 3).join(" | "));
   await ctx.close();
 }
@@ -241,10 +248,19 @@ console.log("\n2. Configurações e Departamentos e acessos continuam por cima")
 }
 
 // ------------------------------------------------------------------
-console.log("\n3. O sino e a ampulheta da barra lateral também");
+console.log("\n3. A ampulheta da barra lateral também (e o sino saiu em 02/12)");
 {
   const { ctx, page } = await abrir();
-  for (const [marca, tela, nome] of [["[data-abrir-tarefas]", "tarefas", "o sino"], ["[data-abrir-esperando]", "esperando", "a ampulheta"]]) {
+  // INVERTIDA (02/12): o sino das Tarefas não volta à barra, e o endereço de
+  // antes (um favorito) abre as conversas, sem guia de tela nenhuma.
+  ok("o sino das Tarefas não está na barra (saiu em 02/12)", (await contar(page, "[data-abrir-tarefas]")) === 0);
+  const velho = await ctx.newPage();
+  await velho.goto(`${ENDERECO}?tela=tarefas`);
+  ok("?tela=tarefas abre as conversas", await esperar(velho, "[data-conversa-nome]", 30000));
+  ok("sem a tela das Tarefas nem guia de tela nenhuma por cima",
+     (await contar(velho, '[data-tela="tarefas"]')) === 0 && (await contar(velho, "[data-tela-da-guia]")) === 0);
+  await velho.close();
+  for (const [marca, tela, nome] of [["[data-abrir-esperando]", "esperando", "a ampulheta"]]) {
     const info = (await contar(page, marca))
       ? await page.locator(marca).first().evaluate((a) => ({ tag: a.tagName, alvo: a.getAttribute("target"),
           titulo: a.getAttribute("title") || "" }))
@@ -265,8 +281,10 @@ console.log("\n4. A guia de uma tela é leve, e não troca o telefone das conver
   // sai em 300 ms, e não nos cinco segundos de sempre: é o contraste da
   // conferência de baixo, e ele tem de existir dentro da espera da cena.
   const { ctx, page } = await abrir({ esperaPrimeiraMs: 300 });
-  const guia = await abrirPeloLink(ctx, page, "[data-abrir-tarefas]", "tarefas");
-  ok("a guia das Tarefas abriu", Boolean(guia) && await visivel(guia, '[data-tela="tarefas"]'));
+  // A GUIA DO PAINEL no lugar da das Tarefas (02/12): é leve do mesmo jeito.
+  ok("o menu ⋮ abre", await abrirMenu(page));
+  const guia = await abrirPeloLink(ctx, page, "[data-abrir-painel]", "painel");
+  ok("a guia do Painel abriu", Boolean(guia) && await visivel(guia, '[data-tela="painel"]'));
   if (guia) {
     await guia.waitForTimeout(2500);
     const medir = (p) => p.evaluate(() => {
@@ -284,9 +302,9 @@ console.log("\n4. A guia de uma tela é leve, e não troca o telefone das conver
        nas.canais >= 1 && nas.saude >= 1 && nas.semResposta >= 1, JSON.stringify(nas));
     ok("a guia da tela NÃO assina o tempo real", naTela.canais === 0, JSON.stringify(naTela));
     ok("nem pergunta a saúde do sistema", naTela.saude === 0, JSON.stringify(naTela));
-    // A GUIA DAS TAREFAS NÃO MOSTRA quem espera: de minuto em minuto, por
+    // A GUIA DO PAINEL NÃO MOSTRA quem espera: de minuto em minuto, por
     // guia aberta, seria uma ida ao banco que ninguém lê.
-    ok("nem pelos clientes sem resposta, que as Tarefas não mostram", naTela.semResposta === 0, JSON.stringify(naTela));
+    ok("nem pelos clientes sem resposta, que o Painel não mostra", naTela.semResposta === 0, JSON.stringify(naTela));
     await guia.close();
   }
 
@@ -299,8 +317,8 @@ console.log("\n4. A guia de uma tela é leve, e não troca o telefone das conver
     return a ? a.id : null;
   }, salvo);
   const g = await ctx.newPage();
-  await g.goto(`${ENDERECO}?tela=tarefas&linha=${outro}`);
-  ok("a guia de uma tela, aberta noutro telefone, desenha a tela", await esperar(g, '[data-tela="tarefas"]', 30000));
+  await g.goto(`${ENDERECO}?tela=painel&linha=${outro}`);
+  ok("a guia de uma tela, aberta noutro telefone, desenha a tela", await esperar(g, '[data-tela="painel"]', 30000));
   await g.waitForTimeout(1500);
   const depois = await page.evaluate(() => localStorage.getItem("zorvin_advogado"));
   ok("e o telefone guardado continua o da guia das conversas", depois === salvo, `era ${salvo}, ficou ${depois} (a tela abriu em ${outro})`);
@@ -319,8 +337,8 @@ console.log("\n5. O Esc não tira a tela; o X fecha a guia");
 {
   const { ctx, page } = await abrir();
   ok("o menu ⋮ abre", await abrirMenu(page));
-  const guia = await abrirPeloLink(ctx, page, "[data-abrir-tarefas-menu]", "tarefas");
-  ok("a guia das Tarefas abriu", Boolean(guia) && await visivel(guia, '[data-tela="tarefas"]'));
+  const guia = await abrirPeloLink(ctx, page, "[data-abrir-painel]", "painel");
+  ok("a guia do Painel abriu", Boolean(guia) && await visivel(guia, '[data-tela="painel"]'));
   if (guia) {
     // GUARDADO: a guia que o Esc fecha leva o teclado junto, e o `press`
     // estouraria a prova inteira em vez de dizer qual conferência viu o
@@ -328,7 +346,7 @@ console.log("\n5. O Esc não tira a tela; o X fecha a guia");
     await guia.keyboard.press("Escape").catch(() => {});
     if (!guia.isClosed()) await guia.waitForTimeout(600);
     const ficou = !guia.isClosed();
-    ok("o Esc não tira a tela da guia", ficou && await visivel(guia, '[data-tela="tarefas"]'), ficou ? "" : "a guia fechou");
+    ok("o Esc não tira a tela da guia", ficou && await visivel(guia, '[data-tela="painel"]'), ficou ? "" : "a guia fechou");
     if (ficou) {
       // O X EXISTE é perguntado ANTES do clique: o clique que fecha a guia
       // corre com o fechamento, e o Playwright pode dizer que falhou por a
@@ -345,12 +363,12 @@ console.log("\n5. O Esc não tira a tela; o X fecha a guia");
   const g = await ctx.newPage();
   await g.goto(ENDERECO);
   await esperar(g, "[data-conversa-nome]", 30000);
-  await g.goto(`${ENDERECO}?tela=tarefas`);
-  ok("a guia navegada mostra a tela", await esperar(g, '[data-tela="tarefas"]', 30000));
+  await g.goto(`${ENDERECO}?tela=painel`);
+  ok("a guia navegada mostra a tela", await esperar(g, '[data-tela="painel"]', 30000));
   await clicar(g.locator("[data-fechar-a-guia]"));
   const voltou = await esperar(g, "[data-conversa-nome]", 20000);
   ok("o X dela volta às conversas, sem a tela no endereço",
-     voltou && !g.isClosed() && new URL(g.url()).search === "" && (await contar(g, '[data-tela="tarefas"]')) === 0,
+     voltou && !g.isClosed() && new URL(g.url()).search === "" && (await contar(g, '[data-tela="painel"]')) === 0,
      g.isClosed() ? "a guia fechou" : g.url());
   await ctx.close();
 }

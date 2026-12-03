@@ -166,7 +166,9 @@ if (vale("1")) {
     { nome: "Departamentos e acessos", abrir: async (page) => doMenu(page, "Departamentos e acessos") },
     // O FUNIL É O QUADRO DAS TRÊS ABAS desde 02/12, nesta guia (era uma tela).
     { nome: "o Funil (o quadro das abas)", abrir: async (page) => (await clicar(page, '[aria-label="Menu"]')) && clicar(page, "[data-abrir-funil]") },
-    { nome: "a tela de Tarefas", tela: "tarefas" },
+    // A TELA DE TAREFAS SAIU em 02/12 (as tarefas do Zorvin saíram, a pedido
+    // do Rodrigo): `?tela=tarefas` abre as conversas. Quem confere que ela não
+    // volta é a cena 6 ("o sino não volta").
     { nome: "a tela Esperando resposta", tela: "esperando" },
     { nome: "a tela do Painel", tela: "painel" },
   ];
@@ -289,7 +291,7 @@ if (vale("5")) {
 
 // ==================================================================
 if (vale("6")) {
-  console.log("\n6. A letra se lê também nos avisos: a espera no funil, as tarefas, os selos e a janela do Finalizar");
+  console.log("\n6. A letra se lê também nos avisos: a espera no funil, os selos e a janela do Finalizar (as tarefas saíram em 02/12)");
   // OS ESTADOS QUE A BANCADA NÃO TEM SOZINHA, plantados aqui: as cores de
   // aviso (o vermelho e o âmbar) só aparecem com alguém esperando, com tarefa
   // vencendo e com selo contando — e é nelas que a letra ficava clara demais.
@@ -325,8 +327,11 @@ if (vale("6")) {
                           aberto_em: iso(agora - 70 * 60e3), responsavel_id: null, minutos: 65, limite: 30,
                           contato: { nome: "CLIENTE REVISÃO UM", numero: "5511987650011" } }];
   const ESTADOS = [
-    { nome: "a tela de Tarefas, com uma atrasada e uma para hoje", tela: "tarefas",
-      prova: (p) => p.locator("[data-tela='tarefas']").innerText().then((t) => /atrasadas/i.test(t) && /hoje/i.test(t)) },
+    // A TELA DE TAREFAS SAIU em 02/12 (as tarefas do Zorvin saíram, a pedido
+    // do Rodrigo). INVERTIDA: o endereço dela abre as conversas, sem a tela.
+    { nome: "o endereço da tela de Tarefas abre as conversas, sem a tela (as tarefas saíram em 02/12)", tela: "tarefas",
+      prova: (p) => p.waitForSelector("[data-conversa-id]", { timeout: 10000 })
+        .then(() => p.locator("[data-tela='tarefas']").count()).then((n) => n === 0) },
     { nome: "o Funil (o quadro das abas), com cartões esperando há 1 e há 5 dias",
       antes: async (p) => { await clicar(p, '[aria-label="Menu"]'); await clicar(p, "[data-abrir-funil]"); await p.waitForTimeout(1500); },
       prova: (p) => p.locator("[data-espera-no-cartao]").count().then((n) => n >= 2) },
@@ -338,24 +343,27 @@ if (vale("6")) {
       prova: (p) => p.locator("[data-atrasada-linha]").count().then((n) => n >= 1) },
     { nome: "a lista, com o selo de mensagens por ler noutro telefone",
       prova: (p) => p.locator("[data-selo-nao-lidas]").count().then((n) => n >= 1) },
-    // O SINO E A AMPULHETA DA BARRA EM ÂMBAR: sem tarefa atrasada e sem cliente
-    // sem resposta, os dois selos contam em âmbar — e o número é de letra branca.
-    { nome: "a barra, com o sino e a ampulheta em âmbar",
+    // A AMPULHETA DA BARRA EM ÂMBAR: sem cliente sem resposta, o selo conta em
+    // âmbar — e o número é de letra branca. O SINO SAIU em 02/12 (as tarefas
+    // do Zorvin saíram, a pedido do Rodrigo): INVERTIDO, ele não volta, mesmo
+    // com uma tarefa para hoje plantada no banco.
+    { nome: "a barra, com a ampulheta em âmbar e sem o sino das tarefas",
       semente: { ...SEMENTE, zorvin_tarefas: SEMENTE.zorvin_tarefas.filter((t) => t.id !== "rev-tf-atrasada") },
       bandeiras: { __SEM_RESPOSTA: [], __ESPERA_PRIMEIRA_MS: 300 },
       prova: (p) => p.waitForSelector('[data-selo-esperando][data-sem-resposta="0"]', { timeout: 10000 })
-        .then(() => p.locator('[data-selo-tarefas][data-atrasadas="0"]').count()).then((n) => n >= 1) },
-    // O MENU ⋮ DO ALTO repete os dois números, escritos na cor deles.
-    { nome: "o menu ⋮ do alto, com as tarefas e a espera em âmbar",
+        .then(() => p.locator("[data-abrir-tarefas], [data-selo-tarefas]").count()).then((n) => n === 0) },
+    // O MENU ⋮ DO ALTO repete o número da espera, escrito na cor dele. O item
+    // das tarefas saiu em 02/12: INVERTIDO, ele não volta.
+    { nome: "o menu ⋮ do alto, com a espera em âmbar e sem as tarefas",
       semente: { ...SEMENTE, zorvin_tarefas: SEMENTE.zorvin_tarefas.filter((t) => t.id !== "rev-tf-atrasada") },
       bandeiras: { __SEM_RESPOSTA: [], __ESPERA_PRIMEIRA_MS: 300 },
       antes: async (p) => {
         await p.waitForSelector('[data-selo-esperando][data-sem-resposta="0"]', { timeout: 10000 }).catch(() => {});
         await clicar(p, '[aria-label="Menu"]');
       },
-      prova: (p) => Promise.all([p.locator("[data-abrir-tarefas-menu]").innerText({ timeout: 4000 }),
+      prova: (p) => Promise.all([p.locator("[data-abrir-tarefas-menu]").count(),
                                  p.locator("[data-abrir-esperando-menu]").innerText({ timeout: 4000 })])
-        .then((t) => t.every((x) => /\d/.test(x))) },
+        .then(([nTarefas, espera]) => nTarefas === 0 && /\d/.test(espera)) },
     // A JANELA DO FINALIZAR de uma conversa que espera há 3 dias: ela escreve a
     // espera em vermelho, por cima do resto da tela. A 1920, onde o botão está
     // escrito no alto da conversa (a 1366, com a ficha aberta, ele vai para o ⋮).

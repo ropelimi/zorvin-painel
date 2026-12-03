@@ -6921,6 +6921,39 @@ uma (e a cópia de controle, sem sabotagem nenhuma, passou inteira):
 - **e as respostas vazias** do copiloto: a sugestão e a mensagem refeita
   (pela prova do Quazar) e o resumo (pela do resumo).
 
+## As tarefas do Zorvin saíram; o lembrete vem da OS do Vantoro (02/12)
+
+Pedido do Rodrigo: *"Essas tarefas eu prefiro que sejam zeradas todas as que
+existem atualmente, e que elas de alguma forma sejam vinculadas às tarefas que
+temos no Vantoro... O Zorvin puxar a OS, que é algo que já faz e mostra na
+'Ficha no Vantoro' mas também aparecer se caso houver tarefas atrasadas um
+lembrete, vinculado a essa opção."* Decidido com ele: apagar todas, tirar o
+"Lembrar" e a tela de Tarefas (com o sino), e avisar todas as atrasadas.
+
+| onde | agora |
+|---|---|
+| as tarefas do banco | **apagadas** pelo script 081 da ponte (602 em 02/12, 566 criadas pelo Quazar); a nota do Quazar continua, sem tarefa |
+| o "Lembrar", o selo da tarefa, o sino e a tela de Tarefas | **saíram** (`temTarefas = false`, pela régua do `temFunil`); `?tela=tarefas` abre as conversas |
+| o alto da conversa | a faixa vermelha **"N tarefas atrasadas na OS"** (`data-aviso-da-os`), com a mais antiga e o prazo, e "Ver na ficha" |
+| a Ficha no Vantoro | cada pendência da OS diz o prazo (`data-prazo-da-pendencia`), e a atrasada diz "atrasada, prazo …" em vermelho (`data-atrasada="sim"`) |
+
+- **A conta é do Vantoro** (PR #647 de lá): cada pendência da OS manda `prazo`
+  e `atrasada`. Um Vantoro de antes não manda `atrasada`, e aí não há faixa: a
+  falta não se lê como "nada atrasado" (`src/tarefasDaOs.js`);
+- **a pergunta é a da faixa do repasse** (`lerFichaInteira`, uma por cliente a
+  cada cinco minutos), e a resposta guarda de qual cliente é;
+- **o clique abre a ficha e rola até a caixa da OS** (`data-os-na-ficha`);
+- **sem Vantoro, e no contato sem ficha, nada**: nem faixa, nem pergunta.
+
+**As seções abaixo, das tarefas e do acompanhamento por etapa, são a
+história.** A cena 10 de `a-auditoria-de-07-10` foi INVERTIDA, e não apagada.
+
+Prova: `as-tarefas-atrasadas-da-os`, 41 conferências: a conta direto na
+função; a faixa pintada com quantas e a mais antiga; o clique que abre a ficha
+na caixa da OS, com o prazo de cada pendência; sem atrasada, o Vantoro de
+antes, sem OS e sem ficha (sem faixa e sem pergunta); o sino, o "Lembrar" e
+`?tela=tarefas` que não voltam; o celular a 390; e sem Vantoro.
+
 ## Tarefas e lembretes (06/10)
 
 Pedido do Rodrigo como terceiro passo para CRM: *"pode começar pelas tarefas

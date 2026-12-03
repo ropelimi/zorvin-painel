@@ -8,7 +8,16 @@
 // rolar de lado, e o fim de cada menu ficava fora da tela.
 //
 // O QUE ESTA PROVA GUARDA, em quatro larguras de computador estreito/tablet:
-// cada um dos quatro abre inteiro dentro da janela, e a página não rola de lado.
+// cada um abre inteiro dentro da janela, e a página não rola de lado.
+//
+// O MENU DAS TAREFAS SAIU (02/12): as tarefas do Zorvin saíram, a pedido do
+// Rodrigo (o lembrete vem da OS do Vantoro). A conferência dele foi INVERTIDA,
+// e não apagada: o selo das tarefas não volta à linha do número. E ela vem
+// ANTES dos outros menus, e sem clique nem Esc: na primeira rodada depois da
+// saída, o Esc apertado sem menu aberto fechava a CONVERSA (a escada do Esc),
+// e o botão dos emojis sumia junto — o painel de emojis reprovava por
+// arrasto, sem defeito nenhum nele. (A etapa do funil também saiu, com o
+// funil de etapas, em 02/12.)
 //
 // E O MENU ⋮ DA CONVERSA CABE NA ALTURA DO CELULAR PEQUENO (25/11). A
 // varredura do celular, medindo pela largura de verdade, achou o menu indo até
@@ -30,7 +39,6 @@ const erros = [];
 // [o que é, quem abre, o que aparece]
 const MENUS = [
   ["o menu do responsável", "[data-responsavel-da-conversa]", "[data-menu-responsavel]"],
-  ["o menu das tarefas", "[data-tarefa-da-conversa]", "[data-menu-tarefas]"],
   ["o painel de emojis", '[title="Emojis e figurinhas"]', 'input[placeholder="Pesquisar emoji"]'],
 ];
 
@@ -46,6 +54,10 @@ for (const largura of [768, 900, 1024, 1200]) {
   await page.waitForTimeout(1000);
   await page.locator("[data-conversa-nome]").first().click();
   await page.waitForTimeout(1500);
+
+  ok("a conversa abriu", (await page.locator("[data-linha-do-numero]").count()) === 1);
+  ok("o selo das tarefas não volta à linha do número",
+     (await page.locator("[data-tarefa-da-conversa]").count()) === 0 && (await page.locator("[data-menu-tarefas]").count()) === 0);
 
   for (const [nome, gatilho, menu] of MENUS) {
     const botao = page.locator(gatilho).first();

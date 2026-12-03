@@ -25,6 +25,7 @@ import { chamarPonte, BRIDGE_URL, FALTA_PONTE } from "./ponte.js";
 import { enderecoNoVantoro } from "./temVantoro.js";
 import { seloDaBlindagem } from "./blindagem.js";
 import { repasseNaFicha, lerFichaInteira } from "./repasse.js";
+import { dataDoPrazo } from "./tarefasDaOs.js";
 import { naoGravouNada, comOCodigo } from "./gravar.js";
 import { registrarMotivoParaEsperar, recargaPedida } from "./atualizacao.js";
 
@@ -1984,7 +1985,7 @@ export default function FichaVantoro({ numero, nomeContato, C, estreito, sobrepo
             <SeloDaBlindagem cliente={cliente} C={C} />
             <CaixaDoRepasse cliente={cliente} C={C} />
             {cliente.ordem_servico && (
-              <div style={{
+              <div data-os-na-ficha style={{
                 background: C.listActive, borderRadius: 9, padding: "10px 12px", marginBottom: 14,
               }}>
                 {/* O LINK DA OS (11/11): a tela da ordem no Vantoro
@@ -2015,11 +2016,22 @@ export default function FichaVantoro({ numero, nomeContato, C, estreito, sobrepo
                     sobrava era uma coluna em branco ao lado da conversa. */}
                 {(cliente.ordem_servico.pendencias || []).length ? (
                   (cliente.ordem_servico.pendencias || []).map((p) => (
-                    <div key={p.id} style={{ fontSize: 12.5, color: C.textPrimary, marginTop: 3 }}>
+                    <div key={p.id} data-pendencia-da-os data-atrasada={p.atrasada === true ? "sim" : undefined}
+                         style={{ fontSize: 12.5, color: C.textPrimary, marginTop: 3 }}>
                       • {p.titulo}
                       <span style={{ color: C.textSecondary }}>
                         {p.responsavel ? ` — com ${p.responsavel}` : " — disponível no pool"}
                       </span>
+                      {/* O PRAZO (02/12): do Vantoro, e a conta do "atrasada"
+                          também (no fuso de lá). Atrasada, em vermelho e
+                          escrito: a cor sozinha não diz nada a quem não a vê. */}
+                      {p.prazo && (
+                        <span data-prazo-da-pendencia
+                              style={{ color: p.atrasada === true ? C.erroTexto : C.textSecondary,
+                                       fontWeight: p.atrasada === true ? 600 : 400 }}>
+                          {` · ${p.atrasada === true ? "atrasada, prazo" : "prazo"} ${dataDoPrazo(p.prazo)}`}
+                        </span>
+                      )}
                     </div>
                   ))
                 ) : (

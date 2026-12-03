@@ -8,6 +8,11 @@
 // A ÉPOCA É DITA PELA PROVA (`__NATAL`): "sempre" é dezembro, "nunca" é
 // março. Sem a bandeira, a bancada desliga o tema, para as outras provas não
 // medirem a tela de dezembro.
+//
+// (02/12) AS TAREFAS DO ZORVIN SAÍRAM, a pedido do Rodrigo, e com elas o
+// sino da barra: a conferência "o sino das Tarefas virou o sino de Natal" foi
+// INVERTIDA (o sino não volta), e a dos pontinhos passou a medir o único que
+// ficou na linha do número (o selo da tarefa, que tinha o segundo, saiu).
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -98,7 +103,9 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
       // fiel à apresentação: o colete, a joia, e o gorro verde na cabeça
       corpoFiel: !!document.querySelector("[data-quazar-corpo-inteiro] [data-colete-do-quazar]") && !!document.querySelector("[data-quazar-corpo-inteiro] [data-joia-do-quazar]")
         && !!document.querySelector("[data-quazar-corpo-inteiro] [data-cabeca-do-quazar] [data-gorro-de-natal]"),
-      sino: !!document.querySelector("[data-abrir-tarefas] [data-sino-de-natal]"),
+      // As tarefas do Zorvin saíram em 02/12: o sino das Tarefas, com ele.
+      sinoDasTarefas: document.querySelectorAll("[data-abrir-tarefas]").length,
+      sinoDeNatal: document.querySelectorAll("[data-sino-de-natal]").length,
       gorroNaFoto: document.querySelector("[data-gorro-na-foto]") ? getComputedStyle(document.querySelector("[data-gorro-na-foto]")).pointerEvents : null,
       corDoGorro: gorro ? gorro.getAttribute("fill") : null,
       bengala: aba && aba.querySelector("[data-bengala-de-natal]") ? getComputedStyle(aba.querySelector("[data-bengala-de-natal]")).backgroundImage : null,
@@ -108,7 +115,11 @@ console.log("\n1. Em dezembro, sem escolha guardada, o tema vem ligado");
   ok("as luzinhas não pegam clique e têm no máximo 12 pontos", enf.luzSemClique && enf.luzAltura <= 12);
   ok("a cena de Natal, com o Quazar e a Vanda dentro", enf.cena && enf.cenaComRostos);
   ok("o Quazar de corpo inteiro é o da apresentação (colete, joia) e está de gorro", enf.corpoFiel);
-  ok("o sino das Tarefas virou o sino de Natal", enf.sino);
+  // INVERTIDA, e não apagada (02/12): as tarefas do Zorvin saíram, a pedido do
+  // Rodrigo, e o sino da barra saiu junto. O enfeite dele não pode voltar
+  // sozinho, pendurado em outro lugar.
+  ok("o sino das Tarefas não volta, nem o sino de Natal dele", enf.sinoDasTarefas === 0 && enf.sinoDeNatal === 0,
+     JSON.stringify({ sino: enf.sinoDasTarefas, natal: enf.sinoDeNatal }));
   ok("a sua foto de gorrinho, que não pega clique", enf.gorroNaFoto === "none", String(enf.gorroNaFoto));
   ok("o gorro do Quazar é verde, e não vermelho", enf.corDoGorro === "#1F9D55", String(enf.corDoGorro));
   ok("o ícone escolhido com o risco de bengala verde", !!enf.bengala && enf.bengala.includes("repeating-linear-gradient"), String(enf.bengala));
@@ -244,12 +255,21 @@ console.log("\n6. Os pontinhos (·) da linha do número ficam no meio da linha")
       const r = faixa.getBoundingClientRect();
       const vizinho = p.nextElementSibling || p.parentElement;
       const v = vizinho.getBoundingClientRect();
-      return { meioDoPonto: r.top + r.height / 2, meioDoVizinho: v.top + v.height / 2 };
+      return { meioDoPonto: r.top + r.height / 2, meioDoVizinho: v.top + v.height / 2,
+               alturaDoPonto: Math.round(r.height), alturaDoVizinho: Math.round(v.height) };
     });
   });
-  ok("há pontinhos na linha do número", !!medidas && medidas.length >= 2, JSON.stringify(medidas));
+  // DESDE 02/12 É UM PONTINHO SÓ: o selo da tarefa saiu da linha (as tarefas
+  // do Zorvin saíram), e ficou o pontinho entre o número e o responsável. A
+  // conferência continua medindo o que existe — e só vale se o selo ao lado
+  // for mais alto que o caractere: com os dois da mesma altura, o pontinho
+  // esticado no alto e o centralizado dariam o mesmo meio, e ela não mediria
+  // nada.
+  ok("há o pontinho na linha do número", !!medidas && medidas.length >= 1, JSON.stringify(medidas));
+  ok("e o selo ao lado é mais alto que o caractere (senão a medida não separa o alto do meio)",
+     !!medidas && medidas.length >= 1 && medidas.every((m) => m.alturaDoVizinho >= m.alturaDoPonto + 4), JSON.stringify(medidas));
   ok("cada pontinho está no meio da altura do selo ao lado (até 2 pontos)",
-     !!medidas && medidas.length >= 2 && medidas.every((m) => Math.abs(m.meioDoPonto - m.meioDoVizinho) <= 2), JSON.stringify(medidas));
+     !!medidas && medidas.length >= 1 && medidas.every((m) => Math.abs(m.meioDoPonto - m.meioDoVizinho) <= 2), JSON.stringify(medidas));
   await ctx.close();
 }
 
