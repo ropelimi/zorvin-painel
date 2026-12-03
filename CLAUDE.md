@@ -47,6 +47,9 @@ src/
 Variáveis de ambiente (Render → Static Site):
 - `VITE_SUPABASE_URL`
 - `VITE_SUPABASE_ANON_KEY` — chave **anon** (pública, respeita RLS)
+- `VITE_BRIDGE_URL` — o endereço da ponte, sem barra no fim. Sem ela, nada do
+  painel fala com a ponte (etiquetas, notas, fotos, a ficha, o Quazar), e a
+  tela diz isso (`FALTA_PONTE`, em `src/ponte.js`). Ela faltava nesta lista.
 - `VITE_VANTORO` — `desligado` tira o Vantoro da entrada. **Opcional: sem ela,
   tudo como antes.** Ver "A entrada tem dois caminhos" abaixo.
 - `VITE_VANTORO_WEB` — o endereço do Vantoro no navegador, para os links que
@@ -55,6 +58,9 @@ Variáveis de ambiente (Render → Static Site):
   Vantoro, a um clique" abaixo.
 
 Build: `npm install && npm run build` · Publish directory: `dist`
+
+**Para instalar o Zorvin de um cliente novo**, o passo a passo está no
+repositório da ponte: `INSTALAR-UM-CLIENTE.md` (03/12).
 
 **A PUBLICAÇÃO É AUTOMÁTICA.** A Render republica o site sozinha quando a
 `main` recebe o merge — não há passo manual, e dizer ao Rodrigo para ir em
