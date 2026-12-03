@@ -24,8 +24,9 @@
 //   3. o cliente que NINGUÉM respondeu também tem o botão no histórico — a
 //      lista por telefone só aparecia quando alguém do escritório já tinha
 //      escrito para ele;
-//   4. a "Nova conversa" com um cliente de conversa finalizada abre, e a
-//      tarefa da tela de Tarefas abre a conversa finalizada do outro telefone;
+//   4. a "Nova conversa" com um cliente de conversa finalizada abre, e o
+//      cliente da tela Esperando resposta abre a conversa do outro telefone
+//      (era a tarefa da tela de Tarefas, que saiu em 02/12);
 //   5. a leitura que FALHA é dita, com o código, e nada muda na tela — nem o
 //      telefone, nem a janela aberta: um clique mudo é indistinguível de um
 //      clique quebrado.
@@ -63,7 +64,8 @@ async function telefones() {
     const outros = (T.advogados || []).filter((x) => String(x.id) !== String(a.id) && x.ativo !== false);
     const outro = outros.find((x) => x.departamento_id !== a.departamento_id) || outros[0];
     return outro ? { adv: a.id, advNome: a.nome, advNumero: a.numero,
-                     outro: outro.id, outroNome: outro.nome, outroNumero: outro.numero } : null;
+                     outro: outro.id, outroNome: outro.nome, outroNumero: outro.numero,
+                     outroDep: outro.departamento_id } : null;
   });
   await ctx.close();
   return r;
@@ -140,7 +142,7 @@ const ENVIO = { id: "m-equipe", texto: "Recebemos, obrigado", criado_em: H(30),
 /** A PONTE DE MENTIRA diz quais conversas o cliente tem em todos os
  *  telefones — é dela que o histórico tira as linhas. `semResposta` é o
  *  cliente que ninguém do escritório respondeu ainda, em telefone nenhum. */
-async function abrirPainel(s, { largura = 1920, altura = 1000, tarefas = [], semResposta = false } = {}) {
+async function abrirPainel(s, { largura = 1920, altura = 1000, tarefas = [], semResposta = false, linhasSemResposta = [] } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: altura } });
   const estouros = [];
   // NO CONTEXTO: desde 02/11 a tela de Tarefas abre numa guia nova, e a
@@ -149,11 +151,12 @@ async function abrirPainel(s, { largura = 1920, altura = 1000, tarefas = [], sem
   // TODAS AS BANDEIRAS EM TODA ABERTURA — `addInitScript` acumula.
   await ctx.addInitScript((d) => {
     globalThis.__SEMENTE = { ...d.semente, zorvin_tarefas: d.tarefas };
+    globalThis.__SEM_RESPOSTA = d.linhas;
     globalThis.__SEM_SITUACAO = false;
     globalThis.__QUEBRAR = [];
     globalThis.__QUEBRAR_SO_A_LEITURA = [];
     globalThis.__RECUSAR_LEITURA = [];
-  }, { semente: s, tarefas });
+  }, { semente: s, tarefas, linhas: linhasSemResposta });
   await ctx.route("**/ponte-de-mentira/**", async (rota) => {
     const url = new URL(rota.request().url());
     const m = url.pathname.match(/\/historico\/contato\/([^/]+)(\/quantas)?$/);
@@ -368,27 +371,33 @@ console.log("\nA “Nova conversa” com um cliente de conversa finalizada abre"
 }
 
 // ==================================================================
-console.log("\nA tarefa da tela de Tarefas abre a conversa finalizada do outro telefone");
+console.log("\nO cliente da tela Esperando resposta abre a conversa do outro telefone");
 {
-  const tarefa = { id: "tf-clara", conversa_id: "cv-c2", texto: "Confirmar o acordo da Clara", vence_em: H(-24),
-                   para_quem: "u1", criada_por: "u1", criada_em: H(2), feita_em: null, feita_por: null };
-  const { ctx, page: conversas, estouros } = await abrirPainel(semente({ situacao: "finalizado" }), { tarefas: [tarefa] });
-  // DESDE 02/11 A TELA DE TAREFAS ABRE NUMA GUIA NOVA, e a conversa da tarefa
-  // abre noutra — nela, e não por baixo da tela.
-  const tarefas = (await conversas.locator("[data-abrir-tarefas]").count())
-    ? await guiaQueAbre(ctx, () => clicar(conversas, "[data-abrir-tarefas]")) : null;
-  if (tarefas) await tarefas.waitForSelector('[data-tarefa-da-tela="tf-clara"]', { timeout: 20000 }).catch(() => {});
-  const chegou = Boolean(tarefas) && (await tarefas.locator('[data-tarefa-da-tela="tf-clara"] [data-abrir-tarefa]').count()) > 0;
-  ok("cheguei à tarefa na tela de Tarefas, numa guia nova", chegou);
-  const nova = chegou ? await guiaQueAbre(ctx, () => clicar(tarefas, '[data-tarefa-da-tela="tf-clara"] [data-abrir-tarefa]')) : null;
-  ok("a tarefa abre a conversa numa guia nova", Boolean(nova));
+  // AS TAREFAS DO ZORVIN SAÍRAM EM 02/12, a pedido do Rodrigo (as tarefas
+  // moram no Vantoro): a cena que abria a conversa pela tela de Tarefas passou
+  // a abri-la pela tela Esperando resposta, que chama a mesma porta numa guia
+  // nova. O que ela protege é o mesmo: a conversa de OUTRO telefone, fora de
+  // "Em Atendimento", abre nela, no telefone dela e na aba dela.
+  const linha = { conversa_id: "cv-c2", advogado_id: TEL.outro, departamento_id: TEL.outroDep, protocolo: "2026-000901",
+                  aberto_em: H(1.2), responsavel_id: null, minutos: 65, limite: 30,
+                  contato: { nome: CLARA, numero: "5511970008801" } };
+  const { ctx, page: conversas, estouros } = await abrirPainel(semente({ situacao: "aguardando" }), { linhasSemResposta: [linha] });
+  // INVERTIDA: o sino das Tarefas não volta à barra.
+  ok("o sino das Tarefas não está mais na barra (saiu em 02/12)", (await conversas.locator("[data-abrir-tarefas]").count()) === 0);
+  const tela = (await conversas.locator("[data-abrir-esperando]").count())
+    ? await guiaQueAbre(ctx, () => clicar(conversas, "[data-abrir-esperando]")) : null;
+  if (tela) await tela.waitForSelector('[data-sem-resposta-linha="cv-c2"]', { timeout: 20000 }).catch(() => {});
+  const chegou = Boolean(tela) && (await tela.locator('[data-sem-resposta-linha="cv-c2"]').count()) > 0;
+  ok("cheguei ao cliente na tela Esperando resposta, numa guia nova", chegou);
+  const nova = chegou ? await guiaQueAbre(ctx, () => clicar(tela, '[data-sem-resposta-linha="cv-c2"]')) : null;
+  ok("o cliente abre a conversa numa guia nova", Boolean(nova));
   const page = nova || conversas;
   await page.waitForSelector("[data-topo-conversa]", { timeout: 20000 }).catch(() => {});
   await page.waitForTimeout(1500);
   const e = await estado(page);
-  ok("a conversa da tarefa ABRE", e.doOutro && /CLARA/.test(e.topo), `topo: “${e.topo.slice(0, 60)}”`);
+  ok("a conversa do cliente ABRE", e.doOutro && /CLARA/.test(e.topo), `topo: “${e.topo.slice(0, 60)}”`);
   ok("no telefone dela", e.telefone === TEL.outro);
-  ok("e na aba dela", e.aba === "finalizado", `aba ativa: ${e.aba}`);
+  ok("e na aba dela", e.aba === "aguardando", `aba ativa: ${e.aba}`);
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();
 }

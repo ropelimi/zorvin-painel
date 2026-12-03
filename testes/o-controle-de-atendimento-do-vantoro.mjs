@@ -11,7 +11,8 @@
 //      Controle de atendimento;
 //   2. nem quando a pergunta à ponte falha (o estado em que ele aparecia);
 //   3. nem no celular;
-//   4. o resto da barra continua (as Mídias, as Tarefas);
+//   4. o resto da barra continua (as Mídias, a ampulheta; o sino das Tarefas
+//      saiu em 02/12);
 //   5. e a ficha completa do cliente continua saindo do endereço do Vantoro
 //      (`enderecoNoVantoro`, que o ícone também usava).
 //
@@ -89,7 +90,10 @@ for (const [titulo, status, larg, alt] of [
   ok("a barra lateral desenhou", await barraDesenhou(page));
   ok("o ícone do Controle de atendimento não está nela", await icone(page).count() === 0);
   ok("e nenhum link leva ao Controle de atendimento", await nadaLevaAoControle(page));
-  ok("as Tarefas continuam na barra", await page.locator("[data-abrir-tarefas]").count() === 1);
+  // O SINO DAS TAREFAS SAIU EM 02/12, a pedido do Rodrigo (as tarefas moram no
+  // Vantoro): quem confere que o resto da barra continua é a ampulheta.
+  ok("a ampulheta (Esperando resposta) continua na barra", await page.locator("[data-abrir-esperando]").count() === 1);
+  ok("e o sino das Tarefas não voltou", await page.locator("[data-abrir-tarefas]").count() === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
