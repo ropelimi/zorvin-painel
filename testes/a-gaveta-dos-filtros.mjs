@@ -41,7 +41,10 @@ const clicar = async (page, sel) => {
   await page.waitForTimeout(250);
   return true;
 };
-const caixa = (page, sel) => page.evaluate((sel) => {
+// mede depois de a entrada da gaveta (.16s) terminar: no meio dela a gaveta
+// ainda está deslocada, e numa máquina ocupada a medida pegava o meio.
+const caixa = (page, sel) => page.evaluate(async (sel) => {
+  await Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {})));
   const e = document.querySelector(sel);
   if (!e) return null;
   const r = e.getBoundingClientRect();

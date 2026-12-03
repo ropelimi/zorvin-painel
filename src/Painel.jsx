@@ -9300,7 +9300,7 @@ export default function Painel({ sessao }) {
     if (importando) return;
     if (!impAdvId) { mostrarAviso(`Escolha ${voc.o} ${voc.singular} ${voc.dono} dessas conversas.`); return; }
     const meu = (impMeuNome || "").trim();
-    if (!meu) { mostrarAviso(`Confirme qual nome é o seu (${voc.o} ${voc.singular}) nos arquivos.`); return; }
+    if (!meu) { mostrarAviso(`Confirme qual nome é o seu (${voc.voce}) nos arquivos.`); return; }
     // O número é OBRIGATÓRIO para conversas 1:1 (evita conversa duplicada no
     // futuro, quando o mesmo contato mandar mensagem pela ponte). Grupos não
     // têm número — são identificados pelo nome do grupo.
@@ -23283,7 +23283,7 @@ export default function Painel({ sessao }) {
                 <div style={{ maxWidth: 620 }}>
                   <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Importar histórico</div>
                   <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 18, lineHeight: 1.5 }}>
-                    Traga conversas antigas do WhatsApp para o Zorvin. No celular {voc.o === "a" ? "da" : "do"} {voc.singular}: abra a conversa → <b>⋮ → Mais → Exportar conversa → Sem mídia</b>, e suba aqui o arquivo <b>.zip</b> (ou o <b>.txt</b>) que o WhatsApp gera — não precisa extrair. Pode subir vários de uma vez. As conversas que ainda não existem são <b>criadas</b>.
+                    Traga conversas antigas do WhatsApp para o Zorvin. No celular {voc.doCelular}: abra a conversa → <b>⋮ → Mais → Exportar conversa → Sem mídia</b>, e suba aqui o arquivo <b>.zip</b> (ou o <b>.txt</b>) que o WhatsApp gera — não precisa extrair. Pode subir vários de uma vez. As conversas que ainda não existem são <b>criadas</b>.
                   </div>
 
                   <input ref={txtRef} type="file" accept=".txt,.zip,text/plain,application/zip,application/x-zip-compressed" multiple onChange={aoEscolherTxts} style={{ display: "none" }} />
@@ -23326,7 +23326,7 @@ export default function Painel({ sessao }) {
                   {impArquivos.length > 0 && (
                     <>
                       <div style={{ marginBottom: 14 }}>
-                        <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary }}>{`QUAL NOME É VOCÊ (${voc.o} ${voc.singular}) NAS CONVERSAS?`}</label>
+                        <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary }}>{`QUAL NOME É VOCÊ (${voc.voce}) NAS CONVERSAS?`}</label>
                         <select value={impMeuNome} onChange={(e) => setImpMeuNome(e.target.value)} style={{ width: "100%", boxSizing: "border-box", marginTop: 6, border: `1px solid ${impMeuNome ? C.divider : "#e5573f"}`, background: C.inputBg, color: C.textPrimary, borderRadius: 8, padding: "10px 12px", fontSize: 14 }}>
                           <option value="">Escolha o seu nome…</option>
                           {[...new Set(impArquivos.flatMap((it) => it.autores))].map((a) => <option key={a} value={a}>{a}</option>)}

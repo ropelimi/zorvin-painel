@@ -61,6 +61,8 @@ import { supabase } from "./supabase.js";
 
 const PADRAO = { singular: "advogado", plural: "advogados", genero: "m" };
 
+const ehTelefone = (p) => String(p.singular || "").trim().toLocaleLowerCase("pt-BR") === "telefone";
+
 /** As palavras já com as concordâncias que as frases da tela precisam. */
 export function comoFalar(p) {
   const f = p.genero === "f";
@@ -74,6 +76,12 @@ export function comoFalar(p) {
     // separado deixaria alguém trocar o singular e esquecer dele, com a
     // barra lateral dizendo uma palavra e a frase abaixo dizendo outra.
     SINGULAR: p.singular.toLocaleUpperCase("pt-BR"),
+    // QUANDO A PALAVRA É "telefone" (a de fábrica de uma instalação nova, 03/12),
+    // duas frases não cabem: "No celular do telefone" e "qual nome é o seu (o
+    // telefone)". Elas ganham a forma própria; com qualquer outra palavra, a de
+    // sempre ("do advogado", "o advogado").
+    doCelular: ehTelefone(p) ? "desse telefone" : `${f ? "da" : "do"} ${p.singular}`,
+    voce: ehTelefone(p) ? "quem usa o telefone" : `${f ? "a" : "o"} ${p.singular}`,
   };
 }
 
