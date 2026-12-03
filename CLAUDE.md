@@ -1618,6 +1618,21 @@ cliente não está no sistema.
 
 Prova: `o-vocabulario`.
 
+**A palavra de fábrica de uma instalação nova é "telefone" (03/12).** Pedido do
+Rodrigo, para vender o Zorvin: *"ao invés de 'advogado' poderia mudar para um
+padrão do tipo 'usuário' ou 'telefone'"*. Quem troca é o script 083 da ponte,
+só na instalação do zero e só se a palavra continua a de fábrica (ver "O ramo
+da instalação (script 083, 03/12)" no CLAUDE.md da ponte, que também tira o
+jeito de advocacia das regras do Quazar). **O escritório continua com
+"advogado".** "Telefone" e não "usuário": a palavra fala de quem é dono de uma
+linha da barra lateral, e "usuário" é a pessoa da equipe. Duas frases não se
+liam com ela, e ganharam a forma própria em `comoFalar` (`doCelular`,
+`voce`): "No celular desse telefone" e "qual nome é o seu (quem usa o
+telefone)". Com qualquer outra palavra, a de sempre. `PADRAO` continua
+"advogado": é o que vale num banco sem a tabela, que é o do escritório.
+Prova: a cena "A palavra de fábrica de uma instalação nova" de
+`o-vocabulario`.
+
 ## O aviso de mensagem nova — o som, e a quem ele interessa
 
 Pedido da equipe em 15/09: poder **escolher o som**, e ser avisado **das

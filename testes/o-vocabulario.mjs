@@ -157,6 +157,24 @@ console.log("\nE a palavra em que deduzir pela terminação erra");
 }
 
 // ------------------------------------------------------------------
+console.log("\nA palavra de fábrica de uma instalação nova: 'telefone' (03/12)");
+{
+  // Numa instalação do zero, o 083 da ponte troca "advogado" por "telefone".
+  // "No celular do telefone" não se lê: a frase ganha a forma própria.
+  const { ctx, page, estouros } = await abrirPainel(
+    { singular: "telefone", plural: "telefones", genero: "m" });
+  const texto = await abrirOndeAPalavraMora(page);
+  ok("a tela de importar diz TELEFONE", /TELEFONE \(dono destas conversas\)/.test(texto),
+     (texto.match(/TELEFONE \([^)]*\)/) || [""])[0]);
+  ok("e a frase do celular diz 'desse telefone', e não 'do telefone'", /No celular desse telefone/i.test(texto),
+     (texto.match(/No celular[^\n]{0,40}/i) || [""])[0]);
+  ok("e 'ADVOGADO' não sobrou em lugar nenhum", !/advogado/i.test(texto),
+     (texto.match(/.{0,40}advogado.{0,40}/i) || [""])[0]);
+  ok("sem erro de JavaScript no caminho", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
+
+// ------------------------------------------------------------------
 console.log("\nQuem administra troca a palavra na tela, e não por SQL");
 {
   const { ctx, page } = await abrirPainel(
