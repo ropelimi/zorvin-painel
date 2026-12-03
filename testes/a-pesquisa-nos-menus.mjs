@@ -319,9 +319,9 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   // O CAMPO NÃO ROLA JUNTO: com a lista rolada até o fim, ele continua no
   // alto, PINTADO — medido pelo que está desenhado, e não pelo retângulo.
   const fixo = await page.evaluate(() => {
-    // Desde 02/12 quem rola é o painel de filtros, e não o menu dentro dele.
-    const menu = document.querySelector("[data-painel-de-filtros]");
+    // Desde a gaveta (02/12) quem rola é o cartão das opções da seção aberta.
     const campo = document.querySelector('[data-campo-de-pesquisa="mais-filtros"]');
+    const menu = campo && campo.closest("[data-opcoes-do-filtro]");
     if (!menu || !campo) return null;
     menu.scrollTop = menu.scrollHeight;
     const rolou = menu.scrollTop > 0;

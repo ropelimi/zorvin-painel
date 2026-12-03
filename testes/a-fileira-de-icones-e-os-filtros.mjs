@@ -281,6 +281,9 @@ console.log("\n2b. Várias tags, e nada vale antes do Pronto");
   ok("e o botão continua contando 1", (await ligado()) && (await quantos()) === "1");
 
   // (f) o Esc descarta: a lista fica, e reabrir mostra o que está valendo.
+  // Desde a gaveta (02/12), o primeiro Esc fecha a seção aberta e o segundo, o painel.
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(250);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
   ok("o Esc fecha o painel", (await page.locator("[data-painel-de-filtros]").count()) === 0);

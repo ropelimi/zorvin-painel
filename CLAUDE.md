@@ -6352,6 +6352,37 @@ após o usuário clicar no botão 'Pronto'."* E, no mesmo dia: *"'Novos' e
   passaram a apertar "Pronto"; as cenas dos filtros de grupos e de tarefas e
   da seção de departamentos foram INVERTIDAS (a opção não volta).
 
+### A gaveta à direita, e "Limpar selecionados" em todo filtro (02/12, a terceira rodada)
+
+Pedido do Rodrigo, com as fotos de outro programa: *"Melhore o filtro, faça
+ele aparecer na direita, igual esse exemplo. E em todos os tipos de filtro
+precisa ter o 'Limpar selecionados', e veja o exemplo do filtro 'Tag' que
+sobrepõe o menu de filtros, fica as opções a frente."*
+
+| | agora |
+|---|---|
+| onde abre, no computador | uma **gaveta** (`data-gaveta-dos-filtros="direita"`) encostada na borda direita da coluna da lista, da altura dela, por cima da conversa, com 280 a 380 pontos de largura, sombra e uma entrada deslizando |
+| no celular | a tela inteira (`data-gaveta-dos-filtros="tela"`) |
+| a seção aberta | as opções num **cartão por cima** das seções de baixo (`data-opcoes-do-filtro`), com sombra, até 440 pontos de altura, rolando por dentro; o cabeçalho da seção ganha a borda verde |
+| o pé de cada cartão | **Limpar selecionados** em todas as seções (`data-responsaveis-todos`, `data-limpar-tags`, `data-limpar-ordem`, que volta a "Recentes") e **Selecionar todos** onde se escolhe vários (`data-selecionar-todos-responsaveis`, `data-selecionar-todas-tags`): marca só o que a pesquisa achou |
+| fechar o cartão | o clique fora dele (dentro da gaveta), o Esc (o primeiro fecha o cartão, o segundo a gaveta) ou outra seção |
+
+- **A linha "Todos os responsáveis" saiu**: é o "Limpar selecionados" do pé.
+- **O rascunho e o "Pronto" não mudaram**: escolher muda o rascunho, e só o
+  "Pronto" aplica.
+- **A posição sai da coluna medida** (`colunaDaListaRef`), refeita quando a
+  janela muda de tamanho.
+- **As provas que pediam o painel dentro da coluna foram INVERTIDAS**
+  (`a-revisao-responsiva-de-24-11`, `o-cabecalho-nao-corta-o-que-importa`), e
+  `abrirFiltros` (em `testes/navegador.mjs`) fecha o cartão aberto antes de
+  abrir outra seção, como a pessoa faria.
+
+Prova: `a-gaveta-dos-filtros`, 51 conferências: a gaveta encostada na coluna e
+da altura dela, os cartões pintados por cima da seção de baixo, os dois botões
+do pé nas três seções (o "Selecionar todos" limitado à pesquisa), o clique
+fora, o Esc em dois degraus, o "Pronto", e o celular a 390 e 360 (a tela
+inteira, o cartão dentro dela, sem rolar de lado, alvos de 40).
+
 ## O funil é o quadro das três abas (02/12)
 
 Pedido do Rodrigo, com a foto das abas: *"Hoje temos 'Novos', 'Em

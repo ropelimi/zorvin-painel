@@ -227,8 +227,10 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
     return { menuDe: Math.round(b.left), a: Math.round(b.right),
              colunaDe: Math.round(c.left), ate: Math.round(c.right) };
   });
-  ok("e ele cabe dentro da coluna, sem derramar por cima da conversa",
-     cabe && cabe.menuDe >= cabe.colunaDe - 1 && cabe.a <= cabe.ate + 1,
+  // INVERTIDA (02/12, a gaveta): "faça ele aparecer na direita". O painel é
+  // uma gaveta encostada na borda direita da coluna, por cima da conversa.
+  ok("e ele abre encostado à direita da coluna (02/12)",
+     cabe && Math.abs(cabe.menuDe - cabe.ate) <= 1,
      JSON.stringify(cabe));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);

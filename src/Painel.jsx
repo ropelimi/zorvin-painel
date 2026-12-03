@@ -4045,6 +4045,11 @@ export default function Painel({ sessao }) {
   // mora aqui. { responsaveis: [ids], tags: [ids], ordem }.
   const [rascunhoDosFiltros, setRascunhoDosFiltros] = useState(null);
   const responsaveisMenuRef = useRef(null);
+  // A GAVETA DOS FILTROS (02/12, a terceira rodada): no computador ela abre à
+  // DIREITA da coluna da lista, da altura dela; no celular, a tela inteira.
+  // O lugar é medido ao abrir e quando a janela muda de tamanho.
+  const colunaDaListaRef = useRef(null);
+  const [lugarDosFiltros, setLugarDosFiltros] = useState(null);
   const responsaveisDaLista = temResponsavel === true ? chaveDosResponsaveis(responsaveisEscolhidos) : "";
   const responsaveisDaListaRef = useRef(responsaveisDaLista);
   useEffect(() => { responsaveisDaListaRef.current = responsaveisDaLista; }, [responsaveisDaLista]);
@@ -12104,6 +12109,7 @@ export default function Painel({ sessao }) {
       else if (menuOrdem) setMenuOrdem(false);
       else if (menuTopoAberto) setMenuTopoAberto(false);
       else if (menuQuem) setMenuQuem(false);
+      else if (menuResponsaveis && secaoDosFiltros) setSecaoDosFiltros(null);
       else if (menuResponsaveis) setMenuResponsaveis(false);
       else if (quemParticipou) setQuemParticipou(false);
       else if (menuEtiquetas) setMenuEtiquetas(false);
@@ -12140,7 +12146,7 @@ export default function Painel({ sessao }) {
     }
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, telaAdmin, menuEtapa, menuTarefa, janelaTarefa, menuConversa, menuDaConversa, menuOrdem, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
+  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, telaAdmin, menuEtapa, menuTarefa, janelaTarefa, menuConversa, menuDaConversa, menuOrdem, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
 
   // Clicar fora fecha o seletor de emoji, o de advogado e as mensagens rápidas.
   useEffect(() => {
@@ -17705,6 +17711,78 @@ export default function Painel({ sessao }) {
     setMenuResponsaveis(false);
   };
   const limparFiltros = () => mexerNoRascunho(() => ({ responsaveis: [], tags: [], ordem: "recentes" }));
+  // ------------------------------------------------------------
+  //  A TERCEIRA RODADA (02/12), pedido do Rodrigo com três fotos de outro
+  //  programa: "faça ele aparecer na direita, igual esse exemplo. E em todos
+  //  os tipos de filtro precisa ter o 'Limpar selecionados', e veja o exemplo
+  //  do filtro 'Tag' que sobrepõe o menu de filtros, fica as opções a frente".
+  //
+  //  - O painel virou uma GAVETA: no computador, colada à direita da coluna da
+  //    lista, da altura dela; no celular, a tela inteira.
+  //  - As opções de cada seção FLUTUAM por cima das seções de baixo (um cartão
+  //    com sombra), em vez de empurrá-las. Uma seção aberta de cada vez; o
+  //    clique fora do cartão (dentro da gaveta) e o Esc o fecham.
+  //  - Todo filtro tem o rodapé "Limpar selecionados"; os de várias escolhas
+  //    (Responsável, Tags), também "Selecionar todos" (os achados pela
+  //    pesquisa). Os `data-` de antes ficaram: `data-responsaveis-todos` é o
+  //    "Limpar selecionados" do Responsável, `data-limpar-tags` o das Tags.
+  //  - O cartão continua DENTRO de `[data-filtro-secao]` no documento.
+  // ------------------------------------------------------------
+  useEffect(() => {
+    if (!menuResponsaveis || estreito) { setLugarDosFiltros(null); return undefined; }
+    const medir = () => {
+      const col = colunaDaListaRef.current;
+      if (!col) return;
+      const r = col.getBoundingClientRect();
+      const largura = Math.max(280, Math.min(380, window.innerWidth - r.right - 12));
+      const esquerda = Math.min(r.right, window.innerWidth - largura);
+      setLugarDosFiltros({ top: r.top, left: esquerda, height: r.height, width: largura });
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    // A barra lateral pode mudar de largura depois da primeira medida (a
+    // conta dos telefones, as fontes chegando), e a coluna anda junto sem
+    // mudar de tamanho: o resize da janela não vê isso. Medido na
+    // integração contínua: a gaveta ficou 1 ponto à esquerda da coluna.
+    const col = colunaDaListaRef.current;
+    const vigia = typeof ResizeObserver === "function" && col && col.parentElement ? new ResizeObserver(medir) : null;
+    if (vigia) for (const filho of col.parentElement.children) vigia.observe(filho);
+    return () => { window.removeEventListener("resize", medir); vigia && vigia.disconnect(); };
+  }, [menuResponsaveis, estreito]);
+  const caixaDoFiltro = (sim) => (
+    <span style={{ width: 18, height: 18, borderRadius: 5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                   border: `1.5px solid ${sim ? C.green : C.textSecondary}`, background: sim ? C.green : "transparent",
+                   transition: "background .12s, border-color .12s" }}>
+      {sim && <Check size={13} color="#fff" strokeWidth={3} />}
+    </span>
+  );
+  const ITEM_DO_FILTRO = { width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", border: "none",
+                           background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left",
+                           minHeight: estreito ? 44 : 38, borderRadius: 0 };
+  const pesquisaDoFiltro = (pesquisa, setPesquisa, rotulo, nome) => (
+    <div style={{ padding: "10px 10px 8px", borderBottom: `1px solid ${C.divider}`, position: "sticky", top: 0, zIndex: 1, background: C.panel }}>
+      <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo={rotulo} focar={!estreito} nome={nome} />
+    </div>
+  );
+  // O RODAPÉ DE TODO FILTRO: "Selecionar todos" (só nos de várias escolhas) e
+  // "Limpar selecionados". Grudado no pé do cartão.
+  const rodapeDoFiltro = ({ selecionar, podeSelecionar, limpar, podeLimpar, marcaSelecionar, marcaLimpar }) => {
+    const acao = (ativo) => ({ ...ITEM_DO_FILTRO, gap: 10, fontSize: 13, fontWeight: 600,
+                               color: ativo ? C.textPrimary : C.textSecondary, opacity: ativo ? 1 : 0.55,
+                               cursor: ativo ? "pointer" : "default" });
+    return (
+      <div data-rodape-do-filtro style={{ borderTop: `1px solid ${C.divider}`, position: "sticky", bottom: 0, zIndex: 1, background: C.panel, padding: "4px 0" }}>
+        {selecionar && (
+          <button {...marcaSelecionar} disabled={!podeSelecionar} onClick={selecionar} style={acao(podeSelecionar)}>
+            <CheckCheck size={16} style={{ flexShrink: 0 }} /> Selecionar todos
+          </button>
+        )}
+        <button {...marcaLimpar} disabled={!podeLimpar} onClick={limpar} style={acao(podeLimpar)}>
+          <X size={16} style={{ flexShrink: 0 }} /> Limpar selecionados
+        </button>
+      </div>
+    );
+  };
   const secoesDosFiltros = [];
   if (temResponsavel === true) {
     secoesDosFiltros.push({
@@ -17713,64 +17791,55 @@ export default function Painel({ sessao }) {
       ligado: rascFiltros.responsaveis.length > 0,
       corpo: (
         <ComPesquisa>{(pesquisa, setPesquisa) => {
-          const comPesquisa = true; // no painel de filtros, todo filtro pesquisa (02/12)
-          const achadas = comPesquisa ? pessoasDoSeletor.filter((p) => casaComAPesquisa(pesquisa, p.nome)) : pessoasDoSeletor;
-          const semAparece = !comPesquisa || casaComAPesquisa(pesquisa, "Sem responsável");
+          const achadas = pessoasDoSeletor.filter((p) => casaComAPesquisa(pesquisa, p.nome));
+          const semAparece = casaComAPesquisa(pesquisa, "Sem responsável");
           const marcado = (id) => rascFiltros.responsaveis.map(String).includes(String(id));
           const alternar = (id) => mexerNoRascunho((r) => {
             const chave = String(id), atual = r.responsaveis.map(String);
             return { responsaveis: atual.includes(chave) ? atual.filter((x) => x !== chave) : [...atual, chave] };
           });
-          const caixa = (sim) => (
-            <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                           border: `1.5px solid ${sim ? C.green : C.divider}`, background: sim ? C.green : "transparent" }}>
-              {sim && <Check size={12} color="#fff" />}
-            </span>
-          );
-          const ITEM = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "8px 12px", border: "none",
-                         background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left",
-                         minHeight: estreito ? 44 : 36 };
+          const visiveis = [...(semAparece ? [SEM_RESPONSAVEL] : []), ...achadas.map((p) => p.id)].map(String);
+          const faltam = visiveis.filter((id) => !marcado(id));
           return (
             <div data-menu-responsaveis role="listbox" aria-multiselectable="true">
-              {comPesquisa && (
-                <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-                  <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar pessoa"
-                                   focar={!estreito} nome="responsaveis" />
-                </div>
-              )}
-              <button data-responsaveis-todos role="option" aria-selected={!rascFiltros.responsaveis.length}
-                      onClick={() => mexerNoRascunho(() => ({ responsaveis: [] }))}
-                      style={{ ...ITEM, fontWeight: 600, borderBottom: `1px solid ${C.divider}` }}>
-                <Users size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />
-                <span style={{ flex: 1 }}>Todos os responsáveis</span>
-                {!rascFiltros.responsaveis.length && <Check size={16} color={C.green} />}
-              </button>
-              {semAparece && (
-                <button data-responsavel-opcao={SEM_RESPONSAVEL} role="option" aria-selected={marcado(SEM_RESPONSAVEL)}
-                        onClick={() => alternar(SEM_RESPONSAVEL)} style={ITEM}>
-                  {caixa(marcado(SEM_RESPONSAVEL))}
-                  <span style={{ flex: 1, minWidth: 0 }}>Sem responsável</span>
-                </button>
-              )}
-              {achadas.map((p) => {
-                const sim = marcado(p.id);
-                const souEu = meuId && String(p.id) === String(meuId);
-                return (
-                  <button key={p.id} data-responsavel-opcao={p.id} role="option" aria-selected={sim}
-                          onClick={() => alternar(p.id)} style={ITEM}>
-                    {caixa(sim)}
-                    <Avatar nome={p.nome} foto={p.foto} size={22} />
-                    <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {p.nome}{souEu ? " (você)" : ""}
-                    </span>
+              {pesquisaDoFiltro(pesquisa, setPesquisa, "Pesquisar pessoa", "responsaveis")}
+              <div style={{ padding: "4px 0" }}>
+                {semAparece && (
+                  <button data-responsavel-opcao={SEM_RESPONSAVEL} role="option" aria-selected={marcado(SEM_RESPONSAVEL)}
+                          onClick={() => alternar(SEM_RESPONSAVEL)} style={ITEM_DO_FILTRO}>
+                    {caixaDoFiltro(marcado(SEM_RESPONSAVEL))}
+                    <Users size={18} color={C.textSecondary} style={{ flexShrink: 0 }} />
+                    <span style={{ flex: 1, minWidth: 0 }}>Sem responsável</span>
                   </button>
-                );
+                )}
+                {achadas.map((p) => {
+                  const sim = marcado(p.id);
+                  const souEu = meuId && String(p.id) === String(meuId);
+                  return (
+                    <button key={p.id} data-responsavel-opcao={p.id} role="option" aria-selected={sim}
+                            onClick={() => alternar(p.id)} style={ITEM_DO_FILTRO}>
+                      {caixaDoFiltro(sim)}
+                      <Avatar nome={p.nome} foto={p.foto} size={22} />
+                      <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {p.nome}{souEu ? " (você)" : ""}
+                      </span>
+                    </button>
+                  );
+                })}
+                {!achadas.length && !semAparece && (
+                  <div data-nada-com-a-pesquisa style={{ padding: "14px 12px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>
+                    {nadaComAPesquisa("Ninguém", pesquisa)}
+                  </div>
+                )}
+              </div>
+              {rodapeDoFiltro({
+                selecionar: () => mexerNoRascunho((r) => ({ responsaveis: [...r.responsaveis.map(String), ...faltam] })),
+                podeSelecionar: faltam.length > 0,
+                limpar: () => mexerNoRascunho(() => ({ responsaveis: [] })),
+                podeLimpar: rascFiltros.responsaveis.length > 0,
+                marcaSelecionar: { "data-selecionar-todos-responsaveis": "" },
+                marcaLimpar: { "data-responsaveis-todos": "", "aria-label": "Limpar selecionados (todos os responsáveis)" },
               })}
-              {comPesquisa && !achadas.length && !semAparece && (
-                <div data-nada-com-a-pesquisa style={{ padding: "14px 12px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>
-                  {nadaComAPesquisa("Ninguém", pesquisa)}
-                </div>
-              )}
             </div>
           );
         }}</ComPesquisa>
@@ -17787,52 +17856,43 @@ export default function Painel({ sessao }) {
           const chave = String(id), atual = r.tags.map(String);
           return { tags: atual.includes(chave) ? atual.filter((x) => x !== chave) : [...atual, chave] };
         });
-        const caixa = (sim) => (
-          <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                         border: `1.5px solid ${sim ? C.green : C.divider}`, background: sim ? C.green : "transparent" }}>
-            {sim && <Check size={12} color="#fff" />}
-          </span>
-        );
-        const ITEM = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "8px 12px", border: "none",
-                       background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left",
-                       minHeight: estreito ? 44 : 36 };
+        const faltam = tagsAchadas.map((t) => String(t.id)).filter((id) => !marcadas.includes(id));
         return (
           <div data-menu-mais-filtros role="listbox" aria-multiselectable="true">
-            <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-              <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar etiqueta"
-                               focar={!estreito} nome="mais-filtros" />
+            {pesquisaDoFiltro(pesquisa, setPesquisa, "Pesquisar etiqueta", "mais-filtros")}
+            <div style={{ padding: "4px 0" }}>
+              {tags.length === 0 && (
+                <div style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>Nenhuma etiqueta ainda.</div>
+              )}
+              {tags.length > 0 && !tagsAchadas.length && (
+                <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma etiqueta", pesquisa)}</div>
+              )}
+              {tagsAchadas.map((t) => {
+                const escolhida = marcadas.includes(String(t.id));
+                return (
+                  <button key={t.id} data-etiqueta-da-seta={t.id} role="option" aria-selected={escolhida}
+                          onClick={() => alternar(t.id)} style={ITEM_DO_FILTRO}>
+                    {caixaDoFiltro(escolhida)}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, maxWidth: "100%", padding: "3px 11px", borderRadius: 12,
+                                   background: `${t.cor}2e`, color: C.textPrimary, fontWeight: 600, fontSize: 13 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: "50%", background: t.cor, flexShrink: 0 }} />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.nome}</span>
+                    </span>
+                  </button>
+                );
+              })}
             </div>
-            {tags.length === 0 && (
-              <div style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>Nenhuma etiqueta ainda.</div>
-            )}
-            {tags.length > 0 && !tagsAchadas.length && (
-              <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma etiqueta", pesquisa)}</div>
-            )}
-            {tagsAchadas.map((t) => {
-              const escolhida = marcadas.includes(String(t.id));
-              return (
-                <button key={t.id} data-etiqueta-da-seta={t.id} role="option" aria-selected={escolhida}
-                        onClick={() => alternar(t.id)} style={ITEM}>
-                  {caixa(escolhida)}
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 6, minWidth: 0, maxWidth: "100%", padding: "3px 10px", borderRadius: 12,
-                                 background: `${t.cor}26`, color: C.textPrimary, fontWeight: 600, fontSize: 13 }}>
-                    <span style={{ width: 9, height: 9, borderRadius: "50%", background: t.cor, flexShrink: 0 }} />
-                    <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.nome}</span>
-                  </span>
-                </button>
-              );
+            {tags.length > 0 && rodapeDoFiltro({
+              selecionar: () => mexerNoRascunho((r) => ({ tags: [...r.tags.map(String), ...faltam] })),
+              podeSelecionar: faltam.length > 0,
+              limpar: () => mexerNoRascunho(() => ({ tags: [] })),
+              podeLimpar: marcadas.length > 0,
+              marcaSelecionar: { "data-selecionar-todas-tags": "" },
+              marcaLimpar: { "data-limpar-tags": "" },
             })}
-            {tags.length > 0 && (
-              <button data-limpar-tags disabled={!marcadas.length} onClick={() => mexerNoRascunho(() => ({ tags: [] }))}
-                      style={{ ...ITEM, gap: 8, borderTop: `1px solid ${C.divider}`, fontSize: 13,
-                               color: marcadas.length ? C.textPrimary : C.textSecondary,
-                               cursor: marcadas.length ? "pointer" : "default", opacity: marcadas.length ? 1 : 0.6 }}>
-                <X size={15} style={{ flexShrink: 0 }} /> Limpar selecionadas
-              </button>
-            )}
             <button onClick={() => { setMenuResponsaveis(false); setAbaConfig("tags"); setTagForm(null); setConfigAberta(true); }}
-                    style={{ ...ITEM, gap: 6, borderTop: `1px solid ${C.divider}`, color: C.verdeTexto, fontWeight: 600, fontSize: 13 }}>
-              <Plus size={15} /> Gerenciar etiquetas
+                    style={{ ...ITEM_DO_FILTRO, gap: 8, borderTop: `1px solid ${C.divider}`, color: C.verdeTexto, fontWeight: 600, fontSize: 13 }}>
+              <Plus size={16} /> Gerenciar etiquetas
             </button>
           </div>
         );
@@ -17851,27 +17911,31 @@ export default function Painel({ sessao }) {
             : [])].filter(([, titulo, explica]) => casaComAPesquisa(pesquisa, titulo, explica));
       return (
       <div data-menu-ordem role="listbox">
-        <div style={{ padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-          <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar ordem"
-                           focar={!estreito} nome="filtro-ordem" />
-        </div>
-        {!opcoes.length && (
-          <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma ordem", pesquisa)}</div>
-        )}
-        {opcoes.map(([chave, titulo, explica]) => (
-          <button key={chave} data-ordem-opcao={chave} role="option" aria-selected={rascFiltros.ordem === chave}
-                  onClick={() => mexerNoRascunho(() => ({ ordem: chave }))}
-                  style={{ ...ITEM_DO_MENU, alignItems: "flex-start", color: C.textPrimary,
-                           background: rascFiltros.ordem === chave ? C.listActive : "transparent" }}>
-            <Check size={16} color={rascFiltros.ordem === chave ? C.green : "transparent"} style={{ flexShrink: 0, marginTop: 2 }} />
-            <span style={{ display: "block" }}>
-              {titulo}
-              <span style={{ display: "block", fontSize: 11.5, fontWeight: 400, color: C.textSecondary, marginTop: 2, whiteSpace: "normal" }}>
-                {explica}
+        {pesquisaDoFiltro(pesquisa, setPesquisa, "Pesquisar ordem", "filtro-ordem")}
+        <div style={{ padding: "4px 0" }}>
+          {!opcoes.length && (
+            <div data-nada-com-a-pesquisa style={{ padding: 14, fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Nenhuma ordem", pesquisa)}</div>
+          )}
+          {opcoes.map(([chave, titulo, explica]) => (
+            <button key={chave} data-ordem-opcao={chave} role="option" aria-selected={rascFiltros.ordem === chave}
+                    onClick={() => mexerNoRascunho(() => ({ ordem: chave }))}
+                    style={{ ...ITEM_DO_FILTRO, alignItems: "flex-start", fontWeight: rascFiltros.ordem === chave ? 600 : 400,
+                             background: rascFiltros.ordem === chave ? C.listActive : "transparent" }}>
+              <Check size={16} color={rascFiltros.ordem === chave ? C.green : "transparent"} style={{ flexShrink: 0, marginTop: 2 }} />
+              <span style={{ display: "block" }}>
+                {titulo}
+                <span style={{ display: "block", fontSize: 11.5, fontWeight: 400, color: C.textSecondary, marginTop: 2, whiteSpace: "normal" }}>
+                  {explica}
+                </span>
               </span>
-            </span>
-          </button>
-        ))}
+            </button>
+          ))}
+        </div>
+        {rodapeDoFiltro({
+          limpar: () => mexerNoRascunho(() => ({ ordem: "recentes" })),
+          podeLimpar: rascFiltros.ordem !== "recentes",
+          marcaLimpar: { "data-limpar-ordem": "", "aria-label": "Limpar selecionados (volta para Mais recentes primeiro)" },
+        })}
       </div>
       );
       }}</ComPesquisa>
@@ -17899,48 +17963,70 @@ export default function Painel({ sessao }) {
                          lineHeight: "15px", textAlign: "center", padding: "0 3px", boxSizing: "border-box" }}>{filtrosLigados.length}</span>
         )}
       </button>
-      {menuResponsaveis && (
-        <div data-painel-de-filtros role="dialog" aria-label="Filtros" ref={encaixarNaJanela}
-             style={{ position: "absolute", top: "calc(100% + 6px)", right: 0, zIndex: 60, width: 300,
-                      maxHeight: "min(560px, calc(100vh - 150px))", overflowY: "auto", whiteSpace: "normal", fontWeight: 400,
-                      background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.32)" }}>
-          <div style={{ display: "flex", alignItems: "center", padding: "10px 8px 8px 14px", position: "sticky", top: 0, zIndex: 2, background: C.panel }}>
-            <span style={{ flex: 1, fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Filtros</span>
+      {menuResponsaveis && (estreito || lugarDosFiltros) && (
+        <div data-painel-de-filtros data-gaveta-dos-filtros={estreito ? "tela" : "direita"} role="dialog" aria-label="Filtros"
+             onMouseDown={(e) => { if (secaoDosFiltros && !e.target.closest?.("[data-secao-aberta]")) setSecaoDosFiltros(null); }}
+             style={{ position: "fixed", zIndex: 80, display: "flex", flexDirection: "column", whiteSpace: "normal", fontWeight: 400,
+                      background: C.panel, boxSizing: "border-box",
+                      ...(estreito
+                        ? { inset: 0 }
+                        : { top: lugarDosFiltros.top, left: lugarDosFiltros.left, width: lugarDosFiltros.width, height: lugarDosFiltros.height,
+                            borderLeft: `1px solid ${C.divider}`, boxShadow: "8px 0 28px rgba(0,0,0,.28)" }),
+                      animation: "zv-gaveta-entra .16s ease-out" }}>
+          <style>{"@keyframes zv-gaveta-entra { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: none; } }"}</style>
+          <div style={{ display: "flex", alignItems: "center", padding: "14px 10px 12px 18px", borderBottom: `1px solid ${C.divider}`, flexShrink: 0 }}>
+            <Filter size={17} color={C.textSecondary} style={{ flexShrink: 0, marginRight: 9 }} />
+            <span style={{ flex: 1, fontSize: 16, fontWeight: 700, color: C.textPrimary }}>Filtros</span>
             <button aria-label="Fechar os filtros" onClick={() => setMenuResponsaveis(false)}
-                    style={{ ...BOTAO_ICONE, width: 30, height: 30, color: C.textSecondary }}><X size={17} /></button>
+                    style={{ ...BOTAO_ICONE, width: 34, height: 34, color: C.textSecondary }}><X size={18} /></button>
           </div>
-          {secoesDosFiltros.map((sec) => {
-            const aberta = secaoDosFiltros === sec.k;
-            return (
-              <div key={sec.k} data-filtro-secao={sec.k} data-secao-aberta={aberta ? "sim" : undefined}
-                   style={{ margin: "0 10px 8px", border: `1px solid ${aberta ? C.green : C.divider}`, borderRadius: 8, overflow: "hidden" }}>
-                <button data-filtro-secao-botao={sec.k} aria-expanded={aberta}
-                        onClick={() => setSecaoDosFiltros(aberta ? null : sec.k)}
-                        style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", minHeight: estreito ? 48 : 44,
-                                 border: "none", background: "transparent", cursor: "pointer", textAlign: "left", color: C.textPrimary }}>
-                  <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>{sec.titulo}</span>
-                    <span data-resumo-do-filtro style={{ display: "block", fontSize: 12, fontWeight: sec.ligado ? 700 : 500,
-                                                         color: sec.ligado ? C.verdeTexto : C.textSecondary,
-                                                         overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.resumo}</span>
-                  </span>
-                  <ChevronDown size={16} color={C.textSecondary} style={{ flexShrink: 0, transform: aberta ? "rotate(180deg)" : "none", transition: "transform .12s" }} />
-                </button>
-                {aberta && (
-                  <div style={{ borderTop: `1px solid ${C.divider}`, maxHeight: 320, overflowY: "auto" }}>{sec.corpo}</div>
-                )}
-              </div>
-            );
-          })}
-          <div style={{ display: "flex", gap: 8, padding: "4px 10px 10px", position: "sticky", bottom: 0, background: C.panel }}>
+          <div data-secoes-dos-filtros style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "14px 14px 8px" }}>
+            {secoesDosFiltros.map((sec, i) => {
+              const aberta = secaoDosFiltros === sec.k;
+              return (
+                <div key={sec.k} data-filtro-secao={sec.k} data-secao-aberta={aberta ? "sim" : undefined}
+                     style={{ position: "relative", zIndex: aberta ? 5 : 1, marginBottom: 10,
+                              ...(sec.k === "ordem" && i > 0 ? { marginTop: 4 } : {}) }}>
+                  <button data-filtro-secao-botao={sec.k} aria-expanded={aberta} aria-haspopup="listbox"
+                          onClick={() => setSecaoDosFiltros(aberta ? null : sec.k)}
+                          style={{ width: "100%", display: "flex", alignItems: "center", gap: 8, padding: "10px 14px", minHeight: estreito ? 56 : 54,
+                                   borderRadius: 10, cursor: "pointer", textAlign: "left", color: C.textPrimary,
+                                   border: `1px solid ${aberta ? C.green : C.divider}`, background: aberta ? C.listActive : "transparent",
+                                   boxShadow: aberta ? `0 0 0 3px ${C.green}26` : "none", transition: "border-color .12s, background .12s" }}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{ display: "block", fontSize: 14, fontWeight: 600 }}>{sec.titulo}</span>
+                      <span data-resumo-do-filtro style={{ display: "block", fontSize: 12.5, marginTop: 1, fontWeight: sec.ligado ? 700 : 500,
+                                                           color: sec.ligado ? C.verdeTexto : C.textSecondary,
+                                                           overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sec.resumo}</span>
+                    </span>
+                    <ChevronDown size={17} color={C.textSecondary}
+                                 style={{ flexShrink: 0, transform: aberta ? "rotate(-90deg)" : "none", transition: "transform .14s" }} />
+                  </button>
+                  {aberta && (
+                    <div data-opcoes-do-filtro ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}
+                         style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, zIndex: 6,
+                                  maxHeight: estreito ? "min(60vh, 440px)" : "min(440px, 62vh)", overflowY: "auto",
+                                  background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 12,
+                                  boxShadow: "0 14px 36px rgba(0,0,0,.38), 0 2px 6px rgba(0,0,0,.18)",
+                                  animation: "zv-cartao-entra .12s ease-out" }}>
+                      <style>{"@keyframes zv-cartao-entra { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }"}</style>
+                      {sec.corpo}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ display: "flex", gap: 10, padding: "12px 14px", borderTop: `1px solid ${C.divider}`, flexShrink: 0,
+                        paddingBottom: estreito ? "max(12px, env(safe-area-inset-bottom))" : 12 }}>
             <button data-limpar-filtros disabled={!rascunhoLigado} onClick={limparFiltros}
-                    style={{ flex: 1, minHeight: 36, borderRadius: 8, border: `1px solid ${C.divider}`, background: "transparent",
-                             color: rascunhoLigado ? C.verdeTexto : C.textSecondary, fontWeight: 600, fontSize: 13,
+                    style={{ flex: 1, minHeight: 40, borderRadius: 10, border: `1px solid ${rascunhoLigado ? C.green : C.divider}`, background: "transparent",
+                             color: rascunhoLigado ? C.verdeTexto : C.textSecondary, fontWeight: 600, fontSize: 13.5,
                              cursor: rascunhoLigado ? "pointer" : "default", opacity: rascunhoLigado ? 1 : 0.6 }}>
               Limpar filtros
             </button>
             <button data-fechar-filtros data-aplicar-filtros onClick={aplicarOsFiltros}
-                    style={{ flex: 1, minHeight: 36, borderRadius: 8, border: "none", background: C.botao, color: "#fff", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                    style={{ flex: 1, minHeight: 40, borderRadius: 10, border: "none", background: C.botao, color: "#fff", fontWeight: 700, fontSize: 13.5, cursor: "pointer" }}>
               Pronto
             </button>
           </div>
@@ -19394,7 +19480,7 @@ export default function Painel({ sessao }) {
           rolagem lateral e a lista aparecia cortada, sem a hora nem o contador
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
-      <div style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || (estreito && quadroAVista) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || (estreito && quadroAVista) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
         {novaConversaAberta && (
