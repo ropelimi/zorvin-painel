@@ -2,6 +2,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import { Phone, PhoneOff, Mic, MicOff, Grid3x3, Minimize2, Maximize2, X, Eye, EyeOff, Loader2 } from "lucide-react";
 import { WSS_PADRAO, duracaoDaLigacao, TECLAS, numeroDoContatoParaLigar } from "./ligacoes.js";
 import { useLinhaSip } from "./useLinhaSip.js";
+import { lerLinhaGuardada, linhaQueServe } from "./linhaGuardada.js";
 
 // ============================================================
 //  LIGAR DE DENTRO DA CONVERSA (12/11)
@@ -25,6 +26,11 @@ import { useLinhaSip } from "./useLinhaSip.js";
 //  ela mora só na memória desta guia, como na tela de teste, e é pedida de novo
 //  depois de a guia recarregar (o F5, ou a atualização sozinha do Zorvin, que
 //  aqui não fica presa pela conta conectada: só por uma ligação em andamento).
+//
+//  DESDE 03/12, A CONTA PODE ESTAR GUARDADA NO ZORVIN (`linhaGuardada.js`,
+//  script 082 da ponte): quem administra a guarda uma vez, e o telefone
+//  conecta sozinho com ela, sem a janela da conta. A janela só aparece quando
+//  não há conta guardada, ou quando a guardada não conectou (com o motivo).
 //
 //  O número sai de `numeroDoContatoParaLigar`: com o 55 e o nono dígito.
 // ============================================================
@@ -75,6 +81,10 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
   const [senha, setSenha] = useState("");
   const [verSenha, setVerSenha] = useState(false);
   const [minimizada, setMinimizada] = useState(false);
+  // A CONTA GUARDADA EM USO: conectando com ela, a janela da conta não abre;
+  // se ela falhar, abre com o motivo (`guardadaFalhou`).
+  const [pelaGuardada, setPelaGuardada] = useState(false);
+  const [guardadaFalhou, setGuardadaFalhou] = useState(false);
   const senhaRef = useRef(null);
 
   const emLigacao = Boolean(ligacao && ligacao.estado !== "encerrada");
@@ -109,7 +119,7 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
         return;
       }
       setPedido(pronto);
-      setContaAberta(true);
+      conectarOuPedir();
     },
   }), [emLigacao, ligacao, conta.estado, aoAvisar, esquecerLigacao]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -120,9 +130,38 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
     const alvo = pedido;
     setPedido(null);
     setContaAberta(false);
+    setPelaGuardada(false);
     setSenha("");
     discar(alvo);
   }, [conta.estado, pedido]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A CONTA GUARDADA QUE NÃO CONECTOU: abre a janela, com o motivo, para a
+  // pessoa digitar a senha nesta guia. Sem isso, o clique pareceria mudo.
+  useEffect(() => {
+    if (conta.estado !== "falhou" || !pelaGuardada) return;
+    setPelaGuardada(false);
+    setGuardadaFalhou(true);
+    setContaAberta(true);
+  }, [conta.estado, pelaGuardada]);
+
+  /** Com a conta guardada no Zorvin, conecta sozinho; sem ela, pede. */
+  async function conectarOuPedir() {
+    const r = await lerLinhaGuardada();
+    if (linhaQueServe(r)) {
+      const l = r.linha;
+      if (!usuario) setUsuario(l.usuario);
+      setPelaGuardada(true);
+      setGuardadaFalhou(false);
+      if (aoAvisar) aoAvisar("Conectando a linha da Nvoip…");
+      const lida = await linha.conectar({ wss: l.wss || WSS_PADRAO, usuario: l.usuario, senha: l.senha, dominio: l.dominio || "" });
+      // A CONTA GUARDADA QUE NEM SE LÊ (um endereço escrito errado): a falha
+      // vem em `erro`, sem passar por "falhou". Abre a janela assim mesmo.
+      if (lida === false) { setPelaGuardada(false); setGuardadaFalhou(true); setContaAberta(true); }
+      return;
+    }
+    setGuardadaFalhou(false);
+    setContaAberta(true);
+  }
 
   // A ligação que chega abre a janela (minimizada ou não, ela toca).
   useEffect(() => {
@@ -149,6 +188,7 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
 
   const cancelarConta = () => {
     setContaAberta(false);
+    setPelaGuardada(false);
     setPedido(null);
     setSenha("");
     if (conta.estado === "carregando" || conta.estado === "conectando") linha.desconectar();
@@ -159,7 +199,7 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
     const alvo = { numero: ligacao.numero, nome: ligacao.nome, foto: ligacao.foto, conversaId: ligacao.conversaId };
     esquecerLigacao();
     if (conta.estado === "registrada") discar(alvo);
-    else { setPedido(alvo); setContaAberta(true); }
+    else { setPedido(alvo); conectarOuPedir(); }
   };
 
   const nome = (ligacao && (ligacao.nome || formatarNumero(ligacao.numero))) || (pedido && pedido.nome) || "";
@@ -198,8 +238,15 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
               </button>
             </div>
             <div style={{ fontSize: 13.5, color: C.textSecondary, lineHeight: 1.5, marginBottom: 12 }}>
-              Conecte a linha da Nvoip para ligar. A senha fica só nesta guia: não é guardada, e é pedida de novo
-              quando a guia recarregar.
+              {guardadaFalhou ? (
+                <span data-ligacao-guardada-falhou>
+                  A conta da Nvoip guardada no Zorvin não conectou. Quem administra confere em <b>Ligações (teste)</b>.
+                  Para ligar agora, digite a senha SIP abaixo: ela fica só nesta guia.
+                </span>
+              ) : (
+                <>Conecte a linha da Nvoip para ligar. A senha fica só nesta guia. Para a equipe não precisar digitar,
+                quem administra pode guardar a conta no Zorvin, em <b>Ligações (teste)</b>.</>
+              )}
             </div>
             <label htmlFor="lig-conv-usuario" style={{ display: "block", fontSize: 12.5, fontWeight: 600, color: C.textSecondary, margin: "8px 0 4px" }}>
               Usuário SIP

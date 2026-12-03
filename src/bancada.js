@@ -1503,6 +1503,10 @@ const TABELAS = {
   // conversas e grava as lições é a ponte, e cada prova planta o que precisa
   // por `__SEMENTE`. `__SEM_COPILOTO_QUE_APRENDE` é o banco sem o 050.
   zorvin_copiloto_licoes: [],
+  // A CONTA DA NVOIP GUARDADA PARA A EQUIPE (script 082 da ponte, 03/12):
+  // começa VAZIA, como o script a entrega (ninguém guardou ainda). Cada prova
+  // planta a sua por `__SEMENTE`; `__SEM_LINHA_GUARDADA` é o banco sem o 082.
+  zorvin_linha_de_ligacao: [],
   zorvin_copiloto_aprendido: [],
   zorvin_feriados: [
     ["2026-10-12", "Nossa Senhora Aparecida"], ["2026-11-02", "Finados"],
@@ -2106,6 +2110,8 @@ function consulta(tabela) {
         // e a aba de administração some — o botão continua, porque quem decide
         // se ele aparece é a ponte, e ela sugere sem o manual.
         || (tabela === "zorvin_copiloto" && globalThis.__SEM_COPILOTO)
+        // A CONTA GUARDADA DA NVOIP (script 082) que ainda não rodou: "não existe".
+        || (tabela === "zorvin_linha_de_ligacao" && globalThis.__SEM_LINHA_GUARDADA)
         // O COPILOTO QUE APRENDE (script 050) que ainda não rodou: as duas
         // tabelas respondem "não existe", e as seções da aba somem.
         || (/^zorvin_copiloto_(licoes|aprendido)$/.test(tabela) && globalThis.__SEM_COPILOTO_QUE_APRENDE)
