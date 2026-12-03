@@ -1,5 +1,8 @@
-import React, { useState } from "react";
-import { X, Phone, PhoneOff, PhoneIncoming, Mic, MicOff, Grid3x3, Copy, Eye, EyeOff, Loader2, AlertCircle } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, Phone, PhoneOff, PhoneIncoming, Mic, MicOff, Grid3x3, Copy, Eye, EyeOff, Loader2, AlertCircle, Save, Trash2 } from "lucide-react";
+import { supabase } from "./supabase.js";
+import { comOCodigo, naoGravouNada } from "./gravar.js";
+import { lerLinhaGuardada, esquecerLinhaGuardada } from "./linhaGuardada.js";
 import { WSS_PADRAO, dominioDoEndereco, numeroParaDiscar, duracaoDaLigacao, TECLAS } from "./ligacoes.js";
 import { useLinhaSip } from "./useLinhaSip.js";
 
@@ -10,9 +13,14 @@ import { useLinhaSip } from "./useLinhaSip.js";
 //  continua enquanto a pessoa trabalha nas conversas na outra guia, e fechar
 //  as conversas não derruba a ligação.
 //
-//  O QUE ELA NÃO FAZ, e é decisão: não guarda nada (a senha SIP some com a
-//  guia), não grava a ligação, não liga a conversa de cliente nenhum, e não
-//  tem o aviso de "linha em uso por fulano" — isso é da versão da equipe.
+//  GUARDAR PARA A EQUIPE (03/12): o cartão "Conta guardada para a equipe"
+//  grava a conta (o endereço, o usuário, a senha e o domínio) no Zorvin
+//  (`zorvin_linha_de_ligacao`, script 082 da ponte), e o telefone de cada
+//  conversa passa a conectar sozinho com ela. Os campos já nascem com a conta
+//  guardada. Sem o 082 o cartão diz qual atualização falta.
+//
+//  O QUE ELA NÃO FAZ, e é decisão: não grava a ligação, não liga a conversa de
+//  cliente nenhum, e não tem o aviso de "linha em uso por fulano".
 // ============================================================
 
 const ROTULO_DA_CONTA = {
@@ -46,6 +54,71 @@ export default function Ligacoes({ C, aoFechar }) {
           desconectar, atender, desligar, alternarMudo, tecla } = linha;
 
   const conectar = () => linha.conectar({ wss, usuario, senha, dominio });
+
+  // A CONTA GUARDADA PARA A EQUIPE. `guardada` é o desfecho de
+  // `lerLinhaGuardada` (null enquanto lê); os campos nascem com ela.
+  const [guardada, setGuardada] = useState(null);
+  const [gravando, setGravando] = useState(false);
+  const [recado, setRecado] = useState(null); // { tipo: "ok" | "erro", texto }
+  const reler = async () => {
+    esquecerLinhaGuardada();
+    const r = await lerLinhaGuardada();
+    setGuardada(r);
+    return r;
+  };
+  useEffect(() => {
+    let viva = true;
+    lerLinhaGuardada().then((r) => {
+      if (!viva) return;
+      setGuardada(r);
+      const l = r && r.linha;
+      if (l) {
+        if (l.wss) setWss(l.wss);
+        setUsuario(l.usuario || "");
+        setSenha(l.senha || "");
+        setDominio(l.dominio || "");
+      }
+    });
+    return () => { viva = false; };
+  }, []);
+  const guardarParaAEquipe = async () => {
+    setRecado(null);
+    if (!usuario.trim() || !senha) { setRecado({ tipo: "erro", texto: "Preencha o usuário e a senha SIP antes de guardar." }); return; }
+    setGravando(true);
+    const linhaNova = { id: true, wss: wss.trim() || null, usuario: usuario.trim(), senha, dominio: dominio.trim() || null };
+    const resposta = await supabase.from("zorvin_linha_de_ligacao").upsert(linhaNova, { onConflict: "id" }).select("id");
+    setGravando(false);
+    if (resposta.error) {
+      setRecado({ tipo: "erro", texto: comOCodigo("Não consegui guardar a conta.", resposta.error, "linha de ligação") });
+      return;
+    }
+    if (naoGravouNada(resposta)) {
+      setRecado({ tipo: "erro", texto: "Não guardou: o banco não deixou. Só quem administra o Zorvin pode guardar a conta." });
+      return;
+    }
+    await reler();
+    setRecado({ tipo: "ok", texto: "Conta guardada. Daqui para a frente, o telefone das conversas conecta sozinho com ela." });
+  };
+  const apagarAGuardada = async () => {
+    setRecado(null);
+    if (!window.confirm("Apagar a conta guardada? A equipe volta a digitar o usuário e a senha SIP na primeira ligação de cada guia.")) return;
+    setGravando(true);
+    const resposta = await supabase.from("zorvin_linha_de_ligacao").delete().eq("id", true).select("id");
+    setGravando(false);
+    if (resposta.error) {
+      setRecado({ tipo: "erro", texto: comOCodigo("Não consegui apagar a conta guardada.", resposta.error, "linha de ligação") });
+      return;
+    }
+    if (naoGravouNada(resposta)) {
+      setRecado({ tipo: "erro", texto: "Não apagou: o banco não deixou. Só quem administra o Zorvin pode apagar a conta." });
+      return;
+    }
+    await reler();
+    setRecado({ tipo: "ok", texto: "Conta apagada. A equipe volta a digitar a senha na primeira ligação." });
+  };
+  const quandoGuardou = guardada && guardada.linha && guardada.linha.atualizado_em
+    ? new Date(guardada.linha.atualizado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : "";
   const ligar = () => linha.ligar(numero);
 
   const copiarRegistro = () => {
@@ -88,9 +161,9 @@ export default function Ligacoes({ C, aoFechar }) {
       <div style={{ flex: 1, overflowY: "auto" }}>
         <div style={{ maxWidth: 560, margin: "0 auto", padding: "14px 16px 40px" }}>
           <div style={{ fontSize: 13, color: C.textSecondary, lineHeight: 1.5, marginBottom: 12 }}>
-            Tela para testar as ligações pela <b>Nvoip</b>, só para quem administra. A senha SIP fica só nesta guia:
-            não vai para o banco, nem fica guardada no navegador, e some quando a guia é fechada. Ainda não é a
-            versão da equipe.
+            Tela para testar as ligações pela <b>Nvoip</b>, só para quem administra. A senha digitada aqui fica só
+            nesta guia, até você clicar em <b>Guardar para a equipe</b>: aí ela vai para o Zorvin, e o telefone das
+            conversas conecta sozinho com ela, para toda a equipe.
           </div>
 
           {/* A CONTA */}
@@ -146,6 +219,50 @@ export default function Ligacoes({ C, aoFechar }) {
               )}
             </div>
           </div>
+
+          {/* A CONTA GUARDADA PARA A EQUIPE (03/12) */}
+          {guardada && guardada.existe !== false && (
+            <div style={cartao} data-linha-guardada={guardada.falha ? "falhou" : guardada.linha ? "guardada" : "nenhuma"}>
+              <div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>Conta guardada para a equipe</div>
+              <div data-linha-guardada-frase style={{ fontSize: 13.5, color: C.textSecondary, lineHeight: 1.5 }}>
+                {guardada.falha
+                  ? comOCodigo("Não consegui ler a conta guardada.", guardada.falha, "linha de ligação")
+                  : guardada.linha
+                    ? <>Guardada{quandoGuardou ? ` em ${quandoGuardou}` : ""}, com o usuário <b>{guardada.linha.usuario}</b>. O telefone
+                      das conversas conecta sozinho com ela. Para trocar, mude os campos acima e guarde de novo.</>
+                    : "Nenhuma conta guardada: cada pessoa digita o usuário e a senha SIP na primeira ligação de cada guia. Preencha os campos acima e guarde para a equipe não precisar digitar."}
+              </div>
+              <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.5, marginTop: 6 }}>
+                Quem estiver ativo na equipe e entrar no Zorvin usa a conta (o navegador precisa da senha para ligar).
+                Só quem administra guarda, troca ou apaga.
+              </div>
+              {recado && (
+                <div data-linha-guardada-recado={recado.tipo} role={recado.tipo === "erro" ? "alert" : "status"}
+                     style={{ marginTop: 8, fontSize: 13.5, lineHeight: 1.5,
+                              color: recado.tipo === "erro" ? (C.erroTexto || "#c62828") : (C.verdeTexto || C.green) }}>
+                  {recado.texto}
+                </div>
+              )}
+              <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button data-guardar-linha onClick={guardarParaAEquipe} disabled={gravando}
+                        style={botao(C.botao || C.green, !gravando)}>
+                  <Save size={16} /> Guardar para a equipe
+                </button>
+                {guardada.linha && (
+                  <button data-apagar-linha onClick={apagarAGuardada} disabled={gravando}
+                          style={{ ...botao("transparent"), color: C.erroTexto || "#c62828", border: `1px solid ${C.divider}` }}>
+                    <Trash2 size={16} /> Apagar a conta guardada
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+          {guardada && guardada.existe === false && (
+            <div data-linha-guardada="sem-o-banco" style={{ ...cartao, fontSize: 13.5, color: C.textSecondary, lineHeight: 1.5 }}>
+              Para guardar a conta para a equipe, falta uma atualização do banco (script 082 da ponte). Ela entra
+              sozinha quando a ponte for publicada: confira em Departamentos e acessos → Atualizações do banco.
+            </div>
+          )}
 
           {erro && (
             <div data-ligacoes-erro role="alert"

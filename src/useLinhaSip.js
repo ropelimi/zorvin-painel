@@ -200,16 +200,19 @@ export function useLinhaSip({ seguraConectada = true, agente = "Zorvin (teste de
     uaRef.current = ua;
     const doUa = (fn) => (...a) => { if (vivaRef.current && uaRef.current === ua) fn(...a); };
     ua.on("connecting", doUa(() => { setConta({ estado: "conectando", frase: "" }); anotar(`Conectando a ${c.wss}`); }));
-    ua.on("connected", doUa(() => anotar("Conectado ao servidor da Nvoip")));
+    // QUEM ABRIU A CONEXÃO E FOI DERRUBADO não é quem nunca abriu: pedem
+    // providências diferentes (03/12, a bina que faltava).
+    let conectou = false;
+    ua.on("connected", doUa(() => { conectou = true; anotar("Conectado ao servidor da Nvoip"); }));
     // A CONEXÃO QUE NÃO ABRE NUNCA não fica em "Conectando…" para sempre: a
     // biblioteca tentaria de novo sozinha, sem fim, e um endereço errado se
     // leria como "a Nvoip está demorando". Antes do primeiro registro, a
     // queda é a resposta; depois dele, é um soluço, e ela tenta de novo.
     let jaRegistrou = false;
     ua.on("disconnected", doUa((e) => {
-      anotar(`A conexão com o servidor ${jaRegistrou ? "caiu" : "não abriu"}${e && e.code ? ` (código ${e.code})` : ""}`);
+      anotar(`A conexão com o servidor ${jaRegistrou ? "caiu" : conectou ? "abriu e foi encerrada pela Nvoip antes do registro" : "não abriu"}${e && e.code ? ` (código ${e.code})` : ""}`);
       if (!jaRegistrou) {
-        setConta({ estado: "falhou", frase: fraseDaFalhaDoRegistro("Connection Error") });
+        setConta({ estado: "falhou", frase: fraseDaFalhaDoRegistro(conectou ? "Connection Closed" : "Connection Error") });
         try { ua.stop(); } catch (_) { /* já parou */ }
         if (uaRef.current === ua) uaRef.current = null;
         return;

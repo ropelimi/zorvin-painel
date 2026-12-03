@@ -3856,7 +3856,10 @@ WhatsApp Web"*.
   dígitos) ganha o 9: no WhatsApp as duas formas são a mesma conta, mas na rede
   de telefone o número sem o 9 não existe mais. O fixo vai como está. Grupo não
   tem telefone.
-- **A senha SIP continua só na memória da guia.** O usuário fica no navegador
+- ~~**A senha SIP continua só na memória da guia.**~~ **Desde 03/12 a conta
+  pode ficar guardada no Zorvin**, e o telefone conecta sozinho: ver "A conta
+  da Nvoip guardada para a equipe (03/12)", logo abaixo. Sem conta guardada,
+  vale o que segue. **A senha SIP continua só na memória da guia.** O usuário fica no navegador
   (`zorvin-sip-usuario`), porque não é segredo. **A conta conectada não segura
   a atualização sozinha do Zorvin** nesta guia (`seguraConectada: false`): a
   guia das conversas passaria o dia sem se atualizar. Só a ligação em andamento
@@ -3934,6 +3937,45 @@ derrubavam (a janela ou a pílula que não existia, a sessão SIP que não
 nasceu), em vez de reprovar pelo nome. As medidas e as perguntas à biblioteca
 de mentira passaram a ser guardadas (`sip`), e as quatro, rodadas de novo, são
 pegas limpas.
+
+### A conta da Nvoip guardada para a equipe (03/12)
+
+Pedido do Rodrigo, logo depois de a primeira ligação de verdade dar certo:
+*"Pode fazer para guardar a senha SIP no Zorvin"*. Até aqui cada pessoa
+digitava o usuário e a senha SIP na primeira ligação de cada guia.
+
+| onde | o quê |
+|---|---|
+| Ligações (teste), só quem administra | o cartão **Conta guardada para a equipe** (`data-linha-guardada`): **Guardar para a equipe** (`data-guardar-linha`) grava o endereço, o usuário, a senha e o domínio dos campos; **Apagar a conta guardada** (`data-apagar-linha`) pergunta e apaga. Os campos já nascem com a conta guardada |
+| o telefone da conversa | com a conta guardada, **conecta sozinho** (a faixa diz "Conectando a linha da Nvoip…"), sem a janela da conta |
+| a conta guardada que não conecta | abre a janela da conta, com o motivo da Nvoip e a frase `data-ligacao-guardada-falhou`, e o usuário guardado no campo: a pessoa digita a senha só para esta guia |
+| sem conta guardada | a janela de sempre, que agora diz que quem administra pode guardar a conta em Ligações (teste) |
+
+- **A tabela é do script 082 da ponte** (`zorvin_linha_de_ligacao`, uma linha
+  só): lê quem entrou E está ativo; grava, troca e apaga só quem administra;
+  quem não entrou não alcança. Quem mudou e quando são do gatilho.
+- **A equipe lê a senha, e é decisão** (dita ao Rodrigo): quem fala SIP com a
+  Nvoip é o navegador de quem liga, e ele precisa da senha. Era assim também
+  quando cada um a digitava. Quem saiu do escritório não lê.
+- **A senha guardada não vai para o navegador** (`localStorage`,
+  `sessionStorage`): é lida do banco a cada abertura (`linhaGuardada.js`, uma
+  vez por abertura; a falha não fica guardada).
+- **Três desfechos da leitura**: sem o 082, tudo como antes e calado; sem
+  linha, a janela de sempre; a leitura que falha, a janela de sempre, e o
+  cartão da tela de teste diz a falha com o código.
+
+**E a lição da primeira ligação de verdade (03/12):** o Zorvin dizia *"Não
+consegui falar com o servidor da Nvoip (a conexão não abriu ou caiu)"*, e a
+internet e o endereço estavam certos. O usuário SIP estava em **Alerta** no
+painel da Nvoip, com *"Necessário configurar a bina"*: faltava escolher o
+**Identificador de chamadas** em Usuários → editar o usuário. Escolhido, a
+ligação saiu. Hoje a conexão que abre e a Nvoip encerra antes do registro tem
+frase própria (`Connection Closed` em `fraseDaFalhaDoRegistro`, e o registro
+diz "abriu e foi encerrada pela Nvoip"), mandando conferir a bina.
+
+Prova: `a-linha-de-ligacao-guardada`, 38 conferências em sete cenas, com a
+biblioteca SIP de mentira (a senha "errada" é recusada com 401). A janela da
+ligação de antes (sem a conta guardada) reprova 10.
 
 ## A mídia de um cliente, tipo no WhatsApp (06/11)
 

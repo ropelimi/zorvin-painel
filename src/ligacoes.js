@@ -130,6 +130,13 @@ export function fraseDaFalhaDoRegistro(causa, codigo) {
     return `A Nvoip recusou o usuário ou a senha SIP${codigo ? ` (código ${codigo})` : ""}. Confira os dois no painel da Nvoip: Configurações > Usuários > editar o usuário.`;
   }
   if (codigo === 404) return "A Nvoip não reconheceu esse usuário neste domínio (código 404). Confira o usuário e o domínio SIP.";
+  // A CONEXÃO QUE ABRIU E A NVOIP ENCERROU antes do registro (03/12). Era
+  // dita como "não abriu ou caiu", e mandava conferir a internet e o
+  // endereço — que estavam certos. No caso de 03/12 o usuário estava sem o
+  // "Identificador de chamadas" (a bina) no painel da Nvoip.
+  if (causa === "Connection Closed") {
+    return "A conexão com a Nvoip abriu, mas o servidor a encerrou antes de registrar a conta. Confira no painel da Nvoip se o usuário está liberado e com o Identificador de chamadas (a bina) escolhido: Usuários > editar o usuário.";
+  }
   if (causa === "Connection Error" || causa === "Request Timeout") {
     return `Não consegui falar com o servidor da Nvoip (${causa === "Connection Error" ? "a conexão não abriu ou caiu" : "ele não respondeu a tempo"}). Confira o endereço WSS e a internet.`;
   }
