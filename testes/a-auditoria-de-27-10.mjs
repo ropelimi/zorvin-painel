@@ -827,8 +827,9 @@ if (vale("13b")) {
   await page.waitForTimeout(300);
   ok("a gaveta de filtros abriu", (await page.locator("[data-menu-mais-filtros]").count()) === 1);
   ok("e o filtro “Minhas conversas” não está mais nela", (await page.locator("[data-minhas-opcao]").count()) === 0);
-  // O seletor de responsáveis virou a seção Responsável do painel de filtros (02/12).
-  ok("o seletor de responsáveis está no painel de filtros", (await page.locator('[data-filtro-secao="responsavel"]').count()) === 1);
+  // O seletor de responsáveis virou a seção Responsável do painel de filtros
+  // (02/12), e o ícone dele na linha do telefone (04/12).
+  ok("o seletor de responsáveis está nos filtros", (await page.locator('[data-filtro-icone="responsavel"]').count()) === 1);
   await ctx.close();
 }
 if (vale("13b")) {

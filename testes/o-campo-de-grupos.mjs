@@ -80,13 +80,14 @@ const abrirMenu = async () => {
 };
 
 // ------------------------------------------------------------------
-console.log("\nO botão Filtros existe, e a fileira de cima continua numa linha só");
+console.log("\nOs ícones dos filtros existem, e a fileira de cima continua numa linha só");
 {
-  ok("o botão Filtros existe", await page.locator("[data-filtros-botao]").count() === 1);
+  ok("os filtros existem (três ícones desde 04/12)", await page.locator("[data-filtros-botao]").count() === 1
+     && await page.locator("[data-filtro-icone]").count() === 3);
   const f = await fita();
   ok("a fileira de ícones cabe numa linha", f && f.linhas === 1, JSON.stringify(f));
-  // DESLIGADO, o botão não diz número nenhum: só "Filtros".
-  ok("e desligado o botão não gasta um número", f && f.estado === "nenhum" && f.txt === "Filtros", JSON.stringify(f));
+  // DESLIGADOS, os ícones não dizem número nenhum.
+  ok("e desligados os ícones não gastam um número", f && f.estado === "nenhum" && f.txt === "", JSON.stringify(f));
 }
 
 // ------------------------------------------------------------------

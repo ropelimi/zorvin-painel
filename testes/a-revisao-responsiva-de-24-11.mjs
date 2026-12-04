@@ -172,11 +172,11 @@ for (const largura of [320, 390, 1366]) {
       return { l: e.left, r: e.right, w: e.width, W: document.documentElement.clientWidth, col: { l: col.left, r: col.right } };
     });
     ok(`a ${largura}: o painel termina dentro da tela`, m.l >= -0.5 && m.r <= m.W + 0.5, q(m));
-    // INVERTIDA (02/12): no computador o painel é uma gaveta encostada na borda
-    // direita da coluna da lista ("faça ele aparecer na direita"); no celular
-    // ele ocupa a tela, e a página não rola de lado.
-    ok(largura >= 768 ? `a ${largura}: e encostado à direita da coluna da lista` : `a ${largura}: e a página não rola de lado`,
-       largura >= 768 ? Math.abs(m.l - m.col.r) <= 1 : await naoRolaDeLado(page), q(m));
+    // INVERTIDA (02/12): no computador o painel era uma gaveta encostada na
+    // borda direita da coluna da lista. De novo em 04/12: os filtros são três
+    // ícones, e a lista de cada um abre embaixo dele, DENTRO da coluna.
+    ok(largura >= 768 ? `a ${largura}: e dentro da coluna da lista (04/12)` : `a ${largura}: e a página não rola de lado`,
+       largura >= 768 ? m.l >= m.col.l - 0.5 && m.r <= m.col.r + 0.5 : await naoRolaDeLado(page), q(m));
     const pintado = await page.evaluate(() => {
       // "Todas as conversas" e "Grupos" saíram da seção (02/12): mede-se a
       // primeira etiqueta e o "Limpar selecionadas", que ocupam a largura toda.

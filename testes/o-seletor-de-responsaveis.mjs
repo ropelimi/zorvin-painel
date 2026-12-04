@@ -168,7 +168,7 @@ const retrato = (page) => page.evaluate(() => {
     const el = document.querySelector(`[data-aba-da-situacao="${k}"] [data-numero-da-aba]`);
     return el ? Number(el.getAttribute("data-numero-da-aba")) : null;
   };
-  // O BOTÃO "FILTROS" (02/12): o título diz os filtros ligados ("Filtros
+  // OS FILTROS (02/12; três ícones desde 04/12): o título do conjunto diz os filtros ligados ("Filtros
   // ligados — Responsável: JENIFER · …"), e é dele que sai o que está escolhido.
   const botao = document.querySelector("[data-filtros-botao]");
   const titulo = botao?.getAttribute("title") ?? "";
@@ -234,13 +234,14 @@ async function irParaAba(page, k) {
 }
 
 // ==================================================================
-console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o botão Filtros ao lado do número");
+console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e os ícones dos filtros ao lado do número");
 {
   const { ctx, page, estouros } = await abrirPainel();
   const m = await page.evaluate(() => {
     const linha = document.querySelector("[data-atendendo-como]");
     const sel = linha?.querySelector("[data-filtros-da-lista]");
-    const botao = sel?.querySelector("[data-filtros-botao]");
+    // (04/12) os filtros viraram três ícones: o do responsável é o primeiro.
+    const botao = sel?.querySelector('[data-filtro-icone="responsavel"]');
     // O NÚMERO é o filho da linha que escreve dígitos.
     const numero = [...(linha?.children || [])].find((e) => /\(\d{2}\)/.test(e.textContent || "") && !e.contains(botao));
     const r = (e) => e ? e.getBoundingClientRect() : null;
@@ -263,7 +264,7 @@ console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o botão Filtros 
   });
   ok("a linha do telefone não diz mais “ATENDENDO COMO”", !/ATENDENDO\s+COMO/i.test(m.texto), m.texto);
   ok("e nenhum lugar do alto da lista diz", !(await page.evaluate(() => /ATENDENDO\s+COMO/i.test(document.body.innerText))));
-  ok("o botão Filtros (que leva o seletor) mora na linha do telefone", m.temSeletor && m.temBotao);
+  ok("o ícone do Responsável (04/12) mora na linha do telefone", m.temSeletor && m.temBotao);
   ok("à direita do número, sem encostar nele", Boolean(m.botao && m.numero && m.botao.left >= m.numero.right + 2),
      JSON.stringify({ botao: m.botao, numero: m.numero }));
   ok("o número aparece inteiro", Boolean(m.numero && !m.numero.cortado), JSON.stringify(m.numero));
@@ -272,14 +273,9 @@ console.log("\n1. O alto da lista: sem “ATENDENDO COMO”, e o botão Filtros 
   ok("a linha continua com a altura de uma linha", Boolean(m.linha && m.linha.height <= 24), JSON.stringify(m.linha));
   const r = await retrato(page);
   ok("sem escolha, o botão diz que não há filtro de responsável", r.rotulo === "Todos" && r.estado === "todos", JSON.stringify(r));
-  await abrirFiltros(page);
-  const secao = await page.evaluate(() => ({
-    botao: document.querySelector('[data-filtro-secao-botao="responsavel"]')?.innerText || "",
-    resumo: document.querySelector('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]')?.textContent.trim() ?? null,
-  }));
-  ok("no painel, a seção “Responsável” diz “Todos”", /Responsável/.test(secao.botao) && secao.resumo === "Todos", JSON.stringify(secao));
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
+  // (04/12) INVERTIDA: o resumo da seção do painel virou o rótulo do ícone.
+  const rotuloDoIcone = await page.locator('[data-filtro-icone="responsavel"]').getAttribute("aria-label").catch(() => null);
+  ok("o ícone do Responsável diz “Todos”", rotuloDoIcone === "Responsável: Todos", String(rotuloDoIcone));
   const ped = await pedidas(page);
   ok("e a conta das abas foi pedida só com o telefone, como antes",
      ped.length > 0 && ped.every((a) => !("p_responsaveis" in a) && !("p_sem_responsavel" in a)), JSON.stringify(ped));
@@ -304,9 +300,9 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   });
   // O CABEÇALHO "MOSTRAR AS CONVERSAS DE" saiu com o menu de antes: o que diz
   // o que ele faz agora é o título da seção, "Responsável".
-  ok("diz o que ele faz: a seção “Responsável” do painel de filtros",
+  ok("diz o que ele faz: a lista diz “RESPONSÁVEL” no alto",
      !/MOSTRAR AS CONVERSAS DE/.test(menu.texto) &&
-     /Responsável/.test(await page.locator('[data-filtro-secao-botao="responsavel"]').innerText().catch(() => "")), menu.texto.slice(0, 80));
+     /RESPONSÁVEL/.test(await page.locator('[data-painel-de-filtros][data-filtro-secao="responsavel"]').innerText().catch(() => "")), menu.texto.slice(0, 80));
   // (02/12, a gaveta) "Todos os responsáveis" virou o "Limpar selecionados" do
   // pé da seção (o mesmo `data-responsaveis-todos`).
   ok("oferece “Limpar selecionados” (era “Todos os responsáveis”)", menu.todos && /Limpar selecionados/.test(menu.texto));
@@ -317,22 +313,15 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   ok("cheguei à Jenifer no menu", await marcar(page, JEN));
   let r = await retrato(page);
   ok("marcar NÃO fecha o menu — escolher várias é o pedido", r.menu);
-  // (02/12) MARCAR SÓ MUDA O RASCUNHO: a seção diz a Jenifer, e o botão (o que
-  // está APLICADO) continua sem filtro até o "Pronto".
-  const resumoDoRascunho = await page.locator('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]').textContent().catch(() => "");
-  ok("(02/12) antes do Pronto, a seção diz a Jenifer e o botão continua sem filtro",
-     /JENIFER/.test(resumoDoRascunho || "") && r.rotulo === "Todos", JSON.stringify({ resumoDoRascunho, rotulo: r.rotulo }));
-  // (02/12) O ESC DESCARTA O RASCUNHO: fecha o painel sem aplicar nada. Desde
-  // a gaveta, o primeiro Esc fecha a seção aberta e o segundo, o painel.
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(300);
+  // (04/12) INVERTIDA: o rascunho e o "Pronto" saíram, e marcar VALE NA HORA
+  // (era assim antes de 02/12). O Esc fecha a lista e a escolha fica.
+  await assentar(page);
+  r = await retrato(page);
+  ok("(04/12) marcar vale na hora, sem “Pronto”", r.rotulo === "JENIFER" && r.menu, JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(400);
   r = await retrato(page);
-  ok("(02/12) o Esc fecha o painel e descarta a escolha", !r.menu && r.rotulo === "Todos", JSON.stringify({ menu: r.menu, rotulo: r.rotulo }));
-  await marcar(page, JEN);
-  await aplicarFiltros(page);
-  await assentar(page);
+  ok("(04/12) um Esc fecha a lista, e a escolha fica", !r.menu && r.rotulo === "JENIFER", JSON.stringify({ menu: r.menu, rotulo: r.rotulo }));
   r = await retrato(page);
   ok("o botão diz o nome dela", r.rotulo === "JENIFER" && r.estado === "escolhidos", JSON.stringify({ rotulo: r.rotulo, estado: r.estado }));
   ok("e o porquê, no título do botão", /Filtros ligados — Responsável: JENIFER/.test(r.titulo), r.titulo);
@@ -434,15 +423,15 @@ console.log("\n3. Mais de uma pessoa, e as sem responsável");
   await clicar(page, "[data-responsaveis-todos]");
   await page.waitForTimeout(300);
   r = await retrato(page);
-  // (02/12) INVERTIDA: "Todos os responsáveis" não fecha mais o painel, e só
-  // vale com o "Pronto". Até lá, o botão continua dizendo a escolha aplicada.
-  ok("(02/12) “Todos os responsáveis” NÃO fecha o menu, e não aplica antes do Pronto", r.menu && r.rotulo === "ISABELA +2",
-     JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
-  await aplicarFiltros(page);
+  // (04/12) INVERTIDA de novo: "Limpar selecionados" (era "Todos os
+  // responsáveis") vale na hora, e a lista continua aberta.
   await assentar(page);
   r = await retrato(page);
-  ok("com o Pronto, “Todos os responsáveis” desfaz a escolha e o painel fecha", r.rotulo === "Todos" && r.estado === "todos" && !r.menu,
+  ok("(04/12) “Limpar selecionados” desfaz a escolha na hora", r.rotulo === "Todos" && r.estado === "todos",
      JSON.stringify({ rotulo: r.rotulo, menu: r.menu }));
+  await aplicarFiltros(page);
+  r = await retrato(page);
+  ok("e o ícone fecha a lista", !r.menu);
   nomes = await nomesNaLista(page);
   ok("e a minha volta para a lista", nomes.includes(P.rafael.nome));
   const ultimaDeNovo = (await pedidas(page)).pop() || {};
@@ -760,12 +749,9 @@ console.log("\n10. A pesquisa no menu, o Esc em degraus e o clique fora");
        && (await campo.first().inputValue().catch(() => "?")) === "");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
-    ok("o segundo Esc fecha a seção (02/12, a gaveta), e o painel continua",
-       (await page.locator("[data-menu-responsaveis]").count()) === 0 && (await retrato(page)).menu);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(300);
+    // (04/12) sem a gaveta, o segundo Esc fecha a lista.
     let r = await retrato(page);
-    ok("o terceiro Esc fecha o painel", !r.menu);
+    ok("o segundo Esc fecha a lista", (await page.locator("[data-menu-responsaveis]").count()) === 0 && !r.menu);
     ok("e a conversa aberta atrás dele continua aberta", /JOANA/.test(r.topo), r.topo.slice(0, 40));
     await abrirMenu(page);
     ok("aberto de novo, a pesquisa vem vazia", (await campo.first().inputValue().catch(() => "?")) === "");
@@ -778,7 +764,7 @@ console.log("\n10. A pesquisa no menu, o Esc em degraus e o clique fora");
   // Enter. Um `span` com `role="button"` ganharia os 40 pontos de dedo pela
   // regra do celular (que vale para `[role="button"]`) e perderia o teclado,
   // sem nada na tela dizer: foi a sabotagem que vazou na primeira escrita.
-  const botao = page.locator("[data-filtros-botao]");
+  const botao = page.locator('[data-filtro-icone="responsavel"]');
   const focou = (await botao.count())
     ? await botao.first().evaluate((e) => { e.focus(); return document.activeElement === e; }).catch(() => false) : false;
   if (focou) { await page.keyboard.press("Enter"); await page.waitForTimeout(300); }
@@ -813,7 +799,7 @@ for (const [largura, altura] of [[360, 740], [390, 844]]) {
   const { ctx, page, estouros } = await abrirPainel({ largura, altura });
   const m = await page.evaluate(() => {
     const linha = document.querySelector("[data-atendendo-como]");
-    const botao = linha?.querySelector("[data-filtros-botao]");
+    const botao = linha?.querySelector('[data-filtro-icone="responsavel"]');
     const numero = [...(linha?.children || [])].find((e) => /\(\d{2}\)/.test(e.textContent || "") && !e.contains(botao));
     const rb = botao?.getBoundingClientRect(), rn = numero?.getBoundingClientRect(), rl = linha?.getBoundingClientRect();
     let pintado = false;
@@ -884,10 +870,12 @@ console.log("\n14. O banco sem o script 008: nada disto aparece");
   const { ctx, page, estouros } = await abrirPainel({ sem008: true });
   await abrirFiltros(page);
   const m = await page.evaluate(() => ({
-    seletor: document.querySelectorAll('[data-filtro-secao="responsavel"], [data-menu-responsaveis]').length,
+    seletor: document.querySelectorAll('[data-filtro-icone="responsavel"], [data-filtro-secao="responsavel"], [data-menu-responsaveis]').length,
+    icones: document.querySelectorAll("[data-filtro-icone]").length,
     texto: document.querySelector("[data-atendendo-como]")?.innerText || "",
   }));
-  ok("o painel de filtros abre sem a seção “Responsável”", m.seletor === 0 && (await page.locator("[data-painel-de-filtros]").count()) === 1);
+  ok("os filtros ficam sem o ícone “Responsável” (Tags e Ordem continuam)", m.seletor === 0 && m.icones === 2
+     && (await page.locator("[data-painel-de-filtros]").count()) === 1, JSON.stringify(m));
   ok("e sem o “ATENDENDO COMO” de volta", !/ATENDENDO\s+COMO/i.test(m.texto), m.texto);
   ok("a linha continua dizendo o telefone e o número", /\(\d{2}\)/.test(m.texto), m.texto);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));

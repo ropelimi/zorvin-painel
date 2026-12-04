@@ -341,11 +341,13 @@ console.log("\n2. O menu da seta, com as 30 etiquetas");
   ok("marcada", (await page.locator(`[data-etiqueta-da-seta="${idDaEtiqueta("Perícia")}"]`).first()
        .getAttribute("aria-selected").catch(() => null)) === "true");
   // (02/12) INVERTIDA: escolher fechava o menu e ligava o filtro na hora.
-  // Hoje marcar só mexe no rascunho: o menu fica, e o filtro não vale ainda.
+  // Desde 04/12 (sem o "Pronto") o filtro vale na hora, e o menu fica aberto
+  // (escolher várias etiquetas é o comum).
   ok("o menu continua aberto ao marcar (02/12)", (await page.locator("[data-menu-mais-filtros]").count()) === 1);
+  await page.waitForTimeout(300);
   const antes = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
-  ok("e o botão Filtros ainda não diz a etiqueta (02/12)", !/Perícia/.test(antes || ""), antes);
-  ok("apertei Pronto, e o painel fechou", await aplicarFiltros(page));
+  ok("e o filtro já diz a etiqueta (04/12, sem “Pronto”)", /Perícia/.test(antes || ""), antes);
+  ok("o ícone fecha a lista", await aplicarFiltros(page));
   ok("o menu fechou", (await page.locator("[data-menu-mais-filtros]").count()) === 0);
   // A pílula da seta saiu (02/12): quem diz o filtro ligado é o botão Filtros.
   const pilula = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
