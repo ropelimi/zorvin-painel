@@ -209,11 +209,11 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
 
   // 3. A ORDEM DA LISTA. Desde 02/12 ela mora no painel de Filtros, numa
   //    seção própria, e mudar de lugar é onde um controle se perde.
-  ok("o painel de Filtros abre na seção Ordem", await abrirFiltros(page, "ordem"));
-  const dizOrdem = await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "");
+  ok("o ícone da Ordem abre a lista dela (04/12)", await abrirFiltros(page, "ordem"));
+  const dizOrdem = (await page.locator('[data-filtro-icone="ordem"]').getAttribute("aria-label").catch(() => "")) || "";
   // UM CONTROLE QUE NÃO CONTA EM QUE ESTADO ESTÁ transforma "achei estranho"
-  // em "está quebrado": a seção escreve a ordem que está valendo.
-  ok("e a seção ESCREVE qual ordem está valendo, não só um desenho",
+  // em "está quebrado": o ícone diz a ordem que está valendo (o rótulo).
+  ok("e o ícone DIZ qual ordem está valendo, não só um desenho",
      /recentes|antigas/i.test(dizOrdem) && dizOrdem.length >= 7, `dizia: "${dizOrdem}"`);
   ok("com as opções da ordem", (await page.locator("[data-menu-ordem] [data-ordem-opcao]").count()) >= 2);
 
@@ -227,10 +227,10 @@ console.log("\nE NADA do que o topo dizia deixou de ser dito");
     return { menuDe: Math.round(b.left), a: Math.round(b.right),
              colunaDe: Math.round(c.left), ate: Math.round(c.right) };
   });
-  // INVERTIDA (02/12, a gaveta): "faça ele aparecer na direita". O painel é
-  // uma gaveta encostada na borda direita da coluna, por cima da conversa.
-  ok("e ele abre encostado à direita da coluna (02/12)",
-     cabe && Math.abs(cabe.menuDe - cabe.ate) <= 1,
+  // INVERTIDA (02/12, a gaveta à direita da coluna), e de volta em 04/12: a
+  // lista da Ordem abre embaixo do ícone, DENTRO da coluna.
+  ok("e ela abre dentro da coluna (04/12)",
+     cabe && cabe.menuDe >= cabe.colunaDe - 1 && cabe.a <= cabe.ate + 1,
      JSON.stringify(cabe));
   await page.keyboard.press("Escape");
   await page.waitForTimeout(250);
@@ -295,8 +295,8 @@ console.log("\nE no CELULAR, onde a régua é outra");
 
   // A ORDEM EXISTE NO CELULAR TAMBÉM, no mesmo painel de Filtros: um controle
   // que some num tamanho de tela é um recurso que metade da equipe não tem.
-  ok("o painel de Filtros abre na seção Ordem no celular", await abrirFiltros(p2, "ordem"));
-  const resumoCel = () => p2.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "");
+  ok("o ícone da Ordem abre a lista no celular", await abrirFiltros(p2, "ordem"));
+  const resumoCel = async () => (await p2.locator('[data-filtro-icone="ordem"]').getAttribute("aria-label").catch(() => "")) || "";
   ok("e escreve a ordem aqui também", /recentes|antigas/i.test(await resumoCel()), `dizia: "${await resumoCel()}"`);
   const painelCel = await p2.evaluate(() => {
     const b = document.querySelector("[data-painel-de-filtros]")?.getBoundingClientRect();

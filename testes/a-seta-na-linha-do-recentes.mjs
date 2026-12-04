@@ -18,7 +18,8 @@
 //      linha só, dentro da coluna, pintados, e nenhum número cortado;
 //   3. com quatro dígitos a 320: o número encurta ("1,2k"), não corta, e o
 //      `title` diz o número inteiro;
-//   4. o botão Filtros tem 40 pontos de alvo de dedo, e abre as tags;
+//   4. o ícone das Tags (04/12; era o botão Filtros) tem 40 pontos de alvo
+//      de dedo, e abre as tags;
 //   5. com uma etiqueta escolhida, os ícones continuam numa linha; e o
 //      rastro de quem participou mora na linha própria, logo abaixo, com o
 //      nome à vista;
@@ -127,14 +128,13 @@ console.log("\n2. Quatro dígitos a 320: o número encurta, e não corta");
   await ctx.close();
 }
 
-console.log("\n3. O botão Filtros, a 360");
+console.log("\n3. Os ícones dos filtros, a 360");
 {
   const { ctx, page } = await abrir({ largura: 360, altura: 740 });
-  const b = await page.evaluate(() => {
-    const e = document.querySelector("[data-filtros-botao]"); if (!e) return null;
+  const b = await page.evaluate(() => [...document.querySelectorAll("[data-filtro-icone]")].map((e) => {
     const r = e.getBoundingClientRect(); return { w: r.width, h: r.height };
-  });
-  ok("o botão Filtros tem 40 pontos de alvo", !!b && b.h >= 39.5, JSON.stringify(b));
+  }));
+  ok("cada ícone dos filtros tem 40 pontos de alvo", b.length === 3 && b.every((x) => x.h >= 39.5 && x.w >= 39.5), JSON.stringify(b));
   ok("e abre as tags", await abrirFiltros(page, "tags") && await page.locator("[data-menu-mais-filtros]").count() === 1);
   await ctx.close();
 }
@@ -145,12 +145,12 @@ for (const largura of [390, 360]) {
   await abrirFiltros(page, "tags");
   const escolheu = await page.locator("[data-menu-mais-filtros] button", { hasText: "Aguardando cliente" }).first()
     .click({ timeout: 4000 }).then(() => true).catch(() => false);
-  // Desde 02/12 a etiqueta marcada só vale depois do "Pronto".
+  // Desde 04/12 a etiqueta vale na hora; "aplicar" só fecha a lista.
   const aplicou = await aplicarFiltros(page);
   await page.waitForTimeout(800);
   let m = await medir(page);
   ok(`a ${largura}: escolhi a etiqueta "Aguardando cliente"`, escolheu && aplicou
-     && /Aguardando cliente/.test(await page.locator("[data-filtros-botao]").first().getAttribute("aria-label").catch(() => "")));
+     && /Aguardando cliente/.test(await page.locator('[data-filtro-icone="tags"]').first().getAttribute("aria-label").catch(() => "")));
   ok(`a ${largura}, com a etiqueta: os ícones numa linha só, dentro`, !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
   await clicar(page, '[data-grupo="quem"]');
   await page.waitForTimeout(400);

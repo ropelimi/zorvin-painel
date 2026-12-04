@@ -6446,6 +6446,44 @@ do pé nas três seções (o "Selecionar todos" limitado à pesquisa), o clique
 fora, o Esc em dois degraus, o "Pronto", e o celular a 390 e 360 (a tela
 inteira, o cartão dentro dela, sem rolar de lado, alvos de 40).
 
+### Os três filtros viraram três ícones (04/12)
+
+Pedido do Rodrigo, com a foto da gaveta: *"Os usuários não gostaram,
+preferem como estava antes, então, como só temos 3 tipos de filtros, tente
+colocar eles separados, talvez como ícones, algo assim. Os usuários
+reclamaram de "muitos cliques", então precisam ser menos cliques."*
+
+| | a gaveta (02/12) | agora |
+|---|---|---|
+| onde | o botão "Filtros", que abria a gaveta à direita | **três ícones** na linha do telefone (`data-filtro-icone`): Responsável (pessoas), Tags (etiqueta) e Ordem (setas) |
+| abrir uma lista | o botão, e depois a seção | **um clique** no ícone: a lista dele abre logo embaixo (`data-painel-de-filtros` com `data-filtro-secao`) |
+| escolher | mexia no rascunho, e valia só no "Pronto" | **vale na hora**. Pessoa e etiqueta não fecham a lista (escolher várias é o comum); a ordem fecha |
+| a ordem | 4 cliques (botão, seção, opção, Pronto) | **2 cliques** (o ícone e a opção) |
+| fechar | o X, o "Pronto", o Esc em dois degraus | o mesmo ícone, outro ícone (troca a lista), o clique fora ou **um** Esc (o primeiro Esc ainda apaga o que foi escrito na pesquisa) |
+
+- **O ícone ligado fica verde** e diz quantos estão escolhidos (`data-quantos-no-filtro`);
+  o da ordem escreve "Antigas" ou "Esperando". O `aria-label` e o `title`
+  dizem **sempre** o que vale, também sem filtro ("Ordem: Mais recentes
+  primeiro"): é o contrato de 15/09 da ordem, de escrever em que estado está;
+- **o conjunto** (`data-filtros-da-lista`, com `data-filtros-botao` e o
+  `title` "Filtros ligados — …") continua dizendo os filtros ligados, que é
+  de onde as provas leem;
+- **dentro de cada lista, nada mudou**: a pesquisa, "Selecionar todos" e
+  "Limpar selecionados", e os `data-` de antes;
+- **saíram**: a gaveta, o rascunho (`rascunhoDosFiltros`), o "Pronto", o
+  "Limpar filtros" e o X. As seções acima, de 02/12, são a história;
+- **no celular**, cada ícone tem os 40 pontos de alvo de dedo, com margem
+  negativa: a linha do telefone não cresce.
+
+**As provas abrem e fecham pelos mesmos ajudantes** (`abrirFiltros`,
+`escolherNoFiltro`, `aplicarFiltros`, em `testes/navegador.mjs`): abrir
+clica no ícone; "aplicar" só fecha a lista. Foram INVERTIDAS, e não
+apagadas, as cenas 2 e 2b de `a-fileira-de-icones-e-os-filtros` (a gaveta,
+o "Pronto" e o X não voltam; a ordem em dois cliques; as tags valem na
+hora), as do rascunho em `o-seletor-de-responsaveis` e em `ordem`. A
+`a-gaveta-dos-filtros` saiu, com o que ela guardava conferido ao contrário
+na cena 2 da `a-fileira`.
+
 ## O funil é o quadro das três abas (02/12)
 
 Pedido do Rodrigo, com a foto das abas: *"Hoje temos 'Novos', 'Em

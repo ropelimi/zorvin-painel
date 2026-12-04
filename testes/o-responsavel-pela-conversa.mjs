@@ -398,10 +398,11 @@ console.log("\n“Minhas conversas” saiu da gaveta — o seletor “Você” m
   const donos = await page.evaluate((ids) => ids.map((id) =>
     (globalThis.__TABELAS.conversas.find((x) => String(x.id) === id) || {}).responsavel_id ?? null), ids);
   ok("e SÓ traz conversas minhas", donos.length > 0 && donos.every((d) => d === "u1"), JSON.stringify(donos));
-  // Desde 02/12 quem escreve a escolha é o resumo da seção Responsável do
-  // painel de Filtros (e o título do botão Filtros).
+  // Desde 04/12 quem escreve a escolha é o rótulo do ícone do Responsável (e
+  // o título do conjunto dos filtros). De 02/12 a 04/12 era o resumo da seção
+  // do painel.
   await abrirFiltros(page);
-  const rotulo = await page.locator('[data-filtro-secao="responsavel"] [data-resumo-do-filtro]').first().innerText().catch(() => "");
+  const rotulo = await page.locator('[data-filtro-icone="responsavel"]').first().getAttribute("aria-label").catch(() => "") || "";
   const tituloDoBotao = await page.locator("[data-filtros-botao]").first().getAttribute("title").catch(() => "");
   ok("o seletor escreve “Você”", /Você/.test(rotulo) && /Você/.test(tituloDoBotao || ""), `${rotulo} | ${tituloDoBotao}`);
   await page.keyboard.press("Escape").catch(() => {});

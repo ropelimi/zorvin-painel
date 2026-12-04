@@ -247,11 +247,10 @@ console.log("\n4. O painel de Filtros abre inteiro, à direita da coluna");
              todasPintada: !!(naTodas && todas.contains(naTodas)),
              todasDentro: t.left >= r2.left - 1 && t.right <= r2.right + 1 };
   });
-  // INVERTIDA (02/12, a gaveta à direita): "faça ele aparecer na direita". O
-  // painel é uma gaveta encostada na borda DIREITA da coluna da lista, sobre a
-  // conversa, e não mais dentro da coluna. O que a cena guarda continua: ele
-  // abre inteiro, dentro da tela.
-  ok("o painel começa na borda direita da coluna (02/12)", m && Math.abs(m.painel.left - m.coluna.right) <= 1, JSON.stringify(m));
+  // INVERTIDA (02/12, a gaveta à direita) e de novo em 04/12: os filtros são
+  // três ícones, e a lista das Tags abre embaixo do ícone, DENTRO da coluna
+  // da lista. O que a cena guarda continua: ela abre inteira, dentro da tela.
+  ok("a lista das Tags abre dentro da coluna (04/12)", m && m.painel.left >= m.coluna.left - 1 && m.painel.right <= m.coluna.right + 1, JSON.stringify(m));
   ok("e termina dentro da tela", m && m.painel.right <= m.tela.w + 1, JSON.stringify(m));
   ok("e não passa do pé da tela", m && m.painel.bottom <= m.tela.h + 1, JSON.stringify(m));
   ok("e o canto de baixo à esquerda está pintado, não cortado", m && m.cantoPintado, JSON.stringify(m));

@@ -108,27 +108,29 @@ export async function guiaQueAbre(ctx, gesto, prazo = 10000) {
   return nova;
 }
 
-// O PAINEL DE FILTROS DA LISTA (02/12): o "Responsável" do alto da lista
-// virou "Filtros", com quatro seções em sanfona — "departamentos",
-// "responsavel", "tags" e "ordem". Abre o painel (se ainda não estiver aberto)
-// e a seção pedida (se ainda não estiver aberta). Devolve se a seção abriu: a
-// prova que confere um painel que não existe reprova pelo nome, em vez de
-// esperar 30 segundos.
+// OS FILTROS DA LISTA (04/12): três ícones na linha do telefone —
+// "responsavel", "tags" e "ordem" (`data-filtro-icone`). Cada um abre a sua
+// lista (`data-painel-de-filtros`, com `data-filtro-secao` dizendo qual), e a
+// escolha vale na hora. (De 02/12 a 04/12 foi uma gaveta com "Pronto".)
+// Devolve se a lista pedida abriu: a prova que confere uma lista que não
+// existe reprova pelo nome, em vez de esperar 30 segundos.
 /**
- * O "PRONTO" DO PAINEL DE FILTROS (02/12): desde então o que se escolhe no
- * painel só vale ao clicar nele. Devolve se clicou.
+ * Fecha a lista de filtros aberta, se houver: desde 04/12 a escolha já vale
+ * ao clicar, e "aplicar" é só fechar. Devolve se não ficou lista aberta.
  */
 export async function aplicarFiltros(page) {
-  const b = page.locator("[data-aplicar-filtros]");
-  if (!(await b.count())) return false;
-  await b.first().click({ timeout: 5000 }).catch(() => {});
-  await page.waitForTimeout(150);
-  return (await page.locator("[data-painel-de-filtros]").count()) === 0;
+  const painel = page.locator("[data-painel-de-filtros]");
+  if (await painel.count()) {
+    const k = await painel.first().getAttribute("data-filtro-secao").catch(() => null);
+    if (k) await page.locator(`[data-filtro-icone="${k}"]`).first().click({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  return (await painel.count()) === 0;
 }
 
 /**
- * Abre o painel de filtros (e a seção, se pedida), escolhe o que `seletor`
- * acha e aperta "Pronto". Para as provas que só querem o filtro ligado.
+ * Abre a lista do filtro, escolhe o que `seletor` acha e fecha a lista.
+ * Para as provas que só querem o filtro ligado.
  */
 export async function escolherNoFiltro(page, secao, seletor) {
   if (!(await abrirFiltros(page, secao))) return false;
@@ -141,24 +143,19 @@ export async function escolherNoFiltro(page, secao, seletor) {
 
 export async function abrirFiltros(page, secao = null) {
   const painel = page.locator("[data-painel-de-filtros]");
-  if (!(await painel.count())) {
-    const botao = page.locator("[data-filtros-botao]");
-    if (!(await botao.count())) return false;
-    await botao.first().click({ timeout: 5000 }).catch(() => {});
+  if (!secao) {
+    if (await painel.count()) return true;
+    const primeiro = page.locator("[data-filtro-icone]");
+    if (!(await primeiro.count())) return false;
+    await primeiro.first().click({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(150);
+    return (await painel.count()) > 0;
   }
-  if (!secao) return (await painel.count()) > 0;
-  const caixa = page.locator(`[data-filtro-secao="${secao}"]`);
-  if (!(await caixa.count())) return false;
-  if ((await caixa.getAttribute("data-secao-aberta")) !== "sim") {
-    // O cartão aberto de outra seção cobre as de baixo (é a gaveta de 02/12):
-    // um toque no alto da gaveta o fecha, como faria a pessoa.
-    if (await page.locator('[data-filtro-secao][data-secao-aberta="sim"]').count()) {
-      await painel.click({ position: { x: 12, y: 12 }, timeout: 5000 }).catch(() => {});
-      await page.waitForTimeout(150);
-    }
-    await page.locator(`[data-filtro-secao-botao="${secao}"]`).click({ timeout: 5000 }).catch(() => {});
-    await page.waitForTimeout(150);
-  }
-  return (await caixa.getAttribute("data-secao-aberta").catch(() => null)) === "sim";
+  const aberta = await painel.first().getAttribute("data-filtro-secao", { timeout: 1000 }).catch(() => null);
+  if (aberta === secao) return true;
+  const icone = page.locator(`[data-filtro-icone="${secao}"]`);
+  if (!(await icone.count())) return false;
+  await icone.first().click({ timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  return (await page.locator(`[data-painel-de-filtros][data-filtro-secao="${secao}"]`).count()) > 0;
 }

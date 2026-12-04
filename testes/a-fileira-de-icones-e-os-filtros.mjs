@@ -19,6 +19,10 @@
 //   4b. (02/12, a segunda rodada) Departamentos saiu do painel; Tags tem só
 //      as etiquetas, com várias marcadas e "Limpar selecionadas"; e nada vale
 //      antes do "Pronto": o Esc descarta o rascunho;
+//   (04/12) O painel saiu: os três filtros são TRÊS ÍCONES na linha do
+//      telefone, cada um abre a sua lista com um clique, e a escolha vale na
+//      hora. As cenas 2 e 2b foram INVERTIDAS: a gaveta, o "Pronto" e o X não
+//      voltam, e a ordem se escolhe em dois cliques;
 //   5. no celular (390, 360 e 320) a fileira cabe numa linha, sem rolar de
 //      lado, e o painel cabe na tela.
 import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
@@ -126,23 +130,54 @@ console.log("\n1. A fileira, no computador");
 }
 
 // ==================================================================
-console.log("\n2. O painel de filtros, e a pesquisa em cada filtro");
+// 2. (04/12) OS TRÊS FILTROS VIRARAM TRÊS ÍCONES. Pedido do Rodrigo: "Os
+// usuários não gostaram, preferem como estava antes, então, como só temos 3
+// tipos de filtros, tente colocar eles separados, talvez como ícones [...]
+// precisam ser menos cliques." INVERTIDA, e não apagada: a gaveta (02/12)
+// com o "Pronto" não volta, e a escolha vale na hora.
+console.log("\n2. Os três ícones dos filtros, e a pesquisa em cada um");
 {
   const { ctx, page, estouros } = await abrir(1366, 800);
-  const botao = page.locator("[data-filtros-botao]");
-  ok("o botão diz Filtros", (await botao.count()) === 1 && /Filtros/.test(await botao.innerText().catch(() => "")));
-  ok("e sem filtro ligado", (await botao.getAttribute("data-filtros-botao").catch(() => "")) === "nenhum");
-  await abrirFiltros(page);
-  ok("abre o painel", (await page.locator("[data-painel-de-filtros]").count()) === 1);
-  const secoes = await page.locator("[data-filtro-secao]").evaluateAll((es) => es.map((e) => e.getAttribute("data-filtro-secao")));
-  ok("com Tags e Ordem", secoes.includes("tags") && secoes.includes("ordem"), secoes.join(","));
-  ok("e Responsável", secoes.includes("responsavel"), secoes.join(","));
-  // INVERTIDA (02/12): "No Filtro pode remover Departamentos". A troca de
-  // departamento mora no prédio da barra lateral.
-  ok("e sem Departamentos (02/12)", secoes.length > 0 && !secoes.includes("departamentos"), secoes.join(","));
+  const icones = await page.locator("[data-atendendo-como] [data-filtro-icone]").evaluateAll((es) => es.map((e) => e.getAttribute("data-filtro-icone")));
+  ok("três ícones na linha do telefone: Responsável, Tags e Ordem", JSON.stringify(icones) === '["responsavel","tags","ordem"]', JSON.stringify(icones));
+  const pintados = await page.evaluate(() => [...document.querySelectorAll("[data-filtro-icone]")].map((b) => {
+    const r = b.getBoundingClientRect();
+    const p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return Boolean(p && p.closest("[data-filtro-icone]") === b);
+  }));
+  ok("cada ícone está pintado onde se clica", pintados.length === 3 && pintados.every(Boolean), JSON.stringify(pintados));
+  const rotulos = await page.locator("[data-filtro-icone]").evaluateAll((es) => es.map((e) => e.getAttribute("aria-label")));
+  ok("cada um diz o que vale, sem filtro ligado", JSON.stringify(rotulos) === '["Responsável: Todos","Tags: Todas","Ordem: Mais recentes primeiro"]', JSON.stringify(rotulos));
+  ok("e o title diz o mesmo", JSON.stringify(await page.locator("[data-filtro-icone]").evaluateAll((es) => es.map((e) => e.title))) === JSON.stringify(rotulos));
+  ok("nenhum ligado", (await page.locator('[data-filtro-icone][data-ligado="sim"]').count()) === 0);
+  ok("o botão “Filtros” de antes não volta", !(await page.locator("[data-atendendo-como]").innerText().catch(() => "")).includes("Filtros"));
+  // Um clique abre a lista do filtro, direto (sem gaveta, sem sanfona).
+  await clicar(page, '[data-filtro-icone="tags"]');
+  ok("um clique no ícone abre a lista dele", (await page.locator('[data-painel-de-filtros][data-filtro-secao="tags"]').count()) === 1);
+  ok("a gaveta de antes não volta", (await page.locator("[data-gaveta-dos-filtros]").count()) === 0);
+  ok("nem o “Pronto”, nem o “Limpar filtros”, nem o X da gaveta",
+     (await page.locator("[data-aplicar-filtros], [data-limpar-filtros], [aria-label='Fechar os filtros']").count()) === 0);
+  ok("a lista fica embaixo do ícone, dentro da janela", await page.evaluate(() => {
+    const b = document.querySelector('[data-filtro-icone="tags"]').getBoundingClientRect();
+    const l = document.querySelector("[data-opcoes-do-filtro]").getBoundingClientRect();
+    return l.top >= b.bottom && l.right <= innerWidth + 0.5 && l.left >= 0;
+  }));
+  ok("e as opções estão pintadas por cima da lista de conversas", await page.evaluate(() => {
+    const o = document.querySelector("[data-etiqueta-da-seta]");
+    if (!o) return false;
+    const r = o.getBoundingClientRect();
+    const p = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!(p && p.closest("[data-etiqueta-da-seta]"));
+  }));
+  // Outro ícone troca a lista aberta.
+  await clicar(page, '[data-filtro-icone="ordem"]');
+  ok("o clique noutro ícone troca a lista", (await page.locator('[data-painel-de-filtros][data-filtro-secao="ordem"]').count()) === 1
+     && (await page.locator("[data-painel-de-filtros]").count()) === 1);
+  await clicar(page, '[data-filtro-icone="ordem"]');
+  ok("o mesmo ícone de novo fecha", (await page.locator("[data-painel-de-filtros]").count()) === 0);
   const CAMPO = { tags: "mais-filtros", ordem: "filtro-ordem", responsavel: "responsaveis" };
   for (const k of ["responsavel", "tags", "ordem"]) {
-    ok(`${k}: a seção abre`, await abrirFiltros(page, k));
+    ok(`${k}: a lista abre`, await abrirFiltros(page, k));
     const campo = page.locator(`[data-painel-de-filtros] [data-campo-de-pesquisa="${CAMPO[k]}"] input`);
     ok(`${k}: tem o campo de pesquisa`, (await campo.count()) === 1);
     if (!(await campo.count())) continue;
@@ -151,7 +186,6 @@ console.log("\n2. O painel de filtros, e a pesquisa em cada filtro");
     ok(`${k}: o que não existe diz que não achou`, (await page.locator("[data-painel-de-filtros] [data-nada-com-a-pesquisa]").count()) === 1);
     await campo.fill("");
   }
-  // A pesquisa filtra de verdade.
   await abrirFiltros(page, "tags");
   const tags = await page.locator("[data-etiqueta-da-seta]").evaluateAll((es) => es.map((e) => e.textContent.trim()));
   ok("a bancada tem etiquetas", tags.length >= 2, tags.join(","));
@@ -167,41 +201,42 @@ console.log("\n2. O painel de filtros, e a pesquisa em cada filtro");
   await page.waitForTimeout(200);
   const ordens = await page.locator("[data-ordem-opcao]").evaluateAll((es) => es.map((e) => e.getAttribute("data-ordem-opcao")));
   ok("a pesquisa de Ordem deixa só o que casa, sem acento", JSON.stringify(ordens) === '["antigas"]', ordens.join(","));
-  // Escolher uma tag e apertar Pronto liga o filtro, e fecha o painel.
-  // INVERTIDA (02/12): escolher sozinho NÃO fecha mais (a cena 2b confere
-  // que nada vale antes do Pronto).
-  await abrirFiltros(page, "tags");
-  await page.locator("[data-etiqueta-da-seta]").first().click().catch(() => {});
-  await page.waitForTimeout(300);
-  ok("escolher não fecha o painel (02/12)", (await page.locator("[data-painel-de-filtros]").count()) === 1);
-  ok("o Pronto fecha o painel", await aplicarFiltros(page));
-  await page.waitForTimeout(500);
-  ok("e o botão conta o filtro ligado", (await botao.getAttribute("data-filtros-botao").catch(() => "")) === "ligados"
+  // A ORDEM EM DOIS CLIQUES: o ícone e a opção, que vale e fecha a lista.
+  await clicar(page, '[data-ordem-opcao="antigas"]');
+  ok("escolher a ordem fecha a lista", (await page.locator("[data-painel-de-filtros]").count()) === 0);
+  const io = page.locator('[data-filtro-icone="ordem"]');
+  ok("e o ícone da ordem fica ligado e escreve “Antigas”", (await io.getAttribute("data-ligado")) === "sim" && /Antigas/.test(await io.innerText()));
+  ok("o rótulo diz a ordem", (await io.getAttribute("aria-label")) === "Ordem: Mais antigas primeiro");
+  ok("o conjunto dos filtros conta 1 ligado", (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "ligados"
      && (await page.locator("[data-filtros-ligados]").getAttribute("data-filtros-ligados").catch(() => "")) === "1");
-  await abrirFiltros(page);
-  await clicar(page, "[data-limpar-filtros]");
-  await aplicarFiltros(page); // desde 02/12, o Limpar mexe no rascunho; o Pronto aplica
-  ok("Limpar filtros (e Pronto) desliga", (await botao.getAttribute("data-filtros-botao").catch(() => "")) === "nenhum");
-  if (!(await page.locator("[data-painel-de-filtros]").count())) await abrirFiltros(page);
+  await abrirFiltros(page, "ordem");
+  await clicar(page, "[data-painel-de-filtros] [data-limpar-ordem]");
+  ok("“Limpar selecionados” volta para Mais recentes, e fecha", (await io.getAttribute("data-ligado")) === "nao"
+     && (await page.locator("[data-painel-de-filtros]").count()) === 0);
+  // O Esc fecha com uma tecla; o clique fora também.
+  await abrirFiltros(page, "tags");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(300);
-  ok("o Esc fecha o painel", (await page.locator("[data-painel-de-filtros]").count()) === 0);
+  ok("um Esc fecha a lista", (await page.locator("[data-painel-de-filtros]").count()) === 0);
+  await abrirFiltros(page, "tags");
+  await page.mouse.click(900, 400);
+  await page.waitForTimeout(300);
+  ok("o clique fora fecha a lista", (await page.locator("[data-painel-de-filtros]").count()) === 0);
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();
 }
 
 
 // ==================================================================
-// 2b. (02/12) O pedido: "No Filtro pode remover Departamentos. Em Tags pode
-// remover [Todas as conversas, Com tarefa para hoje, Grupos], deixando apenas
-// tags e com a possibilidade de escolher mais de uma tag, e inclua a opção
-// Limpar selecionadas. E tudo que eu selecionar no filtro não é para já
-// filtrar, o filtro deve valer apenas após o usuário clicar no botão Pronto."
+// 2b. Várias tags, que valem NA HORA (04/12; de 02/12 a 04/12 valiam só no
+// "Pronto", e essas conferências foram INVERTIDAS). Sem "Todas as
+// conversas", "Com tarefa para hoje" e "Grupos" (02/12), e com "Limpar
+// selecionados".
 //
 // A semente pendura "Aguardando cliente" também na a13-c5: a "Urgente" está em
 // c3, c40, c700, c980 e c1150, e a "Aguardando" em c3 e c5. Com as duas, a
 // lista tem de ter as SEIS — a c5 só pela Aguardando, a c40 só pela Urgente.
-console.log("\n2b. Várias tags, e nada vale antes do Pronto");
+console.log("\n2b. Várias tags, que valem na hora");
 {
   const ctx = await nav.newContext({ viewport: { width: 1366, height: 800 } });
   const page = await ctx.newPage();
@@ -215,101 +250,60 @@ console.log("\n2b. Várias tags, e nada vale antes do Pronto");
   await page.waitForSelector("[data-icones-da-lista]", { timeout: 20000 }).catch(() => {});
   await page.waitForSelector("[data-conversa-nome]", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(800);
-  const botao = page.locator("[data-filtros-botao]");
+  const icone = page.locator('[data-filtro-icone="tags"]');
   const ids = () => page.evaluate(() => [...document.querySelectorAll("[data-conversa-id]")].map((e) => e.getAttribute("data-conversa-id")));
-  const ligado = async () => (await botao.getAttribute("data-filtros-botao").catch(() => "")) === "ligados";
-  const quantos = () => page.locator("[data-filtros-ligados]").getAttribute("data-filtros-ligados", { timeout: 1000 }).catch(() => null);
   const marcadas = () => page.evaluate(() => [...document.querySelectorAll("[data-painel-de-filtros] [data-etiqueta-da-seta]")]
     .filter((e) => e.getAttribute("aria-selected") === "true").map((e) => e.getAttribute("data-etiqueta-da-seta")).sort());
-  const resumoTags = () => page.evaluate(() => {
-    const s = document.querySelector('[data-filtro-secao="tags"] [data-resumo-do-filtro]');
-    return s ? s.textContent.trim() : null;
-  });
+  const esperarIds = async (alvo) => {
+    for (let i = 0; i < 40; i++) {
+      const atual = (await ids()).sort();
+      if (JSON.stringify(atual) === JSON.stringify(alvo)) return atual;
+      await page.waitForTimeout(150);
+    }
+    return (await ids()).sort();
+  };
   const QUEREMOS = ["a13-c3", "a13-c40", "a13-c5", "a13-c700", "a13-c980", "a13-c1150"].sort();
+  const URGENTE = ["a13-c3", "a13-c40", "a13-c700", "a13-c980", "a13-c1150"].sort();
 
   const antes = await ids();
-  ok("(a lista começa sem filtro)", antes.length > 0 && !(await ligado()), JSON.stringify(antes.slice(0, 5)));
-
-  // (a) sem Departamentos.
-  ok("abri o painel", await abrirFiltros(page));
-  const secoes = await page.locator("[data-filtro-secao]").evaluateAll((es) => es.map((e) => e.getAttribute("data-filtro-secao")));
-  ok("o painel não tem Departamentos", secoes.length >= 3 && !secoes.includes("departamentos"), secoes.join(","));
-
-  // (b) Tags: só etiquetas, com caixas, e duas marcadas.
-  ok("a seção Tags abre", await abrirFiltros(page, "tags"));
-  const naTags = page.locator('[data-painel-de-filtros] [data-filtro-secao="tags"]');
+  ok("(a lista começa sem filtro)", antes.length > 0 && (await icone.getAttribute("data-ligado")) === "nao", JSON.stringify(antes.slice(0, 5)));
+  ok("a lista das Tags abre", await abrirFiltros(page, "tags"));
+  const naTags = page.locator('[data-painel-de-filtros][data-filtro-secao="tags"]');
   ok("sem “Todas as conversas”", (await naTags.locator("[data-todas-as-tags]").count()) === 0);
   ok("sem “Com tarefa para hoje”", (await naTags.locator("[data-tarefas-opcao]").count()) === 0);
   ok("sem “Grupos”", (await naTags.locator("[data-grupos-opcao]").count()) === 0);
   const textoTags = await naTags.innerText().catch(() => "");
   ok("e nenhuma das três escrita", !/Todas as conversas|tarefa para hoje|\bGrupos\b/.test(textoTags), textoTags.slice(0, 200));
-  const caixas = await page.locator("[data-painel-de-filtros] [data-etiqueta-da-seta]").evaluateAll((es) =>
-    es.map((e) => Boolean(e.querySelector('input[type="checkbox"]') || e.getAttribute("role") === "checkbox"
-                     || e.hasAttribute("aria-selected"))));
-  ok("cada etiqueta tem a sua caixa de marcar", caixas.length >= 2 && caixas.every(Boolean), JSON.stringify(caixas));
-  ok("tem “Limpar selecionadas”", (await naTags.locator("[data-limpar-tags]").count()) === 1);
+  ok("cada etiqueta tem a sua caixa de marcar", (await page.locator("[data-painel-de-filtros] [data-etiqueta-da-seta][aria-selected]").count()) >= 2);
+  ok("tem “Limpar selecionados”", (await naTags.locator("[data-limpar-tags]").count()) === 1);
+  // (a) a Urgente vale NA HORA, sem outro clique, e a lista fica aberta.
   await clicar(page, '[data-painel-de-filtros] [data-etiqueta-da-seta="t-urgente"]');
+  const so = await esperarIds(URGENTE);
+  ok("marcar a Urgente filtra na hora", JSON.stringify(so) === JSON.stringify(URGENTE), JSON.stringify(so));
+  ok("e a lista das Tags continua aberta", (await page.locator('[data-painel-de-filtros][data-filtro-secao="tags"]').count()) === 1);
+  ok("o ícone fica ligado e conta 1", (await icone.getAttribute("data-ligado")) === "sim"
+     && (await icone.locator("[data-quantos-no-filtro]").getAttribute("data-quantos-no-filtro").catch(() => "")) === "1");
+  // (b) a segunda soma: uma OU outra.
   await clicar(page, '[data-painel-de-filtros] [data-etiqueta-da-seta="t-aguardando"]');
-  const m1 = await marcadas();
-  ok("as duas ficam marcadas, e o painel continua aberto",
-     JSON.stringify(m1) === '["t-aguardando","t-urgente"]' && (await page.locator("[data-painel-de-filtros]").count()) === 1, JSON.stringify(m1));
-
-  // (c) antes do Pronto, nada muda.
-  await page.waitForTimeout(1500);
-  const durante = await ids();
-  ok("antes do Pronto, a lista não muda", JSON.stringify(durante) === JSON.stringify(antes), JSON.stringify(durante.slice(0, 8)));
-  ok("e o botão não conta filtro nenhum", !(await ligado()), await botao.getAttribute("data-filtros-botao").catch(() => ""));
-
-  // (d) Pronto aplica: as conversas de uma OU outra tag.
-  ok("o Pronto fecha o painel", await aplicarFiltros(page));
-  await page.waitForTimeout(3500);
-  const depois = (await ids()).sort();
+  const depois = await esperarIds(QUEREMOS);
+  ok("as duas marcadas", JSON.stringify(await marcadas()) === '["t-aguardando","t-urgente"]', JSON.stringify(await marcadas()));
   ok("a lista tem as seis, de uma ou de outra tag", JSON.stringify(depois) === JSON.stringify(QUEREMOS), JSON.stringify(depois));
   ok("inclusive a que só tem a Aguardando, e a que só tem a Urgente", depois.includes("a13-c5") && depois.includes("a13-c40"));
-  ok("o botão conta 1 filtro", (await ligado()) && (await quantos()) === "1", String(await quantos()));
-
-  // (e) reabrir mostra as duas; "Limpar selecionadas" mexe só no rascunho.
+  ok("o ícone conta 2", (await icone.locator("[data-quantos-no-filtro]").getAttribute("data-quantos-no-filtro").catch(() => "")) === "2");
+  ok("e o rótulo diz a primeira +1", /^Tags: (Urgente|Aguardando cliente) \+1$/.test(await icone.getAttribute("aria-label")), await icone.getAttribute("aria-label"));
+  // (c) fechar não desfaz nada.
+  await clicar(page, '[data-filtro-icone="tags"]');
+  ok("o ícone fecha a lista", (await page.locator("[data-painel-de-filtros]").count()) === 0);
+  await page.waitForTimeout(800);
+  ok("e a lista continua com as seis", JSON.stringify((await ids()).sort()) === JSON.stringify(QUEREMOS));
   await abrirFiltros(page, "tags");
-  const m2 = await marcadas();
-  ok("reabrindo, as duas continuam marcadas", JSON.stringify(m2) === '["t-aguardando","t-urgente"]', JSON.stringify(m2));
-  const resumo = await resumoTags();
-  ok("o resumo da seção diz a primeira +1", Boolean(resumo) && /\+1/.test(resumo) && /(Urgente|Aguardando cliente)/.test(resumo), String(resumo));
+  ok("reabrindo, as duas continuam marcadas", JSON.stringify(await marcadas()) === '["t-aguardando","t-urgente"]');
+  // (d) "Limpar selecionados" desliga na hora.
   await clicar(page, "[data-painel-de-filtros] [data-limpar-tags]");
-  ok("“Limpar selecionadas” desmarca as duas", (await marcadas()).length === 0, JSON.stringify(await marcadas()));
-  await page.waitForTimeout(1200);
-  ok("mas a lista continua filtrada até o Pronto", JSON.stringify((await ids()).sort()) === JSON.stringify(QUEREMOS));
-  ok("e o botão continua contando 1", (await ligado()) && (await quantos()) === "1");
-
-  // (f) o Esc descarta: a lista fica, e reabrir mostra o que está valendo.
-  // Desde a gaveta (02/12), o primeiro Esc fecha a seção aberta e o segundo, o painel.
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(250);
-  await page.keyboard.press("Escape");
-  await page.waitForTimeout(400);
-  ok("o Esc fecha o painel", (await page.locator("[data-painel-de-filtros]").count()) === 0);
-  await page.waitForTimeout(1200);
-  ok("e não aplica: a lista continua com as seis", JSON.stringify((await ids()).sort()) === JSON.stringify(QUEREMOS));
-  await abrirFiltros(page, "tags");
-  const m3 = await marcadas();
-  ok("reabrindo, as duas aplicadas voltam marcadas", JSON.stringify(m3) === '["t-aguardando","t-urgente"]', JSON.stringify(m3));
-  // Escolher só a Aguardando e fechar no X também descarta.
-  await clicar(page, '[data-painel-de-filtros] [data-etiqueta-da-seta="t-urgente"]');
-  ok("(desmarquei a Urgente no rascunho)", JSON.stringify(await marcadas()) === '["t-aguardando"]');
-  const x = page.locator("[data-painel-de-filtros] [aria-label='Fechar os filtros']");
-  ok("o painel tem o X", (await x.count()) === 1);
-  await x.first().click({ timeout: 3000 }).catch(() => {});
-  await page.waitForTimeout(1500);
-  ok("o X fecha o painel", (await page.locator("[data-painel-de-filtros]").count()) === 0);
-  ok("fechar sem Pronto não aplica a troca", JSON.stringify((await ids()).sort()) === JSON.stringify(QUEREMOS));
-
-  // (g) Limpar filtros + Pronto limpa tudo.
-  await abrirFiltros(page);
-  await clicar(page, "[data-painel-de-filtros] [data-limpar-filtros]");
-  ok("o Pronto depois de Limpar filtros fecha", await aplicarFiltros(page));
-  await page.waitForTimeout(2500);
-  const fim = await ids();
-  ok("e a lista volta à de sempre", JSON.stringify(fim) === JSON.stringify(antes), JSON.stringify(fim.slice(0, 8)));
-  ok("e o botão não conta mais nada", (await botao.getAttribute("data-filtros-botao").catch(() => "")) === "nenhum");
+  ok("“Limpar selecionados” desmarca as duas", (await marcadas()).length === 0, JSON.stringify(await marcadas()));
+  const fim = await esperarIds([...antes].sort());
+  ok("e a lista volta à de sempre, na hora", JSON.stringify(fim) === JSON.stringify([...antes].sort()), JSON.stringify(fim.slice(0, 8)));
+  ok("e o ícone desliga", (await icone.getAttribute("data-ligado")) === "nao");
   ok("a tela não estourou", !estouros.length, estouros.join(" | "));
   await ctx.close();
 }
@@ -331,7 +325,7 @@ for (const largura of [390, 360, 320]) {
     return { dentro: r.left >= -0.5 && r.right <= d.clientWidth + 0.5 && r.bottom <= d.clientHeight + 0.5,
              rola: d.scrollWidth > d.clientWidth + 0.5 };
   });
-  ok(`${largura}: o painel cabe na tela`, p && p.dentro && !p.rola, JSON.stringify(p));
+  ok(`${largura}: a lista das Tags cabe na tela`, p && p.dentro && !p.rola, JSON.stringify(p));
   ok(`${largura}: a tela não estourou`, !estouros.length, estouros.join(" | "));
   await ctx.close();
 }

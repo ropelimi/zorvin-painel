@@ -33,10 +33,10 @@ await page.goto(ENDERECO);
 await page.waitForSelector("[data-conversa-nome]");
 await page.waitForTimeout(1200);
 
-/** O que a seção Ordem do painel diz que está valendo (abre o painel). */
+/** O que o ícone da Ordem diz que está valendo (04/12: o rótulo dele; era o
+ *  resumo da seção do painel). */
 async function oQueDiz() {
-  await abrirFiltros(page, "ordem");
-  return (await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "")).trim();
+  return ((await page.locator('[data-filtro-icone="ordem"]').getAttribute("aria-label").catch(() => "")) || "").replace(/^Ordem:\s*/, "").trim();
 }
 async function fecharFiltros() {
   if (await page.locator("[data-painel-de-filtros]").count()) {
@@ -74,7 +74,7 @@ function estaOrdenada(linhas, crescente) {
 console.log("\nA seção Ordem está lá e diz qual ordem está valendo");
 {
   ok("a pílula de antes saiu", await page.locator("[data-ordem]").count() === 0);
-  ok("existe a seção Ordem no painel de Filtros", await abrirFiltros(page, "ordem"));
+  ok("existe o ícone da Ordem, e ele abre a lista", await abrirFiltros(page, "ordem"));
   const texto = await oQueDiz();
   await fecharFiltros();
   ok("e ele começa nas mais recentes", /recentes/i.test(texto), `dizia: "${texto}"`);
@@ -109,17 +109,12 @@ console.log("\nTrocar para as mais antigas vira a lista");
   const antesDoPronto = await datasDaLista();
   await page.locator('[data-ordem-opcao="antigas"]').click();
   await page.waitForTimeout(1200);
-  // (02/12) PEDIDO DO RODRIGO: nada do que se escolhe no painel vale antes do
-  // "Pronto". Escolher a ordem não fecha o painel nem vira a lista.
-  ok("escolher NÃO fecha o painel (só o Pronto aplica)",
-     await page.locator("[data-painel-de-filtros]").count() === 1);
-  ok("e antes do Pronto a lista continua na ordem de antes",
-     estaOrdenada(await datasDaLista(), false) === null
-       && JSON.stringify(await datasDaLista()) === JSON.stringify(antesDoPronto));
-  ok("e o botão Filtros ainda não diz nada ligado",
-     (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "nenhum");
-  ok("o Pronto aplica e fecha o painel", await aplicarFiltros(page));
-  await page.waitForTimeout(1500);
+  // (04/12) INVERTIDA: o "Pronto" de 02/12 saiu. Escolher a ordem vale na
+  // hora e fecha a lista: são dois cliques, o ícone e a opção.
+  void antesDoPronto;
+  ok("escolher fecha a lista, sem “Pronto”", await page.locator("[data-painel-de-filtros]").count() === 0);
+  ok("e o ícone da Ordem escreve “Antigas”", /Antigas/.test(await page.locator('[data-filtro-icone="ordem"]').innerText().catch(() => "")));
+  await page.waitForTimeout(500);
   const titulo = await page.locator("[data-filtros-botao]").getAttribute("title").catch(() => "");
   ok("o botão Filtros diz que a ordem está ligada", /antigas/i.test(titulo || "")
      && (await page.locator("[data-filtros-botao]").getAttribute("data-filtros-botao")) === "ligados", titulo);
@@ -226,7 +221,7 @@ console.log("\nA ordem escolhida PARECE escolhida nas três ordens");
       return { escolhidas: sel.length, fundo: sel[0] ? getComputedStyle(sel[0]).backgroundColor : null,
                fundosDasOutras: outras.map((b) => getComputedStyle(b).backgroundColor) };
     });
-    v.diz = (await page.locator('[data-filtro-secao="ordem"] [data-resumo-do-filtro]').innerText().catch(() => "")).trim();
+    v.diz = await oQueDiz();
     await fecharFiltros();
     return v;
   };
