@@ -26,7 +26,7 @@
 //   6. o menu da ordem (agora dentro do painel) cabe na tela, e a tela não
 //      rola de lado;
 //   7. no computador, a mesma fileira numa linha, e nenhuma fita.
-import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -152,7 +152,7 @@ for (const largura of [390, 360]) {
   ok(`a ${largura}: escolhi a etiqueta "Aguardando cliente"`, escolheu && aplicou
      && /Aguardando cliente/.test(await page.locator('[data-filtro-icone="tags"]').first().getAttribute("aria-label").catch(() => "")));
   ok(`a ${largura}, com a etiqueta: os ícones numa linha só, dentro`, !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
-  await clicar(page, '[data-grupo="quem"]');
+  await abrirQuem(page);
   await page.waitForTimeout(400);
   const marcou = await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
   await page.keyboard.press("Escape").catch(() => {});
@@ -202,7 +202,7 @@ console.log("\n6. No computador, a mesma fileira, e nenhuma fita");
   ok("os seis ícones numa linha só, dentro", !!m && m.itens === 6 && m.linhas === 1 && m.dentro, JSON.stringify(m));
   ok("a fita de antes não volta", !!m && !m.fita);
   ok("as não lidas dizem 104", !!m && m.numero === "104", String(m?.numero));
-  await clicar(page, '[data-grupo="quem"]');
+  await abrirQuem(page);
   await page.waitForTimeout(400);
   await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
   await page.keyboard.press("Escape").catch(() => {});

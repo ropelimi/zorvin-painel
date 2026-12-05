@@ -37,7 +37,7 @@
 //  13h. o pré-cadastro criado não mostrava os telefones dele, e "conversar por
 //      este" colava "55" em dígitos que já tinham o 55;
 //  13i. o rascunho da ficha aparecia para a próxima pessoa que entrasse.
-import { abrirNavegador, ENDERECO, abrirATela, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirATela, abrirFiltros, aplicarFiltros, temOQuem } from "./navegador.mjs";
 import { campoDaPlanilha } from "../src/planilha.js";
 
 let falhas = 0, feitas = 0;
@@ -850,19 +850,19 @@ if (vale("13b")) {
 if (vale("13b")) {
   // QUEM ATENDE O TELEFONE: sem a função, o botão some calado (o recurso não
   // existe); a função que FALHA é dita, e o “Tentar de novo” traz o botão.
-  const botaoQuem = '[aria-label="Filtrar por quem participou"]';
+  // Desde 05/12 o filtro mora no ⋮ do topo (`temOQuem` abre o ⋮ e olha o item).
   const sem = await abrir({ bandeiras: { __SEM_FILTRO_DE_ATENDENTE: true } });
-  ok("sem a função no banco, o botão não aparece", (await sem.page.locator(botaoQuem).count()) === 0);
+  ok("sem a função no banco, o botão não aparece", !(await temOQuem(sem.page)));
   ok("e a faixa não acende por isso", !/quem atende este telefone/.test(await faixa(sem.page)));
   await sem.ctx.close();
   const { ctx, page } = await abrir({ bandeiras: { __FUNCAO_FALHA: ["atendentes_do_telefone"] } });
-  ok("com a função falhando, o botão também não aparece", (await page.locator(botaoQuem).count()) === 0);
+  ok("com a função falhando, o botão também não aparece", !(await temOQuem(page)));
   const f1 = await faixa(page);
   ok("mas a falha é dita na faixa", /a lista de quem atende este telefone/.test(f1), f1);
   await page.evaluate(() => { globalThis.__FUNCAO_FALHA = []; });
   await clicar(page, "[data-tentar-leituras]");
   await page.waitForTimeout(2000);
-  ok("e o “Tentar de novo” traz o botão de volta", (await page.locator(botaoQuem).count()) === 1);
+  ok("e o “Tentar de novo” traz o botão de volta", (await temOQuem(page)));
   ok("e a faixa sai", !/quem atende este telefone/.test(await faixa(page)));
   await ctx.close();
 }

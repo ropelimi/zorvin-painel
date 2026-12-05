@@ -6484,6 +6484,28 @@ hora), as do rascunho em `o-seletor-de-responsaveis` e em `ordem`. A
 `a-gaveta-dos-filtros` saiu, com o que ela guardava conferido ao contrário
 na cena 2 da `a-fileira`.
 
+### "Quem participou da conversa" mora no ⋮ (05/12)
+
+Pedido do Rodrigo, com a foto do alto da lista (o ícone de pessoas riscado e o
+⋮ circulado): *"O filtro 'Quem participou da conversa' quero que remova o
+ícone e inclua essa opção de filtro dentro do menu (três pontos)"*.
+
+- **O ícone saiu da linha da marca.** Ficam a marca, "Nova conversa" e o ⋮;
+- **no ⋮ entrou o item "Quem participou da conversa"** (`data-grupo="quem"`,
+  antes de Configurações), com o desenho de pessoas e, com o filtro ligado, em
+  verde e com quantas pessoas estão marcadas (`data-quantos-quem`). O `title`
+  e o `aria-label` são os do ícone de antes;
+- **o clique fecha o ⋮ e abre a mesma lista de sempre** (`data-menu-quem`),
+  pendurada no canto do ⋮. Dentro dela nada mudou (Qualquer um / Todos juntos,
+  a pesquisa, o Quazar, a Vanda, os números);
+- **com o filtro ligado, o rastro na lista continua dizendo isso**
+  (`rastroDeQuem`), que é o que mostra o filtro sem abrir o menu;
+- **sem a função no banco, o item não aparece**, como o ícone não aparecia.
+
+As provas abrem o filtro por `abrirQuem(page)`, e perguntam por ele com
+`temOQuem` e `tituloDoQuem` (`testes/navegador.mjs`). A conferência de
+`atendentes` que pedia o ícone entre "Nova conversa" e o ⋮ foi INVERTIDA.
+
 ## O funil é o quadro das três abas (02/12)
 
 Pedido do Rodrigo, com a foto das abas: *"Hoje temos 'Novos', 'Em

@@ -19572,211 +19572,6 @@ export default function Painel({ sessao }) {
             <button onClick={() => { setBuscaContato(""); setContatoForm(null); setNovaConversaAberta(true); carregarContatos(); }} aria-label="Nova conversa" title="Nova conversa" style={{ ...BOTAO_ICONE, ...ICONE_DO_TOPO, color: C.textSecondary }}>
               <SquarePen size={19} />
             </button>
-            {/* QUEM PARTICIPOU — o filtro por atendente.
-                Ele era uma pílula na fita junto de "Tudo / Não lidas /
-                Favoritas / Etiquetas", e ali estava fora de lugar por duas
-                razões. A fita responde "que conversas mostrar" pelo estado
-                delas; esta pergunta é sobre PESSOAS, e é a única da fita que
-                abre um menu com dois modos e uma lista dentro. E era a quinta
-                pílula de uma linha que já quebrava em duas.
-
-                Aqui em cima ele fica ao lado das outras coisas que se faz na
-                coluna — abrir conversa nova, virar a ordem da lista, abrir o
-                menu — e a fita volta a ter só filtros de conversa.
-
-                (A ordem veio depois, e pelo mesmo motivo: com ela a fita ainda
-                quebrava em duas linhas. Ver `controleDaOrdem`.)
-
-                Ícone sem rótulo porque é a vizinhança em que está: os três
-                botões desta linha são ícones. O que ele perde em nome ganha em
-                `title` e no rastro que aparece na fita quando está ligado. */}
-            {advogadoId && filtroQuemOk && (
-            <span ref={quemRef} style={{ position: "relative", display: "flex" }}>
-              <button data-grupo="quem" onClick={() => setMenuQuem((v) => !v)}
-                      aria-label="Filtrar por quem participou" aria-expanded={menuQuem}
-                      title={quemFiltra.length ? "Filtrando por quem participou da conversa" : "Filtrar por quem participou da conversa"}
-                      style={{ ...BOTAO_ICONE, ...ICONE_DO_TOPO,
-                               background: quemFiltra.length ? C.greenDark : "transparent",
-                               color: quemFiltra.length ? "#fff" : C.textSecondary }}>
-                <Users size={19} />
-              </button>
-              {menuQuem && (
-                <ComPesquisa>{(pesquisa, setPesquisa) => {
-                  // A PESQUISA (23/10): com a equipe do escritório inteira
-                  // respondendo pelo mesmo telefone, a lista passa de vinte
-                  // nomes. Ela filtra só os NOMES — a regra ("Qualquer um" ou
-                  // "Todos juntos") fica no alto, que é onde se decide antes.
-                  // E quem já está marcado continua marcado ao pesquisar outro.
-                  // A pesquisa corre sobre a lista JÁ com quem saiu no fim, e
-                  // por isso o achado guarda a mesma ordem.
-                  const comPesquisa = atendentes.length >= PESQUISA_A_PARTIR_DE;
-                  const achados = comPesquisa ? atendentesNoFiltro.filter((a) => casaComAPesquisa(pesquisa, a.nome)) : atendentesNoFiltro;
-                  // O QUAZAR (25/11) vem primeiro, à parte das pessoas, com o
-                  // rosto dele. A pesquisa vale para ele também.
-                  const quazarNoMenu = QUAZAR_NAS_MENSAGENS
-                    && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DO_ASSISTENTE, "assistente virtual"));
-                  // A VANDA (01/12) logo depois do Quazar, com o rosto dela.
-                  const vandaNoMenu = VANDA_NAS_MENSAGENS
-                    && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DA_VANDA, "IA do Vantoro"));
-                  const conversasDoQuazar = conversasDosAssistentes[QUAZAR_NO_FILTRO] ?? null;
-                  const conversasDaVanda = conversasDosAssistentes[VANDA_NO_FILTRO] ?? null;
-                  return (
-                <div data-menu-quem style={{ position: "absolute", top: 38, right: 0, zIndex: 50, width: 272, maxHeight: comPesquisa ? 440 : 380, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
-                  {/* O TÍTULO ficou necessário quando o botão virou só um
-                      desenho: sem rótulo na tela, é aqui que o menu diz o que
-                      ele é. */}
-                  <div style={{ padding: "10px 12px 8px", borderBottom: `1px solid ${C.divider}` }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: C.textPrimary, marginBottom: 8 }}>
-                      Quem participou da conversa
-                    </div>
-                    {/* PRIMEIRO A REGRA, DEPOIS OS NOMES. Marcando duas pessoas
-                        sem saber qual das duas contas está valendo, o resultado
-                        parece aleatório — e a diferença entre "ou" e "e" é
-                        justamente o que este filtro tem de mais útil. */}
-                    <div style={{ display: "flex", gap: 6 }}>
-                      {[["qualquer", "Qualquer um"], ["todos", "Todos juntos"]].map(([k, r]) => (
-                        <button key={k} onClick={() => setModoQuem(k)}
-                                style={{ flex: 1, minHeight: 30, borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 600,
-                                         border: `1px solid ${modoQuem === k ? C.greenDark : C.divider}`,
-                                         background: modoQuem === k ? C.greenDark : "transparent",
-                                         color: modoQuem === k ? "#fff" : C.textSecondary }}>{r}</button>
-                      ))}
-                    </div>
-                    <div style={{ marginTop: 6, fontSize: 11.5, color: C.textSecondary, lineHeight: 1.4 }}>
-                      {modoQuem === "todos"
-                        ? "Conversas em que TODAS as pessoas marcadas falaram, na mesma conversa."
-                        : "Conversas em que pelo menos UMA das pessoas marcadas falou."}
-                    </div>
-                  </div>
-
-                  {/* NINGUÉM ESCREVEU AINDA é resposta, não é erro. Antes o
-                      botão sumia neste caso, e sumir não explica nada. */}
-                  {atendentes.length === 0 && (
-                    <div style={{ padding: "14px 12px", fontSize: 12.5, color: C.textSecondary, lineHeight: 1.5 }}>
-                      Ninguém do escritório escreveu por este número ainda — só há
-                      mensagens recebidas. Quando alguém responder daqui, o nome
-                      aparece nesta lista.
-                    </div>
-                  )}
-
-                  {comPesquisa && (
-                    <div style={{ position: "sticky", top: 0, zIndex: 1, background: C.panel, padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
-                      <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar pessoa"
-                                       focar={!estreito} nome="quem" />
-                    </div>
-                  )}
-                  {quazarNoMenu && (() => {
-                    const marcado = quemFiltra.includes(QUAZAR_NO_FILTRO);
-                    return (
-                      <button data-participou-quazar={marcado ? "marcado" : "desmarcado"}
-                              onClick={() => setQuemFiltra((atual) =>
-                                marcado ? atual.filter((x) => x !== QUAZAR_NO_FILTRO) : [...atual, QUAZAR_NO_FILTRO])}
-                              title={`Conversas em que o ${NOME_DO_ASSISTENTE}, o assistente virtual, escreveu ao cliente`}
-                              style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none",
-                                       borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer",
-                                       color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                        <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                                       border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
-                          {marcado && <Check size={12} color="#fff" />}
-                        </span>
-                        <RostoDoAssistente tamanho={20} />
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DO_ASSISTENTE}</span>
-                        {/* QUANTAS CONVERSAS, como as pessoas: "?" se não deu
-                            para contar, nada enquanto conta. */}
-                        {conversasDoQuazar !== null && (
-                          <span data-conversas-do-quazar data-conversas-no-telefone={typeof conversasDoQuazar === "object" ? conversasDoQuazar.noTelefone : undefined}
-                                data-conversas-total={typeof conversasDoQuazar === "object" ? conversasDoQuazar.total : undefined}
-                                title={conversasDoQuazar === "falhou" ? "Não consegui contar as conversas do Quazar"
-                                  : typeof conversasDoQuazar === "object" ? tituloDoNumeroDeQuem(conversasDoQuazar.noTelefone, conversasDoQuazar.total) : undefined}
-                                style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
-                            {conversasDoQuazar === "falhou" ? "?" : typeof conversasDoQuazar === "object"
-                              ? textoDoNumeroDeQuem(conversasDoQuazar.noTelefone, conversasDoQuazar.total) : conversasDoQuazar}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })()}
-
-                  {vandaNoMenu && (() => {
-                    const marcado = quemFiltra.includes(VANDA_NO_FILTRO);
-                    return (
-                      <button data-participou-vanda={marcado ? "marcado" : "desmarcado"}
-                              onClick={() => setQuemFiltra((atual) =>
-                                marcado ? atual.filter((x) => x !== VANDA_NO_FILTRO) : [...atual, VANDA_NO_FILTRO])}
-                              title={`Conversas em que a ${NOME_DA_VANDA}, a IA do Vantoro, mandou um aviso automático (de audiência) ao cliente`}
-                              style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none",
-                                       borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer",
-                                       color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                        <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                                       border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
-                          {marcado && <Check size={12} color="#fff" />}
-                        </span>
-                        <RostoDaVanda tamanho={20} />
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DA_VANDA}</span>
-                        {conversasDaVanda !== null && (
-                          <span data-conversas-da-vanda data-conversas-no-telefone={typeof conversasDaVanda === "object" ? conversasDaVanda.noTelefone : undefined}
-                                data-conversas-total={typeof conversasDaVanda === "object" ? conversasDaVanda.total : undefined}
-                                title={conversasDaVanda === "falhou" ? "Não consegui contar as conversas da Vanda"
-                                  : typeof conversasDaVanda === "object" ? tituloDoNumeroDeQuem(conversasDaVanda.noTelefone, conversasDaVanda.total) : undefined}
-                                style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
-                            {conversasDaVanda === "falhou" ? "?" : typeof conversasDaVanda === "object"
-                              ? textoDoNumeroDeQuem(conversasDaVanda.noTelefone, conversasDaVanda.total) : conversasDaVanda}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })()}
-
-                  {comPesquisa && achados.length === 0 && !quazarNoMenu && !vandaNoMenu && (
-                    <div data-nada-com-a-pesquisa style={{ padding: "14px 12px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Ninguém", pesquisa)}</div>
-                  )}
-
-                  {achados.map((a) => {
-                    const marcado = quemFiltra.includes(a.id);
-                    const saiu = saiuDoEscritorio(equipe.porId[String(a.id)]);
-                    return (
-                      <button key={a.id} data-quem={a.nome} data-quem-saiu={saiu ? "sim" : undefined}
-                              onClick={() => setQuemFiltra((atual) =>
-                                marcado ? atual.filter((x) => x !== a.id) : [...atual, a.id])}
-                              style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
-                        <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                                       border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
-                          {marcado && <Check size={12} color="#fff" />}
-                        </span>
-                        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.nome}</span>
-                        {/* QUEM SAIU, com a PALAVRA, e não só uma cor. Fora do
-                            nome, que encolhe com reticências: o nome comprido
-                            perde letras, e a marca não. */}
-                        {saiu && (
-                          <span data-marca-saiu style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 600, color: C.textSecondary,
-                                                         border: `1px solid ${C.divider}`, borderRadius: 9, padding: "0 6px", lineHeight: "15px" }}>
-                            saiu
-                          </span>
-                        )}
-                        {/* Quantas conversas cada um tem: responde "quanto vou ver
-                            se marcar este?" antes de marcar. Zero também é
-                            resposta — é o "não participei de nenhuma aqui". */}
-                        <span data-numero-de-quem data-conversas-no-telefone={a.conversas_no_telefone ?? undefined} data-conversas-total={a.conversas}
-                              title={tituloDoNumeroDeQuem(a.conversas_no_telefone, a.conversas)}
-                              style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
-                          {textoDoNumeroDeQuem(a.conversas_no_telefone, a.conversas)}
-                        </span>
-                      </button>
-                    );
-                  })}
-
-                  {quemFiltra.length > 0 && (
-                    <button onClick={() => { setQuemFiltra([]); setMenuQuem(false); }}
-                            style={{ width: "100%", padding: "10px 12px", border: "none", borderTop: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.verdeTexto, fontSize: 13, fontWeight: 600, textAlign: "left" }}>
-                      Limpar a escolha
-                    </button>
-                  )}
-                </div>
-                  );
-                }}</ComPesquisa>
-              )}
-            </span>
-            )}
             {/* Menu ⋮ do topo, estilo WhatsApp Web */}
             <span ref={menuTopoRef} style={{ position: "relative", display: "flex" }}>
               <button data-menu-do-topo onClick={() => setMenuTopoAberto((v) => !v)}
@@ -19785,6 +19580,193 @@ export default function Painel({ sessao }) {
                       style={{ ...BOTAO_ICONE, ...ICONE_DO_TOPO, color: C.textSecondary }}>
                 <MoreVertical size={20} />
               </button>
+              {/* QUEM PARTICIPOU MORA NO ⋮ (05/12), pedido do Rodrigo, com a
+                  foto do alto da lista: "O filtro 'Quem participou da
+                  conversa' quero que remova o ícone e inclua essa opção de
+                  filtro dentro do menu (três pontos)". O ícone saiu da linha
+                  da marca; o item `data-grupo="quem"` do ⋮ abre a mesma lista,
+                  pendurada aqui, no canto do ⋮. Com o filtro ligado, o rastro
+                  (`rastroDeQuem`) continua dizendo isso, e o item do ⋮ diz
+                  quantas pessoas estão marcadas. */}
+              {advogadoId && filtroQuemOk && menuQuem && (
+              <span ref={quemRef} style={{ position: "absolute", top: 0, right: 0 }}>
+                {menuQuem && (
+                  <ComPesquisa>{(pesquisa, setPesquisa) => {
+                    // A PESQUISA (23/10): com a equipe do escritório inteira
+                    // respondendo pelo mesmo telefone, a lista passa de vinte
+                    // nomes. Ela filtra só os NOMES — a regra ("Qualquer um" ou
+                    // "Todos juntos") fica no alto, que é onde se decide antes.
+                    // E quem já está marcado continua marcado ao pesquisar outro.
+                    // A pesquisa corre sobre a lista JÁ com quem saiu no fim, e
+                    // por isso o achado guarda a mesma ordem.
+                    const comPesquisa = atendentes.length >= PESQUISA_A_PARTIR_DE;
+                    const achados = comPesquisa ? atendentesNoFiltro.filter((a) => casaComAPesquisa(pesquisa, a.nome)) : atendentesNoFiltro;
+                    // O QUAZAR (25/11) vem primeiro, à parte das pessoas, com o
+                    // rosto dele. A pesquisa vale para ele também.
+                    const quazarNoMenu = QUAZAR_NAS_MENSAGENS
+                      && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DO_ASSISTENTE, "assistente virtual"));
+                    // A VANDA (01/12) logo depois do Quazar, com o rosto dela.
+                    const vandaNoMenu = VANDA_NAS_MENSAGENS
+                      && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DA_VANDA, "IA do Vantoro"));
+                    const conversasDoQuazar = conversasDosAssistentes[QUAZAR_NO_FILTRO] ?? null;
+                    const conversasDaVanda = conversasDosAssistentes[VANDA_NO_FILTRO] ?? null;
+                    return (
+                  <div data-menu-quem style={{ position: "absolute", top: estreito ? 44 : 38, right: 0, zIndex: 50, width: 272, maxHeight: comPesquisa ? 440 : 380, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
+                    {/* O TÍTULO ficou necessário quando o botão virou só um
+                        desenho: sem rótulo na tela, é aqui que o menu diz o que
+                        ele é. */}
+                    <div style={{ padding: "10px 12px 8px", borderBottom: `1px solid ${C.divider}` }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: C.textPrimary, marginBottom: 8 }}>
+                        Quem participou da conversa
+                      </div>
+                      {/* PRIMEIRO A REGRA, DEPOIS OS NOMES. Marcando duas pessoas
+                          sem saber qual das duas contas está valendo, o resultado
+                          parece aleatório — e a diferença entre "ou" e "e" é
+                          justamente o que este filtro tem de mais útil. */}
+                      <div style={{ display: "flex", gap: 6 }}>
+                        {[["qualquer", "Qualquer um"], ["todos", "Todos juntos"]].map(([k, r]) => (
+                          <button key={k} onClick={() => setModoQuem(k)}
+                                  style={{ flex: 1, minHeight: 30, borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 600,
+                                           border: `1px solid ${modoQuem === k ? C.greenDark : C.divider}`,
+                                           background: modoQuem === k ? C.greenDark : "transparent",
+                                           color: modoQuem === k ? "#fff" : C.textSecondary }}>{r}</button>
+                        ))}
+                      </div>
+                      <div style={{ marginTop: 6, fontSize: 11.5, color: C.textSecondary, lineHeight: 1.4 }}>
+                        {modoQuem === "todos"
+                          ? "Conversas em que TODAS as pessoas marcadas falaram, na mesma conversa."
+                          : "Conversas em que pelo menos UMA das pessoas marcadas falou."}
+                      </div>
+                    </div>
+
+                    {/* NINGUÉM ESCREVEU AINDA é resposta, não é erro. Antes o
+                        botão sumia neste caso, e sumir não explica nada. */}
+                    {atendentes.length === 0 && (
+                      <div style={{ padding: "14px 12px", fontSize: 12.5, color: C.textSecondary, lineHeight: 1.5 }}>
+                        Ninguém do escritório escreveu por este número ainda — só há
+                        mensagens recebidas. Quando alguém responder daqui, o nome
+                        aparece nesta lista.
+                      </div>
+                    )}
+
+                    {comPesquisa && (
+                      <div style={{ position: "sticky", top: 0, zIndex: 1, background: C.panel, padding: "8px 10px", borderBottom: `1px solid ${C.divider}` }}>
+                        <CampoDePesquisa C={C} valor={pesquisa} aoMudar={setPesquisa} rotulo="Pesquisar pessoa"
+                                         focar={!estreito} nome="quem" />
+                      </div>
+                    )}
+                    {quazarNoMenu && (() => {
+                      const marcado = quemFiltra.includes(QUAZAR_NO_FILTRO);
+                      return (
+                        <button data-participou-quazar={marcado ? "marcado" : "desmarcado"}
+                                onClick={() => setQuemFiltra((atual) =>
+                                  marcado ? atual.filter((x) => x !== QUAZAR_NO_FILTRO) : [...atual, QUAZAR_NO_FILTRO])}
+                                title={`Conversas em que o ${NOME_DO_ASSISTENTE}, o assistente virtual, escreveu ao cliente`}
+                                style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none",
+                                         borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer",
+                                         color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
+                          <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                                         border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
+                            {marcado && <Check size={12} color="#fff" />}
+                          </span>
+                          <RostoDoAssistente tamanho={20} />
+                          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DO_ASSISTENTE}</span>
+                          {/* QUANTAS CONVERSAS, como as pessoas: "?" se não deu
+                              para contar, nada enquanto conta. */}
+                          {conversasDoQuazar !== null && (
+                            <span data-conversas-do-quazar data-conversas-no-telefone={typeof conversasDoQuazar === "object" ? conversasDoQuazar.noTelefone : undefined}
+                                  data-conversas-total={typeof conversasDoQuazar === "object" ? conversasDoQuazar.total : undefined}
+                                  title={conversasDoQuazar === "falhou" ? "Não consegui contar as conversas do Quazar"
+                                    : typeof conversasDoQuazar === "object" ? tituloDoNumeroDeQuem(conversasDoQuazar.noTelefone, conversasDoQuazar.total) : undefined}
+                                  style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
+                              {conversasDoQuazar === "falhou" ? "?" : typeof conversasDoQuazar === "object"
+                                ? textoDoNumeroDeQuem(conversasDoQuazar.noTelefone, conversasDoQuazar.total) : conversasDoQuazar}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
+
+                    {vandaNoMenu && (() => {
+                      const marcado = quemFiltra.includes(VANDA_NO_FILTRO);
+                      return (
+                        <button data-participou-vanda={marcado ? "marcado" : "desmarcado"}
+                                onClick={() => setQuemFiltra((atual) =>
+                                  marcado ? atual.filter((x) => x !== VANDA_NO_FILTRO) : [...atual, VANDA_NO_FILTRO])}
+                                title={`Conversas em que a ${NOME_DA_VANDA}, a IA do Vantoro, mandou um aviso automático (de audiência) ao cliente`}
+                                style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none",
+                                         borderBottom: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer",
+                                         color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
+                          <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                                         border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
+                            {marcado && <Check size={12} color="#fff" />}
+                          </span>
+                          <RostoDaVanda tamanho={20} />
+                          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{NOME_DA_VANDA}</span>
+                          {conversasDaVanda !== null && (
+                            <span data-conversas-da-vanda data-conversas-no-telefone={typeof conversasDaVanda === "object" ? conversasDaVanda.noTelefone : undefined}
+                                  data-conversas-total={typeof conversasDaVanda === "object" ? conversasDaVanda.total : undefined}
+                                  title={conversasDaVanda === "falhou" ? "Não consegui contar as conversas da Vanda"
+                                    : typeof conversasDaVanda === "object" ? tituloDoNumeroDeQuem(conversasDaVanda.noTelefone, conversasDaVanda.total) : undefined}
+                                  style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
+                              {conversasDaVanda === "falhou" ? "?" : typeof conversasDaVanda === "object"
+                                ? textoDoNumeroDeQuem(conversasDaVanda.noTelefone, conversasDaVanda.total) : conversasDaVanda}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })()}
+
+                    {comPesquisa && achados.length === 0 && !quazarNoMenu && !vandaNoMenu && (
+                      <div data-nada-com-a-pesquisa style={{ padding: "14px 12px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>{nadaComAPesquisa("Ninguém", pesquisa)}</div>
+                    )}
+
+                    {achados.map((a) => {
+                      const marcado = quemFiltra.includes(a.id);
+                      const saiu = saiuDoEscritorio(equipe.porId[String(a.id)]);
+                      return (
+                        <button key={a.id} data-quem={a.nome} data-quem-saiu={saiu ? "sim" : undefined}
+                                onClick={() => setQuemFiltra((atual) =>
+                                  marcado ? atual.filter((x) => x !== a.id) : [...atual, a.id])}
+                                style={{ width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 13.5, textAlign: "left" }}>
+                          <span style={{ width: 16, height: 16, borderRadius: 4, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+                                         border: `1.5px solid ${marcado ? C.green : C.divider}`, background: marcado ? C.green : "transparent" }}>
+                            {marcado && <Check size={12} color="#fff" />}
+                          </span>
+                          <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.nome}</span>
+                          {/* QUEM SAIU, com a PALAVRA, e não só uma cor. Fora do
+                              nome, que encolhe com reticências: o nome comprido
+                              perde letras, e a marca não. */}
+                          {saiu && (
+                            <span data-marca-saiu style={{ flexShrink: 0, fontSize: 10.5, fontWeight: 600, color: C.textSecondary,
+                                                           border: `1px solid ${C.divider}`, borderRadius: 9, padding: "0 6px", lineHeight: "15px" }}>
+                              saiu
+                            </span>
+                          )}
+                          {/* Quantas conversas cada um tem: responde "quanto vou ver
+                              se marcar este?" antes de marcar. Zero também é
+                              resposta — é o "não participei de nenhuma aqui". */}
+                          <span data-numero-de-quem data-conversas-no-telefone={a.conversas_no_telefone ?? undefined} data-conversas-total={a.conversas}
+                                title={tituloDoNumeroDeQuem(a.conversas_no_telefone, a.conversas)}
+                                style={{ flexShrink: 0, fontSize: 11.5, color: C.textSecondary, fontVariantNumeric: "tabular-nums" }}>
+                            {textoDoNumeroDeQuem(a.conversas_no_telefone, a.conversas)}
+                          </span>
+                        </button>
+                      );
+                    })}
+
+                    {quemFiltra.length > 0 && (
+                      <button onClick={() => { setQuemFiltra([]); setMenuQuem(false); }}
+                              style={{ width: "100%", padding: "10px 12px", border: "none", borderTop: `1px solid ${C.divider}`, background: "transparent", cursor: "pointer", color: C.verdeTexto, fontSize: 13, fontWeight: 600, textAlign: "left" }}>
+                        Limpar a escolha
+                      </button>
+                    )}
+                  </div>
+                    );
+                  }}</ComPesquisa>
+                )}
+              </span>
+              )}
               {/* O PONTINHO DA VERSÃO NOVA (05/11): discreto, no canto do ⋮.
                   Ele não pede nada — a versão entra sozinha num momento sem
                   ninguém —, e diz a quem quer a novidade na hora onde ela
@@ -19832,6 +19814,18 @@ export default function Painel({ sessao }) {
                             : "Leva uns segundos, e você volta para onde estava. Sem clicar, ela entra sozinha quando ninguém estiver usando."}
                         </span>
                       </span>
+                    </button>
+                  )}
+                  {advogadoId && filtroQuemOk && (
+                    <button data-grupo="quem" onClick={() => { setMenuTopoAberto(false); setMenuQuem(true); }}
+                            aria-label="Filtrar por quem participou"
+                            title={quemFiltra.length ? "Filtrando por quem participou da conversa" : "Filtrar por quem participou da conversa"}
+                            style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 14, textAlign: "left" }}>
+                      <Users size={17} color={quemFiltra.length ? C.verdeTexto : C.textSecondary} />
+                      <span style={{ flex: 1, minWidth: 0 }}>Quem participou da conversa</span>
+                      {quemFiltra.length > 0 && (
+                        <span data-quantos-quem style={{ fontSize: 12, fontWeight: 700, color: C.verdeTexto, flexShrink: 0 }}>{quemFiltra.length}</span>
+                      )}
                     </button>
                   )}
                   <button onClick={() => { setMenuTopoAberto(false); abrirConfig(); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 14, textAlign: "left" }}><Settings size={17} color={C.textSecondary} /> Configurações</button>
