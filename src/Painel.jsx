@@ -13,8 +13,8 @@ import {
   History, BarChart3, Users, Smartphone, UserRound,
   Image as ImageIcon, Video,
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
-  ListChecks, Undo2, UserCheck, SquareKanban, BellRing, BellPlus, CircleCheck, RotateCcw,
-  Loader2, Hourglass, ScrollText, AlarmClock, RefreshCw, PhoneCall, Phone,
+  ListChecks, Undo2, UserCheck, SquareKanban, CircleCheck, RotateCcw,
+  Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
@@ -24,7 +24,7 @@ import { numeroCanonico, chaveDoNumero, porQueNaoRecebeWhatsApp, daParaChamar,
 import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
-import { useTemVantoro, enderecoNoVantoro } from "./temVantoro.js";
+import { useTemVantoro } from "./temVantoro.js";
 import { useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
          avisoNaTelaLigado, guardarAvisoNaTela } from "./avisos.js";
@@ -54,7 +54,6 @@ import { ZOOM_MIN, ZOOM_MAX, ZOOM_PARADO, ZOOM_DO_TOQUE_DUPLO, degrauSeguinte,
          porcentagem, limitarPosicao, zoomAncorado, distancia } from "./zoom.js";
 import Departamentos from "./Departamentos";
 import PainelNumeros from "./PainelNumeros";
-import Tarefas from "./Tarefas.jsx";
 import ConversasDoQuazar from "./ConversasDoQuazar.jsx";
 import Esperando from "./Esperando.jsx";
 import Ligacoes from "./Ligacoes.jsx";
@@ -63,9 +62,6 @@ import { RELER_A_CADA_MS as RELER_A_ESPERA_MS, TETO_DAS_ATRASADAS, ESPERA_ANTES_
          quemAvisarAgora, marcarAvisadas as marcarEsperasAvisadas, chaveDoAviso as chaveDoAvisoDeEspera,
          corteDasAtrasadas, ehAtrasada, HA_DIAS_OU_MAIS, rotuloDosMinutos, fraseDoLimite, quantosClientes,
          quantasConversasSuas } from "./esperandoDemais.js";
-import NovaTarefa from "./NovaTarefa.jsx";
-import { situacao, ordenarAbertas, rotuloDaTarefa, fimDeHoje, semATabelaDeTarefas, quemTocaAgora,
-         marcarAvisadas, chaveDoAviso } from "./tarefas.js";
 import Marca from "./Marca";
 import PainelEmoji, { guardarRecente } from "./Emojis";
 import JaTratei from "./JaTratei.jsx";
@@ -73,20 +69,18 @@ import Reabrir from "./Reabrir.jsx";
 import { nomeDoContato } from "./contato.js";
 import { preencherVariaveis, usaVariaveis, variaveisDesconhecidas, VARIAVEIS } from "./variaveis.js";
 import { diasDesde, corDaEspera, DIAS_DO_VERMELHO, VERMELHO_DO_SELO, AMBAR_DO_SELO } from "./espera.js";
-import { montarCaminho, duracaoLegivel } from "./caminhoNoFunil.js";
-import { lerFunisDosTelefones, funilDoTelefone, chaveDoFunil, nomeDoFunil, noFunil } from "./funis.js";
 import EscolherHora from "./EscolherHora.jsx";
 import { perguntarOsScripts, fraseDosScriptsParaAFaixa, manterOQueSeSabia } from "./scriptsDoBanco.js";
 import { rotuloDaHora, porQueNaoServe, semAColunaDaAgenda, aindaDaParaEditar } from "./agenda.js";
 import { useEstadoDoCopiloto, copilotoAparece, pedirSugestao, resumoAparece, pedirResumo, ajusteAparece, pedirAjuste,
          campoDoAjusteAparece, faixaDoCopilotoAparece, faixaDoCopilotoFecha, ouvirAparece, ouvirPedido,
-         vozAparece, pedirAVoz, melhorarAparece, pedirMelhoria } from "./copiloto.js";
+         vozAparece, melhorarAparece, pedirMelhoria } from "./copiloto.js";
 import { useGravadorDoPedido, relogioDoPedido } from "./gravadorDoPedido.js";
 import ResumoDaConversa from "./ResumoDaConversa.jsx";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import { semAColunaDoQuazar } from "./conversasDoQuazar.js";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
-import { Luzinhas, SinoDeNatal, GorroNaFoto, CenaDeNatal } from "./EnfeitesDeNatal.jsx";
+import { Luzinhas, GorroNaFoto, CenaDeNatal } from "./EnfeitesDeNatal.jsx";
 import { QuazarDeCorpoInteiro } from "./QuazarDeCorpoInteiro.jsx";
 /** A nota interna que o Quazar deixa (script 068 da ponte): assinada com o nome dele, sem conta. */
 const ehNotaDoQuazar = (m, quem) => m?.origem === "nota" && !quem?.id && !m?.autor_id
@@ -134,7 +128,6 @@ import { padraoSemAcento, casaNaMensagem, semAColunaDaTranscricao, juntarAchados
 import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, anexoDoDeposito,
          CACHE_DO_ANEXO_DA_RAPIDA } from "./rapidasComAnexo.js";
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
-import { ehLembreteAutomatico, fechouSozinho } from "./acompanhamento.js";
 import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
 import { TETO_DAS_OUTRAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
@@ -142,7 +135,7 @@ import { ehDeOutroTelefone, aBuscaAlcanca, oTelefoneAbertoPrimeiro, conversaQueE
 import { tamanhoDosTelefones, TELEFONE_MENOR, TELEFONE_MENOR_NO_CELULAR, ESMAECER, VAO_CSS } from "./barraLateral.js";
 import { TELAS_DA_GUIA, telaDaGuia, linhaDaGuia, conversaDaGuia, enderecoDaTela, enderecoDaConversa,
          abrirNumaGuia, fecharAGuia, reivindicarAviso, naVezDasGuias, anunciarConversaVista, outraGuiaVendo,
-         RENOVAR_A_VISTA_MS, avisarAsOutrasGuias, ouvirAsOutrasGuias } from "./guias.js";
+         RENOVAR_A_VISTA_MS, ouvirAsOutrasGuias } from "./guias.js";
 
 // ============================================================
 //  ZORVIN by Ropelimi — Painel real (conectado ao Supabase)
@@ -185,9 +178,6 @@ const RESUMO_ALTERACAO = {
 // de cem cliques — anos de atendimento de uma pessoa só. Bater no teto não
 // esconde nada calado: a seção diz que mostra só os mais recentes.
 const LIMITE_DO_JA_TRATEI_NO_HISTORICO = 300;
-// O CAMINHO NO FUNIL, no mesmo histórico: os passos mais recentes. Um cliente
-// mexido todo dia por um ano passaria disso, e aí a seção diz que cortou.
-const LIMITE_DO_CAMINHO_NO_HISTORICO = 300;
 
 // COMO UM CONTATO SE CHAMA NA TELA — mora em `contato.js`, porque o relatório
 // do "Já tratei" (no Painel de números) também escreve nome de cliente, e uma
@@ -1711,14 +1701,6 @@ function nomeDoGrupo(conteudo) {
   }
   return "";
 }
-
-// Emojis mais usados no atendimento (picker do ícone de carinha).
-const EMOJIS = [
-  "😀","😁","😂","🤣","😊","😍","😘","😅","😉","🙂",
-  "🙏","👍","👎","👏","🙌","🤝","💪","🔥","✅","❌",
-  "⚠️","📌","📎","📄","📅","⏰","💰","⚖️","📞","✉️",
-  "❤️","🎉","👋","🤔","😐","😢","😡","🥳","💯","👌",
-];
 
 // Converte o texto da mensagem em elementos: aplica *negrito*, _itálico_,
 // ~tachado~, `mono` e transforma links em algo clicável (estilo WhatsApp).
@@ -4061,17 +4043,6 @@ export default function Painel({ sessao }) {
   // o administrador criar o que já existe, e o botão nunca ligava.
   const [erroAssuntos, setErroAssuntos] = useState("");
   const [temAssuntos, setTemAssuntos] = useState(null);
-  // ---- O FUNIL DE ETAPAS (script 017 da ponte) ----
-  //
-  // `temFunil` tem TRÊS estados, pela régua de `temAssuntos`: `null` ainda não
-  // perguntei, `false` o script não rodou (42P01), `true` existe OU não
-  // consegui saber — esconder por falha de rede sumiria com o funil inteiro
-  // no dia em que a rede tossisse.
-  // O FUNIL DE ETAPAS SAIU EM 02/12, a pedido do Rodrigo: o funil passou a
-  // ser o quadro das três abas (Novos, Em Atendimento, Finalizados), ver
-  // `KanbanDaSituacao.jsx`. As tabelas dele ficam no banco, sem uso: tudo o
-  // que perguntava por elas fica desligado por esta constante.
-  const temFunil = false;
   // A VISTA DAS CONVERSAS: a lista de sempre, ou o quadro das três abas (o
   // funil, 02/12). Guardada no navegador, como a ficha fixa: quem trabalha
   // pelo quadro abre o Zorvin nele.
@@ -4082,30 +4053,6 @@ export default function Painel({ sessao }) {
     setVistaQuadro(q);
     try { localStorage.setItem("zorvin-vista-das-conversas", q ? "quadro" : "lista"); } catch { /* sem guardar */ }
   };
-  // A ETAPA DA CONVERSA ABERTA: `{ chave, funil, carregando, etapas, cartao,
-  // erro }`, e `chave` = contato|departamento|telefone — é o que identifica um
-  // cartão desde o funil de cada telefone (02/11).
-  const [funilDaConversa, setFunilDaConversa] = useState(null);
-  // OS FUNIS PRÓPRIOS DOS TELEFONES (script 043): `null` ainda não li;
-  // `{ existe, lista, erro }` depois — ver `lerFunisDosTelefones`.
-  const [funisDosTelefones, setFunisDosTelefones] = useState(null);
-  // O menu da etapa tem os DOIS endereços do menu do responsável: "linha" (no
-  // computador, pendurado na linha do número) e "menu" (pelo ⋮).
-  const [menuEtapa, setMenuEtapa] = useState(false);
-  const etapaRef = useRef(null);
-  // ---- TAREFAS E LEMBRETES (script 018) ----
-  //
-  // `temTarefas` tem os três estados de `temFunil`: `null` ainda não
-  // perguntei, `false` o script não rodou, `true` existe OU não consegui
-  // saber — esconder por falha de rede sumiria com os lembretes de todo mundo
-  // no dia em que a rede tossisse.
-  // AS TAREFAS DO ZORVIN SAÍRAM (02/12), a pedido do Rodrigo: todas foram
-  // apagadas (o script 081 da ponte), e o lembrete passou a vir do Vantoro, as
-  // tarefas atrasadas da OS no alto da conversa (`tarefasDaOs.js`). Saíram o
-  // "Lembrar", a tela de Tarefas e o sino; a constante segura tudo o que
-  // dependia delas, pelo precedente de `temFunil`.
-  const temTarefas = false;
-  const telaTarefas = TELA_DA_GUIA === "tarefas";
   // ---- QUEM ESTÁ ESPERANDO DEMAIS (31/10) — ver `esperandoDemais.js` ----
   // `temAvisoDeEspera` tem TRÊS estados, pela régua de `temVantoro.js`: `null`
   // ainda não perguntou, `false` o banco não tem a função (o script 041 da
@@ -4136,25 +4083,6 @@ export default function Painel({ sessao }) {
   // quais etiquetas a resposta é: a tela só recorta com a resposta das
   // etiquetas de agora.
   const [etiquetasDaEspera, setEtiquetasDaEspera] = useState({ chave: "", ids: null, erro: "", lido: false });
-  // AS TAREFAS DA CONVERSA ABERTA: `{ conversaId, carregando, lista, erro }`.
-  const [tarefasDaConversa, setTarefasDaConversa] = useState(null);
-  // O menu das tarefas tem os dois endereços dos outros menus da linha do
-  // número: "linha" (computador) e "menu" (pelo ⋮).
-  const [menuTarefa, setMenuTarefa] = useState(false);
-  const tarefaRef = useRef(null);
-  // A JANELA DE CRIAR/EDITAR: `null`, ou `{ tarefa }` (tarefa nula = nova).
-  const [janelaTarefa, setJanelaTarefa] = useState(null);
-  // AS MINHAS ABERTAS, relidas de minuto em minuto: é delas que saem o número
-  // da barra lateral e o aviso na hora.
-  const [minhasTarefas, setMinhasTarefas] = useState([]);
-  // O FILTRO "Com tarefa para hoje": as conversas com tarefa aberta que vence
-  // até o fim do dia (atrasadas incluídas), e as que as páginas lidas não têm.
-  const [idsTarefaHoje, setIdsTarefaHoje] = useState(null);
-  const [extrasTarefas, setExtrasTarefas] = useState([]);
-  // AS ETAPAS DE CADA DEPARTAMENTO, guardadas: mudam quase nunca, e perguntar
-  // a cada conversa aberta seria uma ida a mais por clique. Fechar a tela do
-  // funil esquece o guardado — é lá que quem administra acabou de mexer.
-  const etapasPorDep = useRef(new Map());
   const [jaTratei, setJaTratei] = useState(null);      // a conversa com a janela aberta
   const [trateiOcupado, setTrateiOcupado] = useState(false);
   const [trateiErro, setTrateiErro] = useState("");
@@ -4169,8 +4097,6 @@ export default function Painel({ sessao }) {
     ordemRef.current = ordem;
     try { localStorage.setItem("zorvin_ordem", ordem); } catch (_) { /* ignora */ }
   }, [ordem]);
-  const [menuOrdem, setMenuOrdem] = useState(false);
-  const ordemMenuRef = useRef(null);
 
   const [busca, setBusca] = useState(() => (fotoDaRecarga && typeof fotoDaRecarga.busca === "string" ? fotoDaRecarga.busca : ""));
   const [rascunho, setRascunho] = useState("");
@@ -4969,21 +4895,8 @@ export default function Painel({ sessao }) {
     - (cabecalhoRecolhido ? 82 + LIGAR_NA_FILA
        : cabecalhoApertado ? FILA_EM_ICONES + JA_TRATEI_EM_ICONE + LIGAR_NA_FILA
        : FILA_ESCRITA + JA_TRATEI_ESCRITO + LIGAR_NA_FILA);
-  const selosNaLinha = (temResponsavel === true ? 1 : 0) + (temFunil === true && funilDaConversa ? 1 : 0)
-    + (temTarefas === true && tarefasDaConversa ? 1 : 0);
+  const selosNaLinha = temResponsavel === true ? 1 : 0;
   const selosCompactos = !estreito && espacoDaLinha - NUMERO_NA_LINHA < selosNaLinha * SELO_ESCRITO;
-  // NO CELULAR, A ETAPA E A TAREFA VIRAM ÍCONE QUANDO NÃO CABEM (auditoria de
-  // 27/10). Lá os selos eram só texto e nunca encolhiam: a 360 a linha dizia
-  // "se… · f… · s…", que não diz nada. MEDIDO, a linha do número no celular
-  // tem a largura da tela menos 161 (o voltar, o avatar e os botões da barra),
-  // e os três escritos pedem ~240 — só cabem a partir de uns 530 pontos.
-  //
-  // O RESPONSÁVEL CONTINUA ESCRITO: "com você", "sem responsável" é o que
-  // quem atende pelo celular mais precisa ler nesta linha, e é o contrato de
-  // 30/09. Quem cede o lugar são os dois de depois, com o nome no `title`.
-  const selosDoCelularCompactos = estreito
-    && (largura - 161) - NUMERO_NA_LINHA - (temResponsavel === true ? SELO_ESCRITO : 0)
-       < (selosNaLinha - (temResponsavel === true ? 1 : 0)) * SELO_ESCRITO;
   /** Mostra ou recolhe a ficha, escrevendo no estado certo para o layout. */
   function alternarFicha(mostrar) {
     if (!fichaEmColuna) { setFichaAberta(mostrar); return; }
@@ -7172,195 +7085,6 @@ export default function Painel({ sessao }) {
   }, []);
   useEffect(() => { carregarAssuntos(); }, [carregarAssuntos]);
 
-  // ---- O funil de cada telefone (02/11): quais telefones têm o seu ----
-  //
-  // UMA pergunta por abertura, e de novo quando a administração fecha (é lá
-  // que um telefone ganha ou perde o funil próprio). Só depois de saber que
-  // o funil existe: sem o 017 não há o que perguntar.
-  const releFunisDosTelefones = useCallback(async () => {
-    const r = await lerFunisDosTelefones();
-    if (r.erro) console.error("Zorvin — funis dos telefones:", r.erro);
-    setFunisDosTelefones(r);
-    return r;
-  }, []);
-  useEffect(() => { if (temFunil === true) releFunisDosTelefones(); }, [temFunil, releFunisDosTelefones]);
-
-  // ---- O funil: a etapa da conversa aberta ----
-  //
-  // O CARTÃO É O CLIENTE NUM FUNIL: o do telefone da conversa, se ele tiver
-  // funil próprio (02/11), e senão o do departamento dele (a decisão de
-  // 06/10). Grupo não é cliente, e telefone sem departamento não tem funil.
-  //
-  // `funilConv` tem TRÊS estados: o funil; `null` não há funil; `undefined`
-  // ainda não se sabe — a lista dos funis dos telefones não chegou, ou não
-  // deu para ler. No terceiro a etapa não é lida nem oferecida: com o funil
-  // errado, a conversa das Audiências mostraria (e mudaria) o cartão do
-  // funil do departamento.
-  const contatoDoFunil = conversa && !String(conversa.contato?.numero || "").startsWith("grupo:")
-    ? conversa.contato_id : null;
-  const comTelefoneNoFunil = !!(funisDosTelefones && funisDosTelefones.existe);
-  const comTelefoneNoFunilRef = useRef(comTelefoneNoFunil);
-  comTelefoneNoFunilRef.current = comTelefoneNoFunil;
-  const erroDosFunis = (funisDosTelefones && funisDosTelefones.erro) || "";
-  const funilConv = !conversa || temFunil !== true ? null
-    : (funisDosTelefones === null || erroDosFunis) ? undefined
-    : funilDoTelefone(conversa.advogado_id, advogados, funisDosTelefones.lista);
-  const chaveFunilConv = funilConv === undefined ? "?" : chaveDoFunil(funilConv);
-  const funilConvRef = useRef(funilConv);
-  funilConvRef.current = funilConv;
-  // A CHAVE PEDIDA POR ÚLTIMO (auditoria de 27/10). A guarda pela chave do
-  // ESTADO não bastava: abrir um grupo, ou uma conversa de telefone sem
-  // departamento, põe o estado em nulo — e a resposta atrasada do cliente de
-  // antes passava pela guarda (`null && …`) e pintava a etapa dele na
-  // conversa nova, com o menu mudando o cartão do cliente errado.
-  const funilPedidoRef = useRef(null);
-  const lerFunilDaConversa = useCallback(async (contatoId, funil) => {
-    if (!contatoId || !funil) { funilPedidoRef.current = null; setFunilDaConversa(null); return; }
-    const chaveFunil = chaveDoFunil(funil);
-    const chave = `${contatoId}|${chaveFunil}`;
-    const comTelefone = comTelefoneNoFunilRef.current;
-    funilPedidoRef.current = chave;
-    setFunilDaConversa((f) => (f && f.chave === chave ? f
-      : { chave, funil, carregando: true, etapas: [], cartao: null, erro: null }));
-    try {
-      let etapas = etapasPorDep.current.get(chaveFunil);
-      const [rc, re] = await Promise.all([
-        noFunil(supabase.from("zorvin_cartoes").select("*").eq("contato_id", contatoId), funil, comTelefone).limit(1),
-        etapas ? Promise.resolve(null)
-          : noFunil(supabase.from("zorvin_etapas").select("*"), funil, comTelefone).order("ordem"),
-      ]);
-      let erro = null;
-      if (re && re.error) erro = comOCodigo("Não consegui ler as etapas do funil.", re.error, "etapas");
-      else if (re) { etapas = re.data || []; etapasPorDep.current.set(chaveFunil, etapas); }
-      if (rc.error) erro = comOCodigo("Não consegui ler a etapa deste cliente.", rc.error, "cartão");
-      // A RESPOSTA DE UMA CONVERSA QUE JÁ FOI FECHADA não pinta a de agora.
-      if (funilPedidoRef.current !== chave) return;
-      setFunilDaConversa((f) => (f && f.chave !== chave ? f : {
-        chave, funil, carregando: false, etapas: etapas || [], erro,
-        // Leitura que falhou NÃO vira "fora do funil": a etapa fica desconhecida
-        // e o menu diz por quê (armadilha nº 2).
-        cartao: rc.error ? undefined : ((rc.data || [])[0] || null),
-      }));
-    } catch (e) {
-      console.error("Zorvin — etapa da conversa:", e);
-      if (funilPedidoRef.current !== chave) return;
-      setFunilDaConversa((f) => (f && f.chave !== chave ? f
-        : { chave, funil, carregando: false, etapas: [], cartao: undefined, erro: "Não consegui ler a etapa deste cliente." }));
-    }
-  }, []);
-  useEffect(() => {
-    setMenuEtapa(false);
-    if (temFunil !== true) { funilPedidoRef.current = null; setFunilDaConversa(null); return; }
-    const funil = funilConvRef.current;
-    if (funil === undefined) {
-      // AINDA NÃO SE SABE QUAL É O FUNIL deste telefone. Lendo: a etapa espera,
-      // calada, como espera a própria leitura do cartão. Falhou: a etapa fica
-      // desconhecida e o menu diz por quê — e não mostra a do departamento.
-      funilPedidoRef.current = null;
-      setFunilDaConversa(!contatoDoFunil ? null : erroDosFunis
-        ? { chave: `${contatoDoFunil}|?`, funil: null, carregando: false, etapas: [], cartao: undefined, erro: erroDosFunis }
-        : { chave: `${contatoDoFunil}|?`, funil: null, carregando: true, etapas: [], cartao: null, erro: null });
-      return;
-    }
-    lerFunilDaConversa(contatoDoFunil, funil);
-  }, [temFunil, contatoDoFunil, chaveFunilConv, erroDosFunis, lerFunilDaConversa]);
-
-
-  // ---- As tarefas da conversa aberta ----
-  //
-  // TODAS, abertas e feitas: o menu mostra as abertas e conta as feitas — "já
-  // ligamos na quinta" é parte do que se precisa saber antes de responder.
-  const lerTarefasDaConversa = useCallback(async (cvId) => {
-    if (!cvId) { setTarefasDaConversa(null); return; }
-    setTarefasDaConversa((t) => (t && t.conversaId === cvId ? t
-      : { conversaId: cvId, carregando: true, lista: [], erro: null }));
-    try {
-      const r = await supabase.from("zorvin_tarefas").select("*")
-        .eq("conversa_id", cvId).order("vence_em", { ascending: true }).limit(200);
-      // A RESPOSTA DE UMA CONVERSA QUE JÁ FOI FECHADA não pinta a de agora.
-      setTarefasDaConversa((t) => (t && t.conversaId !== cvId ? t : {
-        conversaId: cvId, carregando: false, lista: r.error ? [] : (r.data || []),
-        // Leitura que falhou NÃO vira "nenhuma tarefa": o menu diz por quê.
-        erro: r.error ? comOCodigo("Não consegui ler as tarefas desta conversa.", r.error, "tarefas da conversa") : null,
-      }));
-    } catch (e) {
-      console.error("Zorvin — tarefas da conversa:", e);
-      setTarefasDaConversa((t) => (t && t.conversaId !== cvId ? t
-        : { conversaId: cvId, carregando: false, lista: [], erro: "Não consegui ler as tarefas desta conversa." }));
-    }
-  }, []);
-  const idDaConversaAberta = conversa ? conversa.id : null;
-  useEffect(() => {
-    setMenuTarefa(false);
-    if (temTarefas === true) lerTarefasDaConversa(idDaConversaAberta);
-    else setTarefasDaConversa(null);
-  }, [temTarefas, idDaConversaAberta, lerTarefasDaConversa]);
-
-  // ---- As minhas abertas, e o AVISO NA HORA ----
-  //
-  // SÓ QUEM RECEBEU É AVISADO (decisão do Rodrigo): os outros veem a tarefa
-  // atrasada na conversa, na tela de tarefas e no funil, mas não são
-  // interrompidos — aviso que não pede ação de quem lê se aprende a ignorar.
-  //
-  // DE 30 EM 30 SEGUNDOS: o lembrete das 14h tem de tocar perto das 14h. É uma
-  // consulta pequena (as minhas abertas, por um índice próprio), e oito
-  // pessoas a cada 30s são uma consulta a cada quatro segundos — nada.
-  //
-  // O SOM É O DO AVISO DE MENSAGEM, o que a pessoa escolheu, e a tarja passa
-  // pela mesma chave (`notificarDesktop`): quem desligou as tarjas não é
-  // interrompido por elas aqui também.
-  const lerMinhasTarefas = useCallback(async () => {
-    // A GUIA DE UMA TELA NÃO LÊ AS MINHAS (02/11): elas servem ao número da
-    // barra lateral e ao aviso na hora, e esta guia não tem barra nem avisa —
-    // a tela de tarefas lê as dela.
-    if (!meuId || TELA_DA_GUIA) return;
-    try {
-      const r = await supabase.from("zorvin_tarefas").select("*")
-        .eq("para_quem", meuId).is("feita_em", null)
-        .order("vence_em", { ascending: true }).limit(500);
-      if (r.error) {
-        // FALHOU, DIZ: o número da barra ficaria parado no de antes, com cara
-        // de número de agora.
-        anotarFalhaDeLeitura("minhas-tarefas", "os seus lembretes", r.error);
-        return;
-      }
-      limparFalhaDeLeitura("minhas-tarefas");
-      const lista = r.data || [];
-      setMinhasTarefas(lista);
-      // MARCA ANTES DE TOCAR: uma segunda aba que leia no mesmo segundo acha
-      // a marca e não toca de novo. NA VEZ DAS GUIAS (02/11): a conferência e
-      // a marca, uma guia por vez — com as telas abrindo em guias, duas guias
-      // de conversa lendo no mesmo instante passou a ser o comum.
-      const tocar = await naVezDasGuias(() => {
-        const t = quemTocaAgora(lista, meuId);
-        if (t.length) marcarAvisadas(t.map(chaveDoAviso));
-        return t;
-      });
-      if (!tocar.length) return;
-      tocarAviso();
-      for (const t of tocar.slice(0, 3)) {
-        const cv = conversasRef.current.find((c) => String(c.id) === String(t.conversa_id));
-        notificarDesktop(`Lembrete: ${t.texto}`,
-          cv ? `${nomeDoContato(cv.contato) || "Cliente"} — abra Tarefas no Zorvin` : "Abra Tarefas no Zorvin",
-          `tarefa-${t.id}`);
-      }
-      mostrarAviso(tocar.length === 1
-        ? `Lembrete: ${tocar[0].texto}`
-        : `${tocar.length} lembretes venceram agora — veja em Tarefas, na barra lateral.`, 9000);
-    } catch (e) {
-      console.error("Zorvin — minhas tarefas:", e);
-    }
-  }, [meuId, anotarFalhaDeLeitura, limparFalhaDeLeitura]);
-  useEffect(() => {
-    if (temTarefas !== true || !meuId) { setMinhasTarefas([]); return undefined; }
-    lerMinhasTarefas();
-    const t = setInterval(lerMinhasTarefas, 30000);
-    return () => clearInterval(t);
-  }, [temTarefas, meuId, lerMinhasTarefas]);
-  // O NÚMERO DA BARRA: atrasadas e as de hoje. As de amanhã não pedem nada
-  // agora, e um número que nunca zera se aprende a não ler.
-  const tarefasParaAgora = minhasTarefas.filter((t) => situacao(t) !== "proxima").length;
-  const tarefasAtrasadas = minhasTarefas.filter((t) => situacao(t) === "atrasada").length;
 
   // ---- QUEM ESTÁ ESPERANDO DEMAIS (31/10) ----
   //
@@ -7601,94 +7325,6 @@ export default function Painel({ sessao }) {
                                nAtrasadas ? `${quantasConversasSuas(nAtrasadas)} ${HA_DIAS_OU_MAIS}` : ""].filter(Boolean).join(", ")}`
     : "Esperando resposta";
 
-  // ---- O filtro "Com tarefa para hoje" ----
-  //
-  // VAI AO BANCO, pela régua do filtro de grupos: a conversa com tarefa de
-  // hoje pode estar fora das 200 mais recentes, e é justamente a esquecida.
-  const lerFiltroDeTarefas = useCallback(async (advId) => {
-    // A RESPOSTA DE UMA PERGUNTA QUE NINGUÉM FAZ MAIS não acende a faixa: a
-    // pessoa trocou de filtro ou de telefone enquanto esta ida vinha.
-    const aindaPergunto = () => filtroRef.current === "tarefas" && advogadoIdRef.current === advId;
-    const chave = chaveDoFiltro("tarefas", false, advId);
-    // A FALHA É DITA NA LISTA TAMBÉM (auditoria de 28/10): a da primeira
-    // leitura deixava a frase em "Procurando…" para sempre, e a da segunda
-    // deixava a lista dizer "nenhuma conversa com tarefa" — com a faixa
-    // acesa logo acima, sobre uma tarefa que o banco tinha acabado de achar.
-    const falhou = (erro) => {
-      if (!aindaPergunto()) return;
-      anotarFalhaDeLeitura("filtro-tarefas", "as conversas com tarefa para hoje", erro);
-      marcarPergunta(chave, "falhou", erro);
-    };
-    try {
-      // COM ORDEM, e o teto é dito (auditoria de 28/10): a consulta é do
-      // escritório inteiro — a tarefa não diz de qual telefone é —, e sem
-      // ordem quais 1000 vinham era sorte do banco. As que vencem por último
-      // primeiro: num corte, ficam de fora as atrasadas há mais tempo, e a
-      // tela avisa.
-      const r = await supabase.from("zorvin_tarefas").select("conversa_id")
-        .is("feita_em", null).lte("vence_em", fimDeHoje().toISOString())
-        .order("vence_em", { ascending: false }).limit(1000);
-      if (r.error) { falhou(r.error); return; }
-      const cortou = (r.data || []).length >= 1000 ? 1000 : 0;
-      const ids = [...new Set((r.data || []).map((t) => String(t.conversa_id)))];
-      if (advogadoIdRef.current !== advId) return;
-      setIdsTarefaHoje(new Set(ids));
-      const achadas = [];
-      for (let i = 0; i < ids.length; i += 150) {
-        const { data, error } = await supabase.from("conversas")
-          .select(`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")})`)
-          .eq("advogado_id", advId).in("id", ids.slice(i, i + 150));
-        // FALHOU, NÃO APAGA: as das páginas lidas aparecem pelo conjunto. MAS
-        // É DITO (auditoria de 27/10): era só o console, e a conversa com
-        // tarefa de hoje fora das páginas lidas — a esquecida, que é o motivo
-        // deste filtro ir ao banco — sumia da lista sem uma palavra.
-        if (error) {
-          falhou(error);
-          setExtrasTarefas(achadas);
-          return;
-        }
-        achadas.push(...(data || []));
-      }
-      if (advogadoIdRef.current !== advId) return;
-      limparFalhaDeLeitura("filtro-tarefas");
-      setExtrasTarefas(achadas);
-      marcarPergunta(chave, "pronto", null, cortou);
-    } catch (e) {
-      falhou(e);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [anotarFalhaDeLeitura, limparFalhaDeLeitura, marcarPergunta]);
-  useEffect(() => {
-    setExtrasTarefas([]);
-    setIdsTarefaHoje(null);
-    if (filtro !== "tarefas" || !advogadoId || temTarefas !== true) {
-      limparFalhaDeLeitura("filtro-tarefas");
-      // ESCOLHIDO SEM A TABELA, não há o que perguntar (auditoria de 28/10):
-      // a frase diz "nenhuma", e não "procurando" para sempre.
-      if (filtro === "tarefas" && advogadoId) marcarPergunta(chaveDoFiltro(filtro, false, advogadoId), "pronto");
-      return undefined;
-    }
-    const advId = advogadoId;
-    marcarPergunta(chaveDoFiltro(filtro, false, advId), "procurando");
-    lerFiltroDeTarefas(advId);
-    const t = setInterval(() => lerFiltroDeTarefas(advId), 60000);
-    return () => clearInterval(t);
-  }, [filtro, advogadoId, temTarefas, lerFiltroDeTarefas, limparFalhaDeLeitura, marcarPergunta]);
-  // DEPOIS DE CRIAR, CONCLUIR OU APAGAR, tudo o que conta tarefas é relido: a
-  // conversa, o número da barra e o filtro. Sem isso o número diria o que era
-  // verdade antes do clique.
-  const releTarefasDestaGuia = useCallback(() => {
-    lerTarefasDaConversa(conversaIdRef.current);
-    lerMinhasTarefas();
-    if (filtroRef.current === "tarefas" && advogadoIdRef.current) lerFiltroDeTarefas(advogadoIdRef.current);
-  }, [lerTarefasDaConversa, lerMinhasTarefas, lerFiltroDeTarefas]);
-  // E AVISA AS OUTRAS GUIAS (02/11): a tarefa concluída na guia das Tarefas
-  // tem de sair do número da barra e do selo da conversa na guia das
-  // conversas — era o que fechar a tela fazia quando ela abria por cima.
-  const tarefasMudaram = useCallback(() => {
-    releTarefasDestaGuia();
-    avisarAsOutrasGuias("tarefas");
-  }, [releTarefasDestaGuia]);
   // As etiquetas seguem a LISTA: quando ela troca de telefone ou chega uma
   // conversa nova, são outras conversas para etiquetar.
   //
@@ -8794,11 +8430,7 @@ export default function Painel({ sessao }) {
     // conversa com ele aberto, e a resposta atrasada da anterior pintaria o
     // histórico de um cliente na tela de outro.
     setHistorico({ contatoId, carregando: true, linhas: [], erro: "", parcial: false, alteracoes: [],
-                   tratados: { carregando: true, grupos: [], erro: "" },
-                   funil: temFunil === true ? { carregando: true, grupos: [], erro: "" } : null });
-    // O CAMINHO NO FUNIL não depende da ponte nem da lista de conversas: é por
-    // contato, e a regra de leitura do banco já recorta pelo que a pessoa vê.
-    carregarCaminhoDoHistorico(contatoId);
+                   tratados: { carregando: true, grupos: [], erro: "" } });
 
     // O HISTÓRICO DE ALTERAÇÕES, direto do banco. É do escritório inteiro e
     // não passa pela ponte: são linhas do Zorvin, não do Vantoro, e a regra de
@@ -8967,62 +8599,6 @@ export default function Painel({ sessao }) {
     // CORTADO quando a leitura bateu no teto: o mais antigo pode ter ficado
     // de fora, e a tela diz isso em vez de mostrar a lista curta como inteira.
     por({ grupos, erro: "", cortado: (data || []).length >= LIMITE_DO_JA_TRATEI_NO_HISTORICO });
-  }
-
-  // ---- O CAMINHO DO CLIENTE NO FUNIL, dentro do histórico ----
-  //
-  //  Pedido do Rodrigo em 07/10. O banco guarda cada passo desde o funil
-  //  (script 017, `zorvin_movimentos`) e nada na tela os mostrava: dava para
-  //  ver ONDE o cliente está, e não por onde passou, quem o moveu nem quanto
-  //  tempo ele ficou parado em cada etapa — que é o que se pergunta antes de
-  //  cobrar alguém por um acordo que não anda.
-  //
-  //  DIRETO DO BANCO, sem a ponte e sem SQL novo: a regra de leitura dos
-  //  movimentos (`zorvin_ve_no_funil`) libera os dos departamentos em que a
-  //  pessoa vê alguma conversa deste cliente, e é o mesmo recorte do funil.
-  //
-  //  TRÊS ESTADOS, como o "Já tratei" do histórico: sem o script 017 a seção
-  //  não existe (`funil: null`); a leitura que falha diz que falhou, com o
-  //  código, e nunca vira "nunca passou pelo funil" (armadilha nº 2); e o
-  //  caminho vazio é dito com todas as letras.
-  //
-  //  AS ETAPAS SÃO LIDAS PELO ID, e não pelo departamento aberto: o caminho
-  //  inclui etapas desativadas e de outros departamentos, e uma etapa
-  //  desativada continua tendo nome — é por isso que ela não se apaga.
-  async function carregarCaminhoDoHistorico(contatoId) {
-    if (temFunil !== true) return;
-    const por = (f) => setHistorico((h) => (h && h.contatoId === contatoId ? { ...h, funil: f } : h));
-    const { data, error } = await supabase.from("zorvin_movimentos")
-      .select("*")
-      .eq("contato_id", contatoId)
-      .order("quando", { ascending: false })
-      .limit(LIMITE_DO_CAMINHO_NO_HISTORICO);
-    if (error) {
-      if (semATabela(error)) { por(null); return; }
-      por({ grupos: [], erro: comOCodigo("Não consegui ler o caminho deste cliente no funil.", error, "caminho no funil") });
-      return;
-    }
-    const movimentos = data || [];
-    const ids = [...new Set(movimentos.flatMap((m) => [m.de_etapa, m.para_etapa]).filter((x) => x != null).map(String))];
-    let etapas = {};
-    if (ids.length) {
-      const re = await supabase.from("zorvin_etapas").select("*").in("id", ids);
-      if (re.error) {
-        por({ grupos: [], erro: comOCodigo("Não consegui ler as etapas do caminho deste cliente.", re.error, "etapas do caminho") });
-        return;
-      }
-      for (const e of re.data || []) etapas[String(e.id)] = e;
-    }
-    por({ grupos: montarCaminho(movimentos), etapas, erro: "",
-          cortado: movimentos.length >= LIMITE_DO_CAMINHO_NO_HISTORICO });
-  }
-
-  // Mudou a etapa com o histórico deste cliente aberto ao lado: o caminho
-  // acompanha, pela mesma razão do "Já tratei" logo abaixo.
-  function releCaminhoDoHistorico(contatoId) {
-    const h = historico;
-    if (!h || !h.funil || String(h.contatoId) !== String(contatoId)) return;
-    carregarCaminhoDoHistorico(h.contatoId);
   }
 
   // Marcou ou desfez com o histórico aberto ao lado: a seção acompanha. Sem
@@ -11080,11 +10656,6 @@ export default function Painel({ sessao }) {
   // um só por guia.
   const releDasGuiasRef = useRef({});
   releDasGuiasRef.current = {
-    tarefas: releTarefasDestaGuia,
-    funil: () => {
-      etapasPorDep.current.clear();
-      if (temFunil === true && funilConv) lerFunilDaConversa(contatoDoFunil, funilConv);
-    },
   };
   useEffect(() => ouvirAsOutrasGuias((tipo) => {
     const reler = releDasGuiasRef.current[tipo];
@@ -12089,8 +11660,6 @@ export default function Painel({ sessao }) {
       else if (tagForm) setTagForm(null);
       else if (rapidaForm) setRapidaForm(null);
       else if (contatoForm) setContatoForm(null);
-      // A JANELA DA TAREFA fica por cima de tudo, inclusive da tela de tarefas.
-      else if (janelaTarefa) setJanelaTarefa(null);
       // As três telas que cobrem tudo. Faltavam aqui, e como o Esc é uma
       // escada, faltar não era "o Esc não faz nada": ele descia até o último
       // degrau e FECHAVA A CONVERSA lá atrás, por baixo do que estava aberto.
@@ -12108,7 +11677,6 @@ export default function Painel({ sessao }) {
       else if (novaConversaAberta) setNovaConversaAberta(false);
       else if (menuConversa) setMenuConversa(null);
       else if (menuDaConversa) setMenuDaConversa(false);
-      else if (menuOrdem) setMenuOrdem(false);
       else if (menuTopoAberto) setMenuTopoAberto(false);
       else if (menuQuem) setMenuQuem(false);
       else if (menuResponsaveis) { setMenuResponsaveis(false); setSecaoDosFiltros(null); }
@@ -12117,8 +11685,6 @@ export default function Painel({ sessao }) {
       else if (menuDepartamentos) setMenuDepartamentos(false);
       else if (tagMenuAberto) setTagMenuAberto(false);
       else if (menuResponsavel) setMenuResponsavel(false);
-      else if (menuEtapa) setMenuEtapa(false);
-      else if (menuTarefa) setMenuTarefa(false);
       else if (emojiAberto) setEmojiAberto(false);
       // O PAINEL DO "+" (24/11) está no lugar do teclado: Esc o fecha antes da
       // conversa, como o dos emojis.
@@ -12147,7 +11713,7 @@ export default function Painel({ sessao }) {
     }
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, telaAdmin, menuEtapa, menuTarefa, janelaTarefa, menuConversa, menuDaConversa, menuOrdem, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
+  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
 
   // Clicar fora fecha o seletor de emoji, o de advogado e as mensagens rápidas.
   useEffect(() => {
@@ -12190,23 +11756,12 @@ export default function Painel({ sessao }) {
           : !!(responsavelRef.current && responsavelRef.current.contains(e.target));
         if (!dentro) setMenuResponsavel(false);
       }
-      if (menuEtapa) {
-        const dentro = menuEtapa === "menu" ? dentroDoMenu
-          : !!(etapaRef.current && etapaRef.current.contains(e.target));
-        if (!dentro) setMenuEtapa(false);
-      }
-      if (menuTarefa) {
-        const dentro = menuTarefa === "menu" ? dentroDoMenu
-          : !!(tarefaRef.current && tarefaRef.current.contains(e.target));
-        if (!dentro) setMenuTarefa(false);
-      }
-      if (menuOrdem && ordemMenuRef.current && !ordemMenuRef.current.contains(e.target)) setMenuOrdem(false);
       if (menuTopoAberto && menuTopoRef.current && !menuTopoRef.current.contains(e.target)) setMenuTopoAberto(false);
       if (menuDepartamentos && departamentosRef.current && !departamentosRef.current.contains(e.target)) setMenuDepartamentos(false);
     }
     document.addEventListener("mousedown", aoClicar);
     return () => document.removeEventListener("mousedown", aoClicar);
-  }, [reagindo, rostoAberto, emojiAberto, maisAberto, seletorAberto, tagMenuAberto, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, quemParticipou, menuDaConversa, menuOrdem, menuDepartamentos, menuResponsavel, menuEtapa, menuTarefa]);
+  }, [reagindo, rostoAberto, emojiAberto, maisAberto, seletorAberto, tagMenuAberto, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, quemParticipou, menuDaConversa, menuDepartamentos, menuResponsavel]);
 
   // Fecha o menuzinho da conversa (marcar não lida) ao clicar em qualquer lugar.
   useEffect(() => {
@@ -14867,36 +14422,6 @@ export default function Painel({ sessao }) {
     return tags.filter((t) => ids.includes(t.id));
   }
 
-  // Quantas conversas não lidas há (para o número na aba "Não lidas").
-  //
-  // VEM DO BANCO, e é a MESMA contagem do selo da barra lateral. Ela contava a
-  // lista carregada, e a lista vem em páginas de 200: num telefone com mais do
-  // que isso, o selo dizia 71 e o chip ao lado dizia 37. Dois números para a
-  // mesma pergunta, na mesma tela, a três centímetros um do outro.
-  //
-  // E o chip errava PARA MENOS, que é a pior direção: some o aviso de que há
-  // gente esperando. Quem olhasse o 37 concluiria que a fila é menor do que é.
-  //
-  // SEM NÚMERO QUANDO A CONTAGEM FALHOU. `naoLidasPorAdv` deixa de FORA o
-  // telefone cuja consulta não respondeu, de propósito — zero é uma afirmação
-  // que a consulta não fez. Cair para a contagem da lista aqui seria trocar
-  // "não sei" por um número sabidamente menor.
-  //
-  // E COM AS ABAS (script 028) A PERGUNTA MUDOU: a pílula filtra a lista DA
-  // ABA, e o número dela é o da aba — o banco conta as não lidas de cada uma
-  // junto com o número das abas (`contarAbas`). Com o do telefone inteiro ela
-  // diria 10 numa aba em que o filtro mostra 6, e as outras 4 pareceriam ter
-  // sumido, quando estão na aba ao lado. O selo da barra lateral continua
-  // sendo o do telefone: lá a pergunta é outra.
-  //
-  // E SEM NÚMERO enquanto a conta da aba não veio: o do telefone no lugar
-  // dela seria um número que se sabe maior.
-  const contagemDaAbaAberta = temSituacao === true && !verArquivadas ? (contagemDasAbas
-    && contagemDasAbas.de === advogadoId && contagemDasAbas.responsaveis === responsaveisDaLista
-    && contagemDasAbas.nao_lidas ? contagemDasAbas : null) : undefined;
-  const totalNaoLidasLista = contagemDaAbaAberta === undefined ? naoLidasPorAdv[advogadoId]
-    : contagemDaAbaAberta && Number.isFinite(Number(contagemDaAbaAberta.nao_lidas[abaSituacao]))
-      ? Number(contagemDaAbaAberta.nao_lidas[abaSituacao]) : null;
   // Quantas estão arquivadas (para o contador da linha "Arquivadas").
   //
   // DO BANCO, e não da lista — e aqui o estrago era maior do que um número
@@ -14932,8 +14457,6 @@ export default function Painel({ sessao }) {
   // VÁRIAS ETIQUETAS (02/12): o filtro guarda "tag:<id>,<id>", e vale a
   // conversa com QUALQUER uma delas.
   const idsDasTagsDoFiltro = filtro.startsWith("tag:") ? filtro.slice(4).split(",").filter(Boolean) : [];
-  const tagsFiltradas = idsDasTagsDoFiltro.map((id) => tags.find((t) => t.id === id)).filter(Boolean);
-  const tagFiltrada = tagsFiltradas[0] || null;
 
   // ------------------------------------------------------------
   //  O QUE É UM GRUPO — a pergunta, escrita uma vez só
@@ -15556,16 +15079,6 @@ export default function Painel({ sessao }) {
     }
   }
 
-  // QUANTAS NÃO LIDAS ESTÃO EM GRUPO — o número do menu.
-  //
-  // Sai da lista que já está na tela, e não de uma ida a mais ao banco: é um
-  // número que enfeita o menu antes do clique, e uma consulta por abertura de
-  // menu é peso para pouca coisa. Ele pode ficar curto num telefone com muitas
-  // páginas — e curto para menos é o erro barato aqui: quem clica vê a lista
-  // inteira, que é a resposta de verdade.
-  const naoLidasDosGrupos = conversas.reduce(
-    (soma, c) => soma + (ehGrupo(c) && (c.nao_lidas || 0) > 0 ? 1 : 0), 0);
-
   // Aplica a aba/filtro selecionado a uma conversa.
   function passaNoFiltro(c) {
     // O filtro de atendentes é INDEPENDENTE dos outros: dá para pedir "as não
@@ -15582,10 +15095,6 @@ export default function Painel({ sessao }) {
     // páginas já lidas: sem ele, a lista mostraria "os grupos entre as 200
     // conversas mais recentes" com cara de "os grupos".
     if (filtro === "grupos") return ehGrupo(c);
-    // COM TAREFA PARA HOJE: a resposta é do banco (`idsTarefaHoje`), porque a
-    // tarefa não mora na linha da conversa. Antes de ela chegar, nada passa —
-    // é breve, e "todas" no lugar de "ainda não sei" seria o filtro mentindo.
-    if (filtro === "tarefas") return idsTarefaHoje ? idsTarefaHoje.has(String(c.id)) : false;
     if (filtro.startsWith("tag:")) {
       // Nos dois lugares: o mapa das conversas carregadas E a resposta do
       // banco. Só o mapa derrubaria as conversas que o banco achou e a lista
@@ -15632,12 +15141,12 @@ export default function Painel({ sessao }) {
   const idsDosExtras = useMemo(() => {
     const naLista = new Set(conversas.map((c) => String(c.id)));
     const ids = new Set();
-    for (const c of [...extras, ...extrasEtiqueta, ...extrasQuem, ...extrasGrupo, ...extrasTarefas,
+    for (const c of [...extras, ...extrasEtiqueta, ...extrasQuem, ...extrasGrupo,
       ...extrasMarcadas]) {
       if (!naLista.has(String(c.id))) ids.add(String(c.id));
     }
     return [...ids].sort().join(",");
-  }, [conversas, extras, extrasEtiqueta, extrasQuem, extrasGrupo, extrasTarefas, extrasMarcadas]);
+  }, [conversas, extras, extrasEtiqueta, extrasQuem, extrasGrupo, extrasMarcadas]);
   // O espelho primeiro, e a leitura depois: os efeitos rodam na ordem em que
   // estão escritos, e a leitura lê o espelho.
   useEffect(() => { idsDosExtrasRef.current = idsDosExtras ? idsDosExtras.split(",") : []; }, [idsDosExtras]);
@@ -16554,7 +16063,7 @@ export default function Painel({ sessao }) {
       // vazia — o de cima é que trata a busca.)
       // E UMA VEZ SÓ: o filtro de atendentes soma com os outros, e a mesma
       // conversa pode vir pelos dois.
-      : [...extrasEtiqueta, ...extrasQuem, ...extrasGrupo, ...extrasTarefas, ...extrasMarcadas, ...extrasFalha]
+      : [...extrasEtiqueta, ...extrasQuem, ...extrasGrupo, ...extrasMarcadas, ...extrasFalha]
           .filter((c) => {
             const id = String(c.id);
             if (naLista.has(id)) return false;
@@ -16806,13 +16315,6 @@ export default function Painel({ sessao }) {
   // ida-e-volta.
   function naoLidasDoAdvogado(id) {
     return naoLidasPorAdv[id] || 0;
-  }
-
-  /** Tira `quantas` do selo do telefone na hora, e confere com o banco depois. */
-  function descontarDoSelo(advId, quantas) {
-    if (!advId || !quantas) return;
-    setNaoLidasPorAdv((m) => ({ ...m, [advId]: Math.max(0, (m[advId] || 0) - quantas) }));
-    carregarNaoLidasPorAdv();
   }
 
   // Atendentes que já interagiram nesta conversa (para o grupinho de avatares
@@ -17091,106 +16593,6 @@ export default function Painel({ sessao }) {
     </span>
   );
 
-  const controleDaOrdem = !advogadoId ? null : (
-    <span ref={ordemMenuRef} style={{ position: "relative", display: "flex", flexShrink: 0 }}>
-      <button data-ordem onClick={() => setMenuOrdem((v) => !v)}
-              aria-expanded={menuOrdem} aria-haspopup="listbox"
-              title="Em que ordem a lista aparece"
-              /* A PÍLULA ESTÁ SEMPRE CHEIA, e isso é conserto de 29/09.
-                 Relato do Rodrigo, com três fotos: *"'Recentes' e 'Esperando'
-                 quando estão selecionados, não parece que estão selecionados,
-                 pois não possuem cor de fundo"*.
-
-                 Ela pintava de verde só o `antigas` — sobra de quando havia
-                 DUAS ordens e o verde queria dizer "não é a de sempre". Com
-                 três, a conta não fecha: `esperando` é a que mais vira a lista
-                 do avesso e era a que menos aparecia.
-
-                 A régua da casa já estava escrita ao lado, na fita de filtros:
-                 a pílula escolhida é verde cheia, INCLUSIVE a padrão ("Tudo").
-                 Este controle sempre tem um valor escolhido, então está sempre
-                 cheio.
-
-                 E não se perde sinal nenhum: quem diz que a lista está fora da
-                 ordem de sempre é a PALAVRA, que a pílula sempre escreve — é o
-                 contrato antigo, com prova própria. Cor some de quem é
-                 daltônico; palavra, não. */
-              style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 30, flexShrink: 0,
-                       border: `1px solid ${C.greenDark}`,
-                       background: C.greenDark,
-                       color: "#fff",
-                       borderRadius: 20, padding: estreito ? "4px 7px" : "4px 9px", fontSize: 12, fontWeight: 600,
-                       cursor: "pointer", whiteSpace: "nowrap" }}>
-        {/* O ÍCONE SAIU, e por medição: ele custava 17px (13 do desenho, 4 do
-            vão) numa linha que estourava em 38. A PALAVRA é que é o contrato
-            — o controle sempre ESCREVE a ordem, e um botão que só troca sem
-            dizer em que estado está transforma "achei estranho" em "está
-            quebrado". O desenho era o enfeite; foi ele que saiu. */}
-        {/* A PALAVRA CURTA, e nos dois lugares. Na linha da marca,
-            "Mais recentes" custa 143px e sobram 130 para um nome que
-            pede 134 — medido, e a marca saía cortada. "Recentes" custa
-            90 e devolve a folga. O menu logo abaixo continua dizendo
-            "Mais recentes primeiro", com a frase que explica o que isso
-            significa; quem precisa da forma longa está lá dentro.
-            Curta nos DOIS layouts de propósito: duas palavras para o
-            mesmo estado é a tela ensinando dois nomes para uma coisa. */}
-        {ordem === "esperando" ? "Esperando" : ordem === "antigas" ? "Antigas" : "Recentes"}
-      </button>
-      {menuOrdem && (
-        <div data-menu-ordem ref={encaixarNaJanela}
-             style={{ position: "absolute", top: 36, ...(estreito ? { left: 0 } : { right: 0 }), zIndex: 46, width: 244,
-                      background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
-                      boxShadow: "0 6px 20px rgba(0,0,0,.25)", overflow: "hidden" }}>
-          <div style={{ padding: "10px 12px", borderBottom: `1px solid ${C.divider}`,
-                        fontSize: 12, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3 }}>
-            ORDEM DA LISTA
-          </div>
-          {[["recentes", "Mais recentes primeiro", "Quem falou por último aparece no alto. É a ordem de sempre."],
-            // A FRASE DESTA MUDOU, e a antiga estava ERRADA.
-            //
-            // Ela dizia "quem está esperando há mais tempo aparece no alto", e
-            // havia um comentário aqui afirmando que as duas coisas eram a
-            // mesma. Não são — foi o que o Rodrigo relatou em 25/09. O cliente
-            // que escreveu em 21/09 e DE NOVO em 24/09 sobe para o 24/09 nesta
-            // ordem, e fica parecendo tão novo quanto quem acabou de chegar.
-            // Esta ordem fala da última mensagem; a de baixo, da espera.
-            ["antigas", "Mais antigas primeiro", "Quem mandou a última mensagem há mais tempo aparece no alto."],
-            // SÓ APARECE COM A COLUNA NO BANCO. Oferecer sem ela seria oferecer
-            // uma ordem que faz a lista de conversas sumir.
-            ...(temEspera === true
-              ? [["esperando", "Esperando há mais tempo",
-                  // A FRASE DIZ AS DUAS METADES DA REGRA, e a segunda é nova:
-                  // sem ela, a pessoa que visse "esperando há 0 dias" numa
-                  // conversa de semana passada acharia que a conta quebrou.
-                  "Conta desde a primeira mensagem sem resposta — o \"obrigada\" logo depois da nossa não conta. Quem escreveu de novo não volta para o fim da fila."]]
-              : [])]
-            .map(([chave, titulo, explica]) => (
-            <button key={chave} data-ordem-opcao={chave}
-                    onClick={() => { setOrdem(chave); setMenuOrdem(false); }}
-                    style={{ ...ITEM_DO_MENU, alignItems: "flex-start", color: C.textPrimary,
-                             background: ordem === chave ? C.listActive : "transparent" }}>
-              <Check size={16} color={ordem === chave ? C.green : "transparent"}
-                     style={{ flexShrink: 0, marginTop: 2 }} />
-              <span style={{ display: "block" }}>
-                {titulo}
-                {/* A FRASE EMBAIXO existe porque "mais antigas" é ambíguo
-                    para quem lê rápido: antiga é a conversa que começou
-                    faz tempo, ou a que ninguém responde faz tempo?
-                    NÃO SÃO A MESMA COISA — este comentário dizia que eram, e
-                    era justamente aí que a lista enganava a equipe. Agora são
-                    duas ordens diferentes, e cada frase diz qual é qual. */}
-                <span style={{ display: "block", fontSize: 11.5, fontWeight: 400,
-                               color: C.textSecondary, marginTop: 2, whiteSpace: "normal" }}>
-                  {explica}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </span>
-  );
-
   // ------------------------------------------------------------------
   //  QUEM É O RESPONSÁVEL — o menu, uma definição com dois endereços
   //
@@ -17215,313 +16617,6 @@ export default function Painel({ sessao }) {
   const pessoasParaPassar = Object.values(equipe.porId)
     .filter((p) => p.nome && podeSerEscolhida(p) && String(p.id) !== String(meuId))
     .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  // ---- A ETAPA DO FUNIL, a partir da conversa ----
-  //
-  // ESCOLHER UMA ETAPA põe o cliente no funil se ele ainda não estiver, e o
-  // move se estiver. A frase espera o banco (a régua de `gravarMarcaDaConversa`):
-  // "Etapa: X" é a tela afirmando um fato do banco.
-  const etapaAtualDaConversa = funilDaConversa && funilDaConversa.cartao
-    ? (funilDaConversa.etapas || []).find((e) => String(e.id) === String(funilDaConversa.cartao.etapa_id)) || null
-    : null;
-  async function escolherEtapa(etapa) {
-    const f = funilDaConversa;
-    setMenuEtapa(false);
-    if (!f || !conversa || f.cartao === undefined) return;
-    if (f.cartao && String(f.cartao.etapa_id) === String(etapa.id)) return;
-    if (!f.funil) return;
-    const contatoId = f.chave.split("|")[0];
-    // O CARTÃO NASCE NO FUNIL QUE A CONVERSA MOSTRA: o do telefone leva o
-    // telefone junto (043); o do departamento, não — e sem o 043 a coluna nem
-    // é mencionada.
-    const r = f.cartao
-      ? await supabase.from("zorvin_cartoes").update({ etapa_id: etapa.id }).eq("id", f.cartao.id).select("*")
-      : await supabase.from("zorvin_cartoes")
-          .insert({ contato_id: contatoId, departamento_id: f.funil.departamentoId, etapa_id: etapa.id,
-                    ...(f.funil.telefoneId ? { advogado_id: f.funil.telefoneId } : {}) }).select("*");
-    if (r.error) {
-      // 23505 = OUTRA PESSOA PÔS ESTE CLIENTE NO FUNIL AGORA (o cartão é único
-      // por cliente em cada funil). Não é falha: é a tela atrasada.
-      if (r.error.code === "23505") {
-        await lerFunilDaConversa(contatoId, f.funil);
-        mostrarAviso("Outra pessoa acabou de pôr este cliente no funil — confira a etapa e escolha de novo.", 6000);
-        return;
-      }
-      mostrarAviso(comOCodigo(f.cartao ? "Não consegui mudar a etapa." : "Não consegui pôr este cliente no funil.",
-                              r.error, "etapa da conversa"), 6000);
-      return;
-    }
-    if (naoGravouNada(r)) {
-      mostrarAviso("Não consegui mudar a etapa: o banco não deixou.", 6000);
-      return;
-    }
-    const novo = (r.data || [])[0] || { ...(f.cartao || {}), etapa_id: etapa.id };
-    setFunilDaConversa((x) => (x && x.chave === f.chave ? { ...x, cartao: novo } : x));
-    mostrarAviso(f.cartao ? `Etapa: ${etapa.nome}.` : `Entrou no funil, em “${etapa.nome}”.`);
-    releCaminhoDoHistorico(contatoId);
-    avisarAsOutrasGuias("funil");
-  }
-  async function tirarDoFunilDaConversa() {
-    const f = funilDaConversa;
-    setMenuEtapa(false);
-    if (!f || !f.cartao) return;
-    if (!window.confirm("Tirar este cliente do funil? A conversa continua; só o cartão sai.")) return;
-    const r = await supabase.from("zorvin_cartoes").delete().eq("id", f.cartao.id).select("id");
-    if (r.error) { mostrarAviso(comOCodigo("Não consegui tirar do funil.", r.error, "tirar do funil"), 6000); return; }
-    if (naoGravouNada(r)) { mostrarAviso("Não consegui tirar do funil: o banco não deixou.", 6000); return; }
-    setFunilDaConversa((x) => (x && x.chave === f.chave ? { ...x, cartao: null } : x));
-    mostrarAviso("Saiu do funil.");
-    releCaminhoDoHistorico(f.chave.split("|")[0]);
-    avisarAsOutrasGuias("funil");
-  }
-  const listaDeEtapas = !conversa || !funilDaConversa ? null : (() => {
-    const f = funilDaConversa;
-    const ativas = (f.etapas || []).filter((e) => e.ativo !== false)
-      .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0));
-    const ITEM = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px",
-                   border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary,
-                   textAlign: "left", fontSize: 13.5, minHeight: estreito ? 44 : 36 };
-    const atual = f.cartao ? String(f.cartao.etapa_id) : "";
-    return (
-      <div data-menu-etapa role="listbox" ref={encaixarNaJanela}
-           style={{ position: "absolute", zIndex: 61, width: 250, maxHeight: 360, overflowY: "auto",
-                    whiteSpace: "normal", fontWeight: 400,
-                    ...(menuEtapa === "menu" ? { top: 44, right: 0 } : { top: "100%", left: 0, marginTop: 4 }),
-                    background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
-                    boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
-        <div style={{ padding: "10px 12px", borderBottom: `1px solid ${C.divider}` }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3 }}>ETAPA NO FUNIL</div>
-          <div style={{ fontSize: 12, color: C.textSecondary, marginTop: 2 }}>
-            {f.cartao ? "Escolha para onde este cliente vai." : f.cartao === null
-              ? "Este cliente ainda não está no funil. Escolha a etapa para pôr." : ""}
-          </div>
-        </div>
-        {f.erro && (
-          <div data-erro-da-etapa style={{ padding: "8px 12px", fontSize: 12.5, color: C.erroTexto }}>{f.erro}</div>
-        )}
-        {/* O QUAZAR PÔS AQUI (044; o nome desde 05/11): o porquê dele, e o
-            aviso de que escolher outra etapa o apaga — o motivo só fala da
-            etapa que ele escolheu. */}
-        {f.cartao && f.cartao.ia_motivo && (
-          <div data-motivo-da-ia style={{ padding: "8px 12px", fontSize: 12.5, color: C.textSecondary, lineHeight: 1.45,
-                                          borderBottom: `1px solid ${C.divider}`, display: "flex", gap: 6 }}>
-            <RostoDoAssistente tamanho={16} style={{ marginTop: 1 }} />
-            <span>
-              <b style={{ color: C.textPrimary }}>O {NOME_DO_ASSISTENTE} pôs aqui:</b> {f.cartao.ia_motivo}
-              <span style={{ display: "block", fontSize: 11.5, marginTop: 2 }}>Escolher outra etapa apaga este motivo.</span>
-            </span>
-          </div>
-        )}
-        {f.cartao !== undefined && ativas.map((e) => (
-          <button key={e.id} data-escolher-etapa={e.nome} role="option" aria-selected={atual === String(e.id)}
-                  onClick={() => escolherEtapa(e)} style={ITEM}>
-            <span style={{ width: 9, height: 9, borderRadius: "50%", background: e.cor || C.green, flexShrink: 0 }} />
-            <span style={{ flex: 1 }}>{e.nome}</span>
-            {atual === String(e.id) && <Check size={15} color={C.green} />}
-          </button>
-        ))}
-        {f.cartao !== undefined && !ativas.length && !f.erro && (
-          <div style={{ padding: "10px 12px", fontSize: 12.5, color: C.textSecondary }}>
-            Este departamento ainda não tem etapas no funil.
-          </div>
-        )}
-        {f.cartao && (
-          <>
-            <div style={{ height: 1, background: C.divider, margin: "4px 0" }} />
-            <button data-tirar-do-funil onClick={tirarDoFunilDaConversa} style={{ ...ITEM, color: C.erroTexto }}>
-              <X size={15} /> Tirar do funil
-            </button>
-          </>
-        )}
-      </div>
-    );
-  })();
-
-  // ---- AS TAREFAS DA CONVERSA: criar, editar, concluir, apagar ----
-  //
-  // A FRASE ESPERA O BANCO (a régua de `gravarMarcaDaConversa`): "Lembrete
-  // marcado" é a tela afirmando um fato do banco.
-  async function salvarTarefa({ texto, vence_em, para_quem }) {
-    const j = janelaTarefa;
-    if (!j) return;
-    const editando = j.tarefa;
-    const r = editando
-      ? await supabase.from("zorvin_tarefas").update({ texto, vence_em, para_quem })
-          .eq("id", editando.id).select("id")
-      // `criada_por` vai junto para a bancada; no banco quem escreve é o
-      // gatilho do 018, com quem entrou — a tela não tem como dizer outra pessoa.
-      : await supabase.from("zorvin_tarefas")
-          .insert({ conversa_id: j.conversaId, texto, vence_em, para_quem, criada_por: meuId || null }).select("id");
-    // A FALHA VOLTA PARA A JANELA, e não para a faixa de aviso: a janela fica
-    // aberta (o que foi escrito não se perde) e cobre a faixa — dita lá, a
-    // frase ficaria por baixo do fundo escuro, e o clique pareceria mudo.
-    if (r.error || naoGravouNada(r)) {
-      return r.error
-        ? comOCodigo(editando ? "Não consegui salvar a tarefa." : "Não consegui criar a tarefa.", r.error,
-                     editando ? "editar tarefa" : "criar tarefa")
-        : "Não consegui salvar a tarefa: o banco não deixou.";
-    }
-    setJanelaTarefa(null);
-    const quem = String(para_quem) === String(meuId) ? "você" : primeiroNome(nomeDaPessoa(para_quem));
-    mostrarAviso(editando ? `Tarefa atualizada — ${quem}, ${rotuloDaHora(vence_em)}.`
-                          : `Lembrete marcado para ${quem}, ${rotuloDaHora(vence_em)}.`);
-    tarefasMudaram();
-    return null;
-  }
-  async function concluirTarefaDaConversa(t, feita) {
-    const r = await supabase.from("zorvin_tarefas")
-      .update(feita ? { feita_em: new Date().toISOString(), feita_por: meuId || null }
-                    : { feita_em: null, feita_por: null })
-      .eq("id", t.id).select("id");
-    if (r.error || naoGravouNada(r)) {
-      mostrarAviso(r.error
-        ? comOCodigo(feita ? "Não consegui concluir a tarefa." : "Não consegui reabrir a tarefa.", r.error,
-                     feita ? "concluir tarefa" : "reabrir tarefa")
-        : `Não consegui ${feita ? "concluir" : "reabrir"} a tarefa: o banco não deixou.`, 7000);
-      return;
-    }
-    mostrarAviso(feita ? "Tarefa concluída." : "Tarefa reaberta.");
-    tarefasMudaram();
-  }
-  async function apagarTarefa(t) {
-    // APAGAR PERGUNTA ANTES: não há desfazer, e "concluída" é o gesto de quem
-    // fez. Apagar é para a tarefa criada por engano.
-    if (!window.confirm(`Apagar a tarefa "${t.texto}"? Para dizer que foi feita, use Concluir.`)) return;
-    const r = await supabase.from("zorvin_tarefas").delete().eq("id", t.id).select("id");
-    if (r.error || naoGravouNada(r)) {
-      mostrarAviso(r.error ? comOCodigo("Não consegui apagar a tarefa.", r.error, "apagar tarefa")
-                           : "Não consegui apagar a tarefa: o banco não deixou.", 7000);
-      return;
-    }
-    mostrarAviso("Tarefa apagada.");
-    tarefasMudaram();
-  }
-  const abrirNovaTarefa = (tarefa = null) => {
-    if (!conversa) return;
-    setMenuTarefa(false);
-    setJanelaTarefa({ tarefa, conversaId: conversa.id,
-                      cliente: nomeDoContato(conversa.contato) || numeroBonito(conversa.contato?.numero) || "" });
-  };
-  const tarefasAbertasDaConversa = tarefasDaConversa ? ordenarAbertas(tarefasDaConversa.lista) : [];
-  const tarefasFeitasDaConversa = tarefasDaConversa
-    ? tarefasDaConversa.lista.filter((t) => t.feita_em)
-        .sort((a, b) => String(b.feita_em).localeCompare(String(a.feita_em)))
-    : [];
-  const proximaTarefa = tarefasAbertasDaConversa[0] || null;
-  const corDaSituacao = (s) => (s === "atrasada" ? C.erroTexto : s === "hoje" ? C.ambarTexto : C.textSecondary);
-
-  const listaDeTarefas = !conversa || !tarefasDaConversa ? null : (() => {
-    const f = tarefasDaConversa;
-    const ITEM = { width: "100%", display: "flex", alignItems: "center", gap: 9, padding: "9px 12px",
-                   border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary,
-                   textAlign: "left", fontSize: 13.5, minHeight: estreito ? 44 : 36 };
-    const ICONE = { border: "none", background: "transparent", cursor: "pointer", display: "flex", padding: 4,
-                    borderRadius: 6, flexShrink: 0, minWidth: estreito ? 36 : 26, minHeight: estreito ? 36 : 26,
-                    alignItems: "center", justifyContent: "center" };
-    const linhaDaTarefa = (t, feita) => {
-      const s = situacao(t);
-      return (
-        <div key={t.id} data-tarefa-da-conversa-item={t.id} data-situacao={feita ? "feita" : s}
-             style={{ display: "flex", alignItems: "flex-start", gap: 6, padding: "8px 8px 8px 10px",
-                      borderTop: `1px solid ${C.divider}` }}>
-          <button data-concluir-tarefa={feita ? undefined : t.id} data-reabrir-tarefa={feita ? t.id : undefined}
-                  onClick={() => concluirTarefaDaConversa(t, !feita)}
-                  title={feita ? "Reabrir" : "Marcar como feita"} aria-label={feita ? "Reabrir" : "Marcar como feita"}
-                  style={ICONE}>
-            {feita ? <RotateCcw size={16} color={C.textSecondary} /> : <CircleCheck size={19} color={C.green} />}
-          </button>
-          <div style={{ flex: 1, minWidth: 0, paddingTop: 3 }}>
-            <div data-texto-da-tarefa style={{ fontSize: 13.5, lineHeight: 1.35, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                          textDecoration: feita ? "line-through" : "none", color: feita ? C.textSecondary : C.textPrimary }}>
-              {t.texto}
-            </div>
-            <div style={{ fontSize: 11.5, color: C.textSecondary, marginTop: 2 }}>
-              {String(t.para_quem || "") === String(meuId) ? "Você" : primeiroNome(nomeDaPessoa(t.para_quem)) || "Sem pessoa"}
-              {" · "}
-              <span data-quando-da-tarefa style={{ color: feita ? C.textSecondary : corDaSituacao(s), fontWeight: s === "atrasada" && !feita ? 600 : 400 }}>
-                {feita
-                  ? (fechouSozinho(t) ? `fechou sozinho ${rotuloDaHora(t.feita_em)}: a conversa andou` : `feita ${rotuloDaHora(t.feita_em)}`)
-                  : rotuloDaTarefa(t)}
-              </span>
-              {ehLembreteAutomatico(t) && (
-                <span data-lembrete-automatico style={{ display: "inline-flex", alignItems: "center", gap: 3 }}>
-                  {" · "}<AlarmClock size={11} /> lembrete automático
-                </span>
-              )}
-            </div>
-            {/* A MENSAGEM PRONTA do lembrete de acompanhamento (script 045 da
-                ponte): o começo dela, e o gesto que a leva para a caixa desta
-                conversa, com o nome do cliente. Não manda nada. */}
-            {t.mensagem && !feita && (
-              <div data-mensagem-pronta-da-tarefa={t.id} style={{ marginTop: 5, display: "flex", flexDirection: "column", gap: 5 }}>
-                <span data-mensagem-pronta
-                      style={{ fontSize: 12, color: C.textSecondary, lineHeight: 1.35, whiteSpace: "pre-wrap", wordBreak: "break-word",
-                               display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                  “{t.mensagem}”
-                </span>
-                <button type="button" data-usar-mensagem-pronta={t.id}
-                        onClick={() => {
-                          setMenuTarefa(false);
-                          usarMensagemPronta({ conversaId: conversa.id, advogadoId: conversa.advogado_id,
-                                               mensagem: t.mensagem, contato: conversa.contato });
-                        }}
-                        style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 5,
-                                 border: `1px solid ${C.green}`, background: "transparent", color: C.verdeTexto,
-                                 borderRadius: 8, padding: "4px 9px", fontSize: 12.5, fontWeight: 600, cursor: "pointer",
-                                 minHeight: 28 }}>
-                  <Send size={13} /> Usar a mensagem pronta
-                </button>
-              </div>
-            )}
-          </div>
-          {!feita && (
-            <button data-editar-tarefa={t.id} onClick={() => abrirNovaTarefa(t)} title="Editar" aria-label="Editar tarefa" style={ICONE}>
-              <Pencil size={14} color={C.textSecondary} />
-            </button>
-          )}
-          <button data-apagar-tarefa={t.id} onClick={() => apagarTarefa(t)} title="Apagar" aria-label="Apagar tarefa" style={ICONE}>
-            <Trash2 size={14} color={C.textSecondary} />
-          </button>
-        </div>
-      );
-    };
-    return (
-      <div data-menu-tarefas role="dialog" ref={encaixarNaJanela}
-           style={{ position: "absolute", zIndex: 61, width: 300, maxHeight: 420, overflowY: "auto",
-                    whiteSpace: "normal", fontWeight: 400,
-                    ...(menuTarefa === "menu" ? { top: 44, right: 0 } : { top: "100%", left: 0, marginTop: 4 }),
-                    background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10,
-                    boxShadow: "0 6px 20px rgba(0,0,0,.3)" }}>
-        <div style={{ padding: "10px 12px" }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3 }}>TAREFAS DESTA CONVERSA</div>
-          <div style={{ fontSize: 12, color: C.textSecondary, marginTop: 2 }}>
-            Quem recebe a tarefa é avisado na hora. Quem vê esta conversa vê as tarefas dela.
-          </div>
-        </div>
-        {f.erro && (
-          <div data-erro-das-tarefas style={{ padding: "8px 12px", fontSize: 12.5, color: C.erroTexto, borderTop: `1px solid ${C.divider}` }}>{f.erro}</div>
-        )}
-        {!f.erro && tarefasAbertasDaConversa.map((t) => linhaDaTarefa(t, false))}
-        {!f.erro && !tarefasAbertasDaConversa.length && (
-          <div data-sem-tarefas-na-conversa style={{ padding: "8px 12px", fontSize: 12.5, color: C.textSecondary, borderTop: `1px solid ${C.divider}` }}>
-            Nenhuma tarefa aberta com este cliente.
-          </div>
-        )}
-        <button data-nova-tarefa onClick={() => abrirNovaTarefa(null)}
-                style={{ ...ITEM, color: C.verdeTexto, fontWeight: 600, borderTop: `1px solid ${C.divider}` }}>
-          <BellPlus size={16} color={C.green} /> Nova tarefa
-        </button>
-        {!f.erro && tarefasFeitasDaConversa.length > 0 && (
-          <>
-            <div style={{ padding: "8px 12px 2px", fontSize: 11.5, fontWeight: 600, color: C.textSecondary, borderTop: `1px solid ${C.divider}` }}>
-              Concluídas ({tarefasFeitasDaConversa.length})
-            </div>
-            {tarefasFeitasDaConversa.slice(0, 5).map((t) => linhaDaTarefa(t, true))}
-          </>
-        )}
-      </div>
-    );
-  })();
-
   const listaDeResponsaveis = !conversa ? null : (() => {
     const dono = conversa.responsavel_id ? String(conversa.responsavel_id) : "";
     const souDono = !!dono && dono === String(meuId);
@@ -18845,7 +17940,6 @@ export default function Painel({ sessao }) {
   const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico;
   const guiaPronta = !TELA_DA_GUIA ? null : (() => {
     if (!acessoConferido) return null;
-    if (TELA_DA_GUIA === "tarefas") return temTarefas === null ? null : temTarefas === true;
     // AS LIGAÇÕES SÃO SÓ DE QUEM ADMINISTRA. Com o cadastro sem resposta, não
     // se sabe ainda: a guia diz que está abrindo, e o que não carregou.
     if (TELA_DA_GUIA === "ligacoes") return erroDoAcesso ? null : souAdmin;
@@ -18930,7 +18024,6 @@ export default function Painel({ sessao }) {
                         || falhasDeLeitura.atendentes) {
                       setTentativaDosFiltros((n) => n + 1);
                     }
-                    if (falhasDeLeitura["filtro-tarefas"] && advogadoId) lerFiltroDeTarefas(advogadoId);
                     if (falhasDeLeitura.departamentos || falhasDeLeitura.telefones) lerDepartamentosETelefones();
                     // E OS SELOS DA BARRA E AS FIGURINHAS (auditoria de 28/10):
                     // acendiam esta faixa, e o botão não os relia — ela ficava
@@ -19329,33 +18422,6 @@ export default function Painel({ sessao }) {
         </div>
         {/* Um único ícone de Configurações: perfil, aparência, sair e mensagens
             rápidas ficam todos lá dentro. */}
-        {/* AS TAREFAS, com o número do que pede ação AGORA (atrasadas e de
-            hoje). Na barra, e não na linha da marca: aquela linha tem a conta
-            de largura medida em 16/09, e um ícone a mais cortaria a marca. */}
-        {/* UM LINK, e não um botão (02/11): a tela de tarefas abre numa GUIA
-            PRÓPRIA, como as outras do menu ⋮ — ver `TELA_DA_GUIA`. Sendo
-            link, o clique do meio e o "abrir em nova janela" também servem. */}
-        {temTarefas === true && (
-          <a data-abrir-tarefas data-abre-guia href={enderecoDaTela("tarefas")} target="_blank" rel="noopener"
-                  title={`${tarefasParaAgora > 0
-                    ? `Tarefas — ${tarefasParaAgora} para agora${tarefasAtrasadas ? ` (${tarefasAtrasadas} atrasada${tarefasAtrasadas === 1 ? "" : "s"})` : ""}`
-                    : "Tarefas e lembretes"} (abre numa guia nova)`}
-                  aria-label="Tarefas e lembretes"
-                  style={{ position: "relative", width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, flexShrink: 0,
-                           display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
-                           color: "#aebac1", textDecoration: "none" }}>
-            {natal ? <SinoDeNatal tamanho={23} /> : <BellRing size={22} />}
-            {tarefasParaAgora > 0 && (
-              <span data-selo-tarefas={tarefasParaAgora} data-atrasadas={tarefasAtrasadas}
-                    style={{ position: "absolute", top: 1, right: 0, minWidth: 18, height: 18, padding: "0 4px",
-                             borderRadius: 9, background: tarefasAtrasadas ? VERMELHO_DO_SELO : AMBAR_DO_SELO, color: "#fff",
-                             fontSize: 10.5, fontWeight: 700, lineHeight: 1, display: "flex", alignItems: "center",
-                             justifyContent: "center", border: `2px solid ${C.rail}`, boxSizing: "border-box" }}>
-                {tarefasParaAgora > 99 ? "99+" : tarefasParaAgora}
-              </span>
-            )}
-          </a>
-        )}
         {/* QUEM ESTÁ ESPERANDO DEMAIS (31/10): os clientes sem resposta além do
             tempo do departamento e as minhas conversas esperando há 2 dias ou
             mais (eram 3 até 02/11). O número é a soma das duas listas da
@@ -19855,15 +18921,6 @@ export default function Painel({ sessao }) {
                       {vistaQuadro && !conversaId ? <MessageSquare size={17} color={C.textSecondary} /> : <SquareKanban size={17} color={C.textSecondary} />}
                       {!vistaQuadro ? "Funil (quadro)" : conversaId ? "Voltar ao funil (quadro)" : "Ver as conversas em lista"}
                     </button>
-                  )}
-                  {temTarefas === true && (
-                    <a data-abrir-tarefas-menu data-abre-guia href={enderecoDaTela("tarefas")} target="_blank" rel="noopener"
-                       onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}>
-                      <BellRing size={17} color={C.textSecondary} /> <span style={{ flex: 1 }}>Tarefas</span>
-                      {tarefasParaAgora > 0 && (
-                        <span style={{ fontSize: 12, fontWeight: 700, color: tarefasAtrasadas ? C.erroTexto : C.ambarTexto }}>{tarefasParaAgora}</span>
-                      )}
-                    </a>
                   )}
                   {mostraEsperando && (
                     <a data-abrir-esperando-menu data-abre-guia href={enderecoDaTela("esperando")} target="_blank" rel="noopener"
@@ -20842,120 +19899,6 @@ export default function Painel({ sessao }) {
                         {menuResponsavel === "linha" && listaDeResponsaveis}
                       </span>
                     )}
-                    {/* A ETAPA NO FUNIL, na mesma linha e pela mesma razão do
-                        responsável: a fila de botões da direita tem a conta de
-                        largura de 29/09, e esta linha já existia. No celular o
-                        gesto vai pelo ⋮, e sem espaço o selo vira a bolinha da
-                        cor da etapa, com o nome no rótulo
-                        (`selosDoCelularCompactos`). */}
-                    {temFunil === true && funilDaConversa && !funilDaConversa.carregando && (
-                      <span ref={etapaRef} style={{ position: "relative", display: "flex", minWidth: 0, flexShrink: selosDoCelularCompactos ? 0 : 1 }}>
-                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2, alignSelf: "center" }}>·</span>}
-                        {estreito ? (
-                          <span data-etapa-da-conversa={etapaAtualDaConversa ? etapaAtualDaConversa.nome : ""}
-                                data-selo-compacto={selosDoCelularCompactos ? "sim" : "nao"}
-                                role={selosDoCelularCompactos ? "img" : undefined}
-                                aria-label={selosDoCelularCompactos ? (etapaAtualDaConversa ? `Etapa no funil: ${etapaAtualDaConversa.nome}`
-                                  : "Fora do funil") : undefined}
-                                title={etapaAtualDaConversa ? `Etapa no funil: ${etapaAtualDaConversa.nome}` : "Fora do funil"}
-                                style={{ marginLeft: selosDoCelularCompactos ? 6 : 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                                         display: "flex", alignItems: "center", flexShrink: selosDoCelularCompactos ? 0 : 1 }}>
-                            {selosDoCelularCompactos ? (
-                              <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-                                             background: etapaAtualDaConversa ? (etapaAtualDaConversa.cor || C.green) : "transparent",
-                                             border: etapaAtualDaConversa ? "none" : `1px solid ${C.textSecondary}` }} />
-                            ) : etapaAtualDaConversa ? etapaAtualDaConversa.nome
-                              : funilDaConversa.cartao === null ? "fora do funil" : "etapa ?"}
-                          </span>
-                        ) : (
-                          <button data-etapa-da-conversa={etapaAtualDaConversa ? etapaAtualDaConversa.nome : ""}
-                                  data-selo-compacto={selosCompactos ? "sim" : "nao"}
-                                  onClick={() => setMenuEtapa((v) => (v === "linha" ? false : "linha"))}
-                                  aria-expanded={menuEtapa === "linha"} aria-haspopup="listbox"
-                                  title={etapaAtualDaConversa ? `Etapa no funil: ${etapaAtualDaConversa.nome}${
-                                      funilDaConversa.cartao && funilDaConversa.cartao.ia_motivo ? ` (o ${NOME_DO_ASSISTENTE} pôs aqui)` : ""} — clique para mudar`
-                                    : "Este cliente não está no funil — clique para pôr"}
-                                  style={{ border: "none", background: "transparent", cursor: "pointer",
-                                           display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflow: "hidden",
-                                           padding: "1px 4px", marginLeft: 1, borderRadius: 6, minHeight: 20,
-                                           fontSize: 12, color: etapaAtualDaConversa ? C.textPrimary : C.textSecondary,
-                                           fontWeight: 500 }}>
-                            <span style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0,
-                                           background: etapaAtualDaConversa ? (etapaAtualDaConversa.cor || C.green) : "transparent",
-                                           border: etapaAtualDaConversa ? "none" : `1px solid ${C.textSecondary}` }} />
-                            {!selosCompactos && (
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {etapaAtualDaConversa
-                                  ? etapaAtualDaConversa.nome + (etapaAtualDaConversa.ativo === false ? " (desativada)" : "")
-                                  : funilDaConversa.cartao === null ? "Pôr no funil" : "Etapa"}
-                              </span>
-                            )}
-                            {!selosCompactos && funilDaConversa.cartao && funilDaConversa.cartao.ia_motivo && (
-                              <span data-etapa-pela-ia role="img" aria-label={`o ${NOME_DO_ASSISTENTE} pôs aqui`}
-                                    style={{ display: "inline-flex", flexShrink: 0 }}>
-                                <RostoDoAssistente tamanho={14} />
-                              </span>
-                            )}
-                            {!selosCompactos && <ChevronDown size={12} style={{ flexShrink: 0, opacity: .7 }} />}
-                          </button>
-                        )}
-                        {menuEtapa === "linha" && listaDeEtapas}
-                      </span>
-                    )}
-                    {/* AS TAREFAS, na mesma linha e pela mesma razão do
-                        responsável e da etapa. Diz a PRÓXIMA (vermelha se
-                        atrasou, âmbar se é hoje); sem nenhuma, oferece
-                        "Lembrar". No celular o gesto vai pelo ⋮, e sem espaço o
-                        selo vira o sino, com a tarefa no rótulo
-                        (`selosDoCelularCompactos`). */}
-                    {temTarefas === true && tarefasDaConversa && !tarefasDaConversa.carregando && (
-                      <span ref={tarefaRef} style={{ position: "relative", display: "flex", minWidth: 0, flexShrink: selosDoCelularCompactos ? 0 : 1 }}>
-                        {!selosCompactos && !selosDoCelularCompactos && <span style={{ opacity: .6, flexShrink: 0, marginLeft: 2, alignSelf: "center" }}>·</span>}
-                        {estreito ? (
-                          <span data-tarefa-da-conversa={proximaTarefa ? situacao(proximaTarefa) : ""}
-                                data-selo-compacto={selosDoCelularCompactos ? "sim" : "nao"}
-                                role={selosDoCelularCompactos ? "img" : undefined}
-                                aria-label={selosDoCelularCompactos ? (tarefasDaConversa.erro ? "Tarefas: não consegui ler"
-                                  : proximaTarefa ? `Próxima tarefa: ${rotuloDaHora(proximaTarefa.vence_em)}` : "Sem tarefa") : undefined}
-                                title={proximaTarefa ? `Próxima tarefa: ${proximaTarefa.texto} — ${rotuloDaTarefa(proximaTarefa)}` : "Sem tarefa"}
-                                style={{ marginLeft: selosDoCelularCompactos ? 6 : 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-                                         display: "flex", alignItems: "center", flexShrink: selosDoCelularCompactos ? 0 : 1,
-                                         color: proximaTarefa ? corDaSituacao(situacao(proximaTarefa)) : (selosDoCelularCompactos ? C.textSecondary : undefined) }}>
-                            {selosDoCelularCompactos
-                              ? (proximaTarefa ? <BellRing size={13} style={{ flexShrink: 0 }} /> : <BellPlus size={13} style={{ flexShrink: 0 }} />)
-                              : tarefasDaConversa.erro ? "tarefas ?"
-                              : proximaTarefa ? `tarefa ${rotuloDaHora(proximaTarefa.vence_em)}` : "sem tarefa"}
-                          </span>
-                        ) : (
-                          <button data-tarefa-da-conversa={proximaTarefa ? situacao(proximaTarefa) : ""}
-                                  data-selo-compacto={selosCompactos ? "sim" : "nao"}
-                                  onClick={() => setMenuTarefa((v) => (v === "linha" ? false : "linha"))}
-                                  aria-expanded={menuTarefa === "linha"} aria-haspopup="dialog"
-                                  title={proximaTarefa ? `Próxima tarefa: ${proximaTarefa.texto} — ${rotuloDaTarefa(proximaTarefa)}`
-                                    : "Criar um lembrete para esta conversa"}
-                                  style={{ border: "none", background: "transparent", cursor: "pointer",
-                                           display: "flex", alignItems: "center", gap: 4, minWidth: 0, overflow: "hidden",
-                                           padding: "1px 4px", marginLeft: 1, borderRadius: 6, minHeight: 20,
-                                           fontSize: 12, fontWeight: proximaTarefa ? 600 : 500,
-                                           color: tarefasDaConversa.erro ? C.textSecondary
-                                             : proximaTarefa ? corDaSituacao(situacao(proximaTarefa)) : C.verdeTexto }}>
-                            {proximaTarefa ? <BellRing size={13} style={{ flexShrink: 0 }} /> : <BellPlus size={13} style={{ flexShrink: 0 }} />}
-                            {!selosCompactos && (
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                                {tarefasDaConversa.erro ? "Tarefas"
-                                  : proximaTarefa ? (situacao(proximaTarefa) === "atrasada" ? "Tarefa atrasada" : rotuloDaHora(proximaTarefa.vence_em))
-                                  : "Lembrar"}
-                              </span>
-                            )}
-                            {!selosCompactos && tarefasAbertasDaConversa.length > 1 && (
-                              <span data-mais-tarefas style={{ flexShrink: 0, opacity: .8 }}>+{tarefasAbertasDaConversa.length - 1}</span>
-                            )}
-                            {!selosCompactos && <ChevronDown size={12} style={{ flexShrink: 0, opacity: .7 }} />}
-                          </button>
-                        )}
-                        {menuTarefa === "linha" && listaDeTarefas}
-                      </span>
-                    )}
                   </div>
                 )}
               </div>
@@ -21223,33 +20166,6 @@ export default function Painel({ sessao }) {
                           )}
                         </button>
                       )}
-                      {temTarefas === true && tarefasDaConversa && !tarefasDaConversa.carregando && (
-                        <button onClick={() => { setMenuDaConversa(false); setMenuTarefa("menu"); }}
-                                data-menu-tarefa-item
-                                style={{ ...ITEM_DO_MENU, color: C.textPrimary }}>
-                          {proximaTarefa ? <BellRing size={17} color={corDaSituacao(situacao(proximaTarefa))} />
-                            : <BellPlus size={17} color={C.textSecondary} />}
-                          {proximaTarefa ? "Tarefas" : "Lembrar"}
-                          {proximaTarefa && (
-                            <span style={{ marginLeft: "auto", fontSize: 12, color: corDaSituacao(situacao(proximaTarefa)), overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 130 }}>
-                              {situacao(proximaTarefa) === "atrasada" ? "atrasada" : rotuloDaHora(proximaTarefa.vence_em)}
-                            </span>
-                          )}
-                        </button>
-                      )}
-                      {temFunil === true && funilDaConversa && !funilDaConversa.carregando && (
-                        <button onClick={() => { setMenuDaConversa(false); setMenuEtapa("menu"); }}
-                                data-menu-etapa-item
-                                style={{ ...ITEM_DO_MENU, color: C.textPrimary }}>
-                          <SquareKanban size={17} color={etapaAtualDaConversa ? C.green : C.textSecondary} />
-                          {etapaAtualDaConversa ? "Etapa no funil" : "Pôr no funil"}
-                          {etapaAtualDaConversa && (
-                            <span style={{ marginLeft: "auto", fontSize: 12, color: C.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 110 }}>
-                              {etapaAtualDaConversa.nome}
-                            </span>
-                          )}
-                        </button>
-                      )}
                       {(conversa.nao_lidas || 0) > 0 ? (
                         <button onClick={() => { setMenuDaConversa(false); marcarLida(conversa.id); }}
                                 data-menu-marcar="lida"
@@ -21348,8 +20264,6 @@ export default function Painel({ sessao }) {
                   {tagMenuAberto && listaDeEtiquetas}
                   {quemParticipou && listaDeParticipantes}
                   {menuResponsavel === "menu" && listaDeResponsaveis}
-                  {menuEtapa === "menu" && listaDeEtapas}
-                  {menuTarefa === "menu" && listaDeTarefas}
                 </span>
               )}
                 {/* A LINHA DAS ETIQUETAS, NA LARGURA TODA DO CABEÇALHO (01/12, pedido
@@ -22446,119 +21360,6 @@ export default function Painel({ sessao }) {
                 )}
               </div>
             )}
-
-            {/* O CAMINHO NO FUNIL — por onde o cliente passou, quem o moveu e
-                quanto tempo ele ficou em cada etapa. Fora do bloco dos
-                telefones pelo mesmo motivo do "Já tratei": o funil não
-                depende de alguém ter mandado mensagem. `funil === null` é o
-                banco sem o script 017 — aí não há o que mostrar. Ver
-                `carregarCaminhoDoHistorico`. */}
-            {!!historico.funil && (() => {
-              const f = historico.funil;
-              const etapa = (id) => (id == null ? null : (f.etapas || {})[String(id)] || null);
-              const quemFoi = (id) => {
-                if (id == null) return "O Zorvin";
-                if (String(id) === String(meuId)) return "Você";
-                return equipe.porId[String(id)]?.nome || "Alguém da equipe";
-              };
-              const etapaChip = (id) => {
-                const e = etapa(id);
-                return (
-                  <span data-etapa-no-caminho style={{ display: "inline-flex", alignItems: "center", gap: 5,
-                                                      fontWeight: 600, whiteSpace: "nowrap" }}>
-                    <span style={{ width: 8, height: 8, borderRadius: 999, flexShrink: 0,
-                                   background: e?.cor || C.textSecondary }} />
-                    {e?.nome || "uma etapa"}
-                    {e && e.ativo === false && (
-                      <span style={{ fontWeight: 400, color: C.textSecondary }}> (desativada)</span>
-                    )}
-                  </span>
-                );
-              };
-              return (
-                <div data-historico-funil style={{ marginBottom: 18 }}>
-                  <div style={{ fontSize: 11, color: C.textSecondary, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", marginBottom: 8 }}>
-                    Caminho no funil
-                  </div>
-                  {f.carregando && <div style={{ fontSize: 13, color: C.textSecondary }}>Levantando…</div>}
-                  {!!f.erro && (
-                    <div data-historico-funil-erro style={{ fontSize: 13, color: C.textSecondary, lineHeight: 1.5 }}>{f.erro}</div>
-                  )}
-                  {!f.carregando && !f.erro && !f.grupos.length && (
-                    <div data-historico-funil-vazio style={{ fontSize: 13, color: C.textSecondary, lineHeight: 1.5 }}>
-                      Este cliente ainda não passou pelo funil{souAdmin ? "" : " dos departamentos que você atende"}.
-                    </div>
-                  )}
-                  {f.grupos.map((g) => {
-                    // O NOME DO FUNIL (02/11): o do departamento, ou "Sucesso
-                    // do Cliente · Audiências" quando o passo é do funil de um
-                    // telefone — é a única coisa que separa os dois caminhos.
-                    const nomeDoCaminho = nomeDoFunil({ departamentoId: g.departamentoId, telefoneId: g.telefoneId },
-                                                      departamentos, advogados);
-                    return (
-                      <div key={g.chave || g.departamentoId} data-caminho-do-departamento={g.departamentoId}
-                           data-caminho-do-funil={g.chave || ""} style={{ marginBottom: 12 }}>
-                        <div data-nome-do-caminho style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{nomeDoCaminho}</div>
-                        <div data-onde-esta-agora style={{ fontSize: 12.5, color: C.textSecondary, marginBottom: 8, lineHeight: 1.5 }}>
-                          {g.atual
-                            ? <>Agora em {etapaChip(g.atual)} · há {duracaoLegivel(Date.now() - new Date(g.desde)) || "pouco"}</>
-                            : "Fora do funil agora."}
-                        </div>
-                        {g.passos.map((p) => (
-                          <div key={p.id} data-passo-no-caminho={p.tipo}
-                               style={{ display: "flex", gap: 9, marginBottom: 10 }}>
-                            <div style={{ marginTop: 2 }}>
-                              {p.pelaIa
-                                ? <RostoDoAssistente tamanho={24} />
-                                : <Avatar nome={quemFoi(p.quem)} foto={p.quem ? equipe.porId[String(p.quem)]?.foto : undefined} size={24} />}
-                            </div>
-                            <div style={{ minWidth: 0, flex: 1, fontSize: 13, lineHeight: 1.5 }}>
-                              {p.tipo === "entrou" && (
-                                p.quem == null && !p.pelaIa
-                                  ? <>Entrou no funil em {etapaChip(p.para)}, sozinho, quando escreveu pela primeira vez</>
-                                  : p.pelaIa ? <><b>O {NOME_DO_ASSISTENTE}</b> pôs no funil em {etapaChip(p.para)}</>
-                                  : <><b>{quemFoi(p.quem)}</b> pôs no funil em {etapaChip(p.para)}</>
-                              )}
-                              {p.tipo === "moveu" && (
-                                <><b>{p.pelaIa ? `O ${NOME_DO_ASSISTENTE}` : quemFoi(p.quem)}</b> moveu de {etapaChip(p.de)} para {etapaChip(p.para)}</>
-                              )}
-                              {p.pelaIa && p.motivo && (
-                                <div data-motivo-no-caminho style={{ fontSize: 12, color: C.textSecondary, display: "flex", gap: 5 }}>
-                                  <RostoDoAssistente tamanho={14} style={{ marginTop: 2 }} />
-                                  <span>{p.motivo}</span>
-                                </div>
-                              )}
-                              {p.tipo === "saiu" && (
-                                <><b>{quemFoi(p.quem)}</b> tirou do funil, de {etapaChip(p.de)}</>
-                              )}
-                              {/* QUANTO TEMPO FICOU — da última chegada à etapa
-                                  até sair dela. Sem a chegada (o caminho
-                                  começou antes), não se inventa número. */}
-                              {p.ficouMs != null && (
-                                <div data-ficou-na-etapa style={{ fontSize: 12, color: C.textSecondary }}>
-                                  ficou {duracaoLegivel(p.ficouMs)} em {etapa(p.de)?.nome || "uma etapa"}
-                                </div>
-                              )}
-                              <div style={{ fontSize: 11.5, color: C.textSecondary }}>{dataHoraDe(p.quando)}</div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })}
-                  {!f.carregando && !f.erro && !!f.grupos.length && !souAdmin && (
-                    <div style={{ fontSize: 11.5, color: C.textSecondary, lineHeight: 1.5 }}>
-                      Só dos departamentos que você atende.
-                    </div>
-                  )}
-                  {f.cortado && (
-                    <div style={{ fontSize: 11.5, color: C.textSecondary, lineHeight: 1.5 }}>
-                      Mostrando só os passos mais recentes.
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
 
             {!historico.carregando && !historico.erro && (() => {
               // SÓ COM AS DUAS PONTAS (auditoria de 28/10). Com uma só, a que
@@ -24252,15 +23053,11 @@ export default function Painel({ sessao }) {
       {telaAdmin && (
         <Departamentos C={C} meuNome={meuNome} abaInicial={abaDaAdmin} aoSaberDosScripts={saberDosScripts} aoFechar={() => {
           setTelaAdmin(false);
-          // O QUE A ADMINISTRAÇÃO MEXE É RELIDO: os assuntos do "Já tratei" e
-          // as etapas do funil eram lidos uma vez por sessão, e a mudança só
-          // aparecia depois de um F5 (auditoria de 07/10).
+          // O QUE A ADMINISTRAÇÃO MEXE É RELIDO: os assuntos do "Já tratei"
+          // eram lidos uma vez por sessão, e a mudança só aparecia depois de
+          // um F5 (auditoria de 07/10).
           carregarAssuntos();
-          etapasPorDep.current.clear();
           lerDepartamentosETelefones();
-          // UM TELEFONE PODE TER GANHO OU PERDIDO O FUNIL PRÓPRIO lá dentro
-          // (02/11): sem reler, a conversa continuaria no funil de antes.
-          if (temFunil === true) releFunisDosTelefones();
         }} />
       )}
 
@@ -24323,24 +23120,6 @@ export default function Painel({ sessao }) {
                        aoFechar={fecharAGuia} />
       )}
 
-      {/* O FUNIL. Recebe os telefones e departamentos que esta pessoa
-          ALCANÇA — um funil de um departamento que ela não atende abriria
-          vazio, e vazio se lê como "ninguém". Abrir um cartão abre a conversa
-          NOUTRA GUIA (02/11). Mover um cartão avisa as outras guias: a guia
-          das conversas relê a etapa da conversa aberta — era o que fechar a
-          tela fazia quando ela abria por cima das conversas. */}
-
-      {/* A TELA DE TAREFAS (script 018). Abrir uma tarefa abre a conversa
-          NOUTRA GUIA (02/11); a mensagem pronta do lembrete vai junto, pelo
-          número da tarefa, e a guia nova a põe na caixa (`conversaDaGuia`). */}
-      {telaTarefas && guiaPronta === true && (
-        <Tarefas C={C} meuId={meuId} pessoas={equipe.porId} advogados={advogadosPermitidos}
-                 aoAbrirConversa={(cv) => abrirConversaNumaGuia(cv)}
-                 aoUsarMensagem={(cv, t) => abrirConversaNumaGuia(cv, t.id)}
-                 aoMudou={tarefasMudaram}
-                 aoFechar={fecharAGuia} />
-      )}
-
       {/* AS CONVERSAS DO QUAZAR (25/11). "Abrir a conversa" é um link que
           abre a conversa NOUTRA GUIA, como nas outras telas. */}
       {telaQuazar && guiaPronta === true && (
@@ -24366,21 +23145,6 @@ export default function Painel({ sessao }) {
                    aoAbrirConversa={(cv) => abrirConversaNumaGuia(cv)}
                    aoAtualizar={lerQuemEspera}
                    aoFechar={fecharAGuia} />
-      )}
-
-      {/* A JANELA DA TAREFA, no meio da tela — como a de editar a agendada:
-          ancorada na linha do número, uma janela de 360px sairia da tela no
-          celular. A conversa vai em `janelaTarefa`, e não em `conversa`:
-          trocar de conversa no meio não pode mudar de quem é a tarefa. */}
-      {janelaTarefa && (
-        <div data-janela-tarefa-fundo onClick={() => setJanelaTarefa(null)}
-             style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.5)", zIndex: 230,
-                      display: "flex", alignItems: "center", justifyContent: "center", padding: 12 }}>
-          <NovaTarefa C={C} escuro={modo === "escuro"} meuId={meuId}
-                      pessoas={pessoasParaPassar} cliente={janelaTarefa.cliente}
-                      tarefa={janelaTarefa.tarefa} aoSalvar={salvarTarefa}
-                      aoFechar={() => setJanelaTarefa(null)} />
-        </div>
       )}
 
       {/* A JANELA DO "JÁ TRATEI". A conversa vai por `jaTratei`, e não por

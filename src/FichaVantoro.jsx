@@ -21,7 +21,7 @@ import { supabase } from "./supabase";
 import { chaveDoNumero, outrosNumeros, telefoneLegivel, numeroCanonico } from "./numeros.js";
 // A chamada à ponte mora em `ponte.js`: duas telas precisam dela (esta e a de
 // atendentes), e duas cópias divergiriam na primeira mudança.
-import { chamarPonte, BRIDGE_URL, FALTA_PONTE } from "./ponte.js";
+import { chamarPonte, BRIDGE_URL } from "./ponte.js";
 import { enderecoNoVantoro } from "./temVantoro.js";
 import { seloDaBlindagem } from "./blindagem.js";
 import { repasseNaFicha, lerFichaInteira } from "./repasse.js";

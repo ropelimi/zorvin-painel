@@ -99,7 +99,6 @@ export function PalavrasDaCasa({ cx, C, aoAvisar }) {
 
   if (existe !== true) return null;
 
-  const o = p.genero === "f" ? "a" : "o";
   const dono = p.genero === "f" ? "dona" : "dono";
   const previa = `${(p.singular || PADRAO.singular).toLocaleUpperCase("pt-BR")} (${dono} destas conversas)`;
 
