@@ -7086,6 +7086,34 @@ na caixa da OS, com o prazo de cada pendência; sem atrasada, o Vantoro de
 antes, sem OS e sem ficha (sem faixa e sem pergunta); o sino, o "Lembrar" e
 `?tela=tarefas` que não voltam; o celular a 390; e sem Vantoro.
 
+### O código das tarefas e do funil de etapas saiu (05/12)
+
+Pedido do Rodrigo, depois da revisão geral: *"Pode remover esses pedaços de
+código que sobraram"*. Desde 02/12 as tarefas e o funil de etapas estavam
+desligados por duas constantes (`temTarefas` e `temFunil`, sempre falsas), e
+o código continuava lá, sem rodar.
+
+- **Saíram do `Painel.jsx`** (umas 1.250 linhas): os estados, as leituras e os
+  menus da etapa e das tarefas da conversa, o selo dos dois na linha do
+  número, o sino e o item "Tarefas" do ⋮, o filtro "Com tarefa para hoje", o
+  aviso na hora dos lembretes, a tela de Tarefas e a janela de criar tarefa, o
+  "Caminho no funil" do histórico, o aviso entre guias do funil e das tarefas,
+  a pílula da ordem de antes dos filtros em ícone (`controleDaOrdem`) e o seu
+  menu, e o que só eles usavam;
+- **saíram os arquivos** `Tarefas.jsx`, `NovaTarefa.jsx`, `tarefas.js`,
+  `funis.js`, `caminhoNoFunil.js` e `acompanhamento.js`;
+- **e umas sobras pequenas**: a lista de emojis de antes do `Emojis.jsx`, o
+  número de não lidas da aba e dos grupos que ninguém mostrava, e importações
+  sem uso em `FichaVantoro.jsx`, `PainelNumeros.jsx` e `PalavrasDaCasa.jsx`;
+- **fica, e é decisão**: o endereço `?conversa=…&tarefa=…` continua abrindo a
+  conversa (a guia antiga de um lembrete não quebra), e as tabelas continuam
+  no banco, sem uso. Os `catch (_)` sem uso e o `import React` são o jeito da
+  casa, e não sobra;
+- **nada muda na tela**: as provas que conferem que as tarefas e o funil de
+  etapas não voltam passaram sem mudança.
+
+As seções abaixo citam funções que já não existem: são a história.
+
 ## Tarefas e lembretes (06/10)
 
 Pedido do Rodrigo como terceiro passo para CRM: *"pode começar pelas tarefas

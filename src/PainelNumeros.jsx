@@ -83,7 +83,7 @@ import VisaoGeral, { CORES_DO_STATUS } from "./VisaoGeral.jsx";
 import {
   RefreshCw, AlertCircle, Table2, BarChart3, Info, Calendar,
   ChevronLeft, ChevronRight, ChevronDown, Check, X, Users, Phone, Building2,
-  ListChecks, Download, UserCheck, SquareKanban, Ticket, Printer, CircleCheck, TriangleAlert,
+  ListChecks, Download, UserCheck, Ticket, Printer, CircleCheck, TriangleAlert,
 } from "lucide-react";
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
