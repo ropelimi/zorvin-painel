@@ -159,3 +159,50 @@ export async function abrirFiltros(page, secao = null) {
   await page.waitForTimeout(150);
   return (await page.locator(`[data-painel-de-filtros][data-filtro-secao="${secao}"]`).count()) > 0;
 }
+
+/** "QUEM PARTICIPOU" MORA NO ⋮ (05/12): o ícone saiu da linha da marca.
+ * `abrirQuem` abre o ⋮ do topo e clica no item `[data-grupo="quem"]`, e o
+ * item fica à vista para quem quiser ler o `title` dele (`itemDoQuem`).
+ * Com a lista já aberta, `abrirQuem` a fecha (o gesto de antes do ícone). */
+export async function itemDoQuem(page) {
+  const item = page.locator('[data-grupo="quem"]');
+  if (await item.count()) return item.first();
+  const menu = page.locator("[data-menu-do-topo]");
+  if (!(await menu.count())) return item.first();
+  await menu.first().click().catch(() => {});
+  await page.waitForTimeout(150);
+  return item.first();
+}
+export async function abrirQuem(page) {
+  if (await page.locator("[data-menu-quem]").count()) {
+    await page.keyboard.press("Escape").catch(() => {});
+    await page.waitForTimeout(150);
+    return true;
+  }
+  const item = await itemDoQuem(page);
+  if (!(await item.count())) return false;
+  await item.click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(200);
+  return (await page.locator("[data-menu-quem]").count()) > 0;
+}
+/** O filtro de quem participou existe? (abre o ⋮, olha o item, e fecha o ⋮). */
+export async function temOQuem(page) {
+  if (await page.locator('[data-grupo="quem"]').count()) return true;
+  const item = await itemDoQuem(page);
+  const tem = (await item.count()) > 0;
+  if (await page.locator("[data-menu-do-topo]").count()) {
+    await page.locator("[data-menu-do-topo]").first().click().catch(() => {});
+    await page.waitForTimeout(100);
+  }
+  return tem;
+}
+/** O `title` do item (o ⋮ é aberto e fechado). */
+export async function tituloDoQuem(page) {
+  const item = await itemDoQuem(page);
+  const t = (await item.count()) ? ((await item.getAttribute("title")) || "") : "";
+  if (await page.locator('[data-grupo="quem"]').count()) {
+    await page.locator("[data-menu-do-topo]").first().click().catch(() => {});
+    await page.waitForTimeout(100);
+  }
+  return t;
+}

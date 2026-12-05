@@ -25,7 +25,7 @@
 // O Quazar NÃO vira responsável, e é decisão (ver o CLAUDE.md): o
 // responsável é uma pessoa da equipe (`responsavel_id` aponta para
 // `usuarios`), e o aviso de mensagem nova vai só para ele.
-import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 import { resumoDaConversa, passaNaEspera, ehDaEquipe } from "../src/conversasDoQuazar.js";
 
 let falhas = 0, feitas = 0;
@@ -377,7 +377,7 @@ async function abrirOPainel(opcoes = {}) {
 }
 async function abrirMenuDeQuem(page) {
   if (!(await page.locator("[data-menu-quem]").count())) {
-    await clicar(page.locator('[data-grupo="quem"]'));
+    await abrirQuem(page);
     await page.waitForTimeout(500);
   }
   return (await page.locator("[data-menu-quem]").count()) > 0;

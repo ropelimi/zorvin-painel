@@ -31,7 +31,7 @@
 // traz o botão e as pessoas; sem a função, o botão some calado; as linhas de
 // fora não piscam ao abrir uma delas, e não somem quando a releitura falha — a
 // faixa diz; e o teto é dito.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -73,7 +73,7 @@ async function clicar(page, seletor) {
   try { await el.first().click({ timeout: 3000 }); } catch (_) { return false; }
   return true;
 }
-const botao = (page) => page.locator('[data-grupo="quem"]').count();
+const botao = async (page) => ((await temOQuem(page)) ? 1 : 0);
 const faixa = (page) => page.locator("[data-falha-de-leitura]").count();
 const textoDaFaixa = (page) => page.locator("[data-falha-de-leitura]").innerText().catch(() => "");
 const idsNaLista = (page) => page.locator("[data-conversa-id]").evaluateAll(
@@ -93,7 +93,7 @@ console.log("\n1. A lista de quem atende que não veio é dita, e o “Tentar de
   await page.waitForTimeout(1500);
   ok("com a função respondendo, a faixa apaga", (await faixa(page)) === 0);
   ok("e o botão volta", (await botao(page)) === 1);
-  await clicar(page, '[data-grupo="quem"]');
+  await abrirQuem(page);
   await page.waitForTimeout(300);
   ok("e o menu traz as pessoas", (await page.locator("[data-quem]").count()) > 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -117,7 +117,7 @@ console.log("\n3. As conversas de fora das páginas não piscam, e não somem");
   const { ctx, page, estouros } = await abrir({ semente: { mensagens: falasDaJenifer(FORA) } });
   ok("fui ao telefone de 1.200 conversas", await clicar(page, '[data-telefone="Arquivo"]'));
   await page.waitForTimeout(3000);
-  await clicar(page, '[data-grupo="quem"]');
+  await abrirQuem(page);
   await page.waitForTimeout(400);
   ok("marquei a Jenifer", await clicar(page, '[data-quem="JENIFER ALMEIDA"]'));
   await page.waitForTimeout(3000);
@@ -162,7 +162,7 @@ console.log("\n4. Mais de 500 conversas: a tela diz que pode haver outras");
   const { ctx, page, estouros } = await abrir({ semente: { mensagens: falasDaJenifer(muitas) } });
   ok("fui ao telefone de 1.200 conversas", await clicar(page, '[data-telefone="Arquivo"]'));
   await page.waitForTimeout(3000);
-  await clicar(page, '[data-grupo="quem"]');
+  await abrirQuem(page);
   await page.waitForTimeout(400);
   await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
   await page.waitForTimeout(6000);

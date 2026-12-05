@@ -36,7 +36,7 @@
 //
 // Os nomes são inventados (os repositórios são públicos).
 // ------------------------------------------------------------
-import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirFiltros, aplicarFiltros, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -548,22 +548,22 @@ if (vale("5")) {
   {
     console.log("   5d. o filtro de quem participou");
     const { ctx, page } = await abrir();
-    await clicar(page.locator('[data-grupo="quem"]'), 600);
+    await abrirQuem(page);
     const opcao = page.locator("[data-quem]").first();
     const nome = (await page.locator("[data-quem]").count()) ? await opcao.getAttribute("data-quem") : null;
     ok("o menu de quem participou abriu", Boolean(nome), q(nome));
     await clicar(opcao, 600);
     await page.keyboard.press("Escape").catch(() => {});
     await page.waitForTimeout(400);
-    const filtrando = async () => (await attr(page, '[data-grupo="quem"]', "title")) === "Filtrando por quem participou da conversa";
-    ok("o filtro está ligado", await filtrando(), q(await attr(page, '[data-grupo="quem"]', "title")));
-    if (await conta(page, "[data-quem]")) await clicar(page.locator('[data-grupo="quem"]'), 300);
+    const filtrando = async () => (await tituloDoQuem(page)) === "Filtrando por quem participou da conversa";
+    ok("o filtro está ligado", await filtrando(), q(await tituloDoQuem(page)));
+    if (await conta(page, "[data-quem]")) await abrirQuem(page);
     await esconder(page);
     ok("escondida, a aba recarrega", await esperar(async () => (await cargas(page)) === 2, 8000), `cargas: ${await cargas(page)}`);
-    await depoisDaRecarga(page, '[data-grupo="quem"]');
+    await depoisDaRecarga(page, "[data-menu-do-topo]");
     await esperar(filtrando, 4000);
-    ok("e o filtro volta ligado", await filtrando(), q(await attr(page, '[data-grupo="quem"]', "title")));
-    await clicar(page.locator('[data-grupo="quem"]'), 500);
+    ok("e o filtro volta ligado", await filtrando(), q(await tituloDoQuem(page)));
+    await abrirQuem(page);
     ok("com a mesma pessoa marcada", nome ? (await conta(page, `[data-quem="${nome}"] svg`)) >= 1 : false, q(nome));
     await ctx.close();
   }

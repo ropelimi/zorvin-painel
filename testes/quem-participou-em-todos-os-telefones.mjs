@@ -9,7 +9,7 @@
 // o número ao lado do nome tem de contar as três, e o clique numa de fora tem
 // de levar ao telefone dela. Num banco sem o 080 da ponte, o filtro volta a
 // perguntar só pelo telefone aberto, como antes.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -65,7 +65,7 @@ async function abrir(bandeiras = {}) {
 /** Abre o menu "Quem participou" e devolve o número ao lado da Tessa ("deste telefone/de todos"). */
 async function abrirMenu(page) {
   if (!(await page.locator("[data-menu-quem]").count())) {
-    await clicar(page, '[data-grupo="quem"]');
+    await abrirQuem(page);
     await page.waitForTimeout(600);
   }
   return page.evaluate((nome) => {

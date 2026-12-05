@@ -33,7 +33,7 @@
 //      rápido do que escrever;
 //  11. e as outras duas pesquisas que mudaram de conta: a do Funil e a da
 //      equipe, em Departamentos e acessos.
-import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros, aplicarFiltros } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirFiltros, aplicarFiltros, abrirQuem, temOQuem, tituloDoQuem } from "./navegador.mjs";
 import { PESQUISA_A_PARTIR_DE, chaveDaPesquisa, casaComAPesquisa, nadaComAPesquisa }
   from "../src/pesquisaNosMenus.js";
 
@@ -454,7 +454,7 @@ console.log("\n4. O menu do responsável");
 console.log("\n5. O filtro de quem participou");
 {
   const { ctx, page, estouros } = await abrirPainel();
-  ok("abri o filtro de quem participou", await clicar(page, '[data-grupo="quem"]'));
+  ok("abri o filtro de quem participou", await abrirQuem(page));
   ok("o campo de pesquisa está lá", (await page.locator('[data-campo-de-pesquisa="quem"]').count()) === 1);
   const todos = await visiveis(page, "data-quem");
   ok("a lista tem as pessoas novas (senão a cena mede outra coisa)",
@@ -463,7 +463,9 @@ console.log("\n5. O filtro de quem participou");
   ok("“fabio” acha o FÁBIO NUNES", (await visiveis(page, "data-quem")).join() === "FÁBIO NUNES",
      (await visiveis(page, "data-quem")).join(", "));
   ok("marquei o Fábio", await clicar(page, '[data-quem="FÁBIO NUNES"]'));
-  const filtrando = async () => (await page.locator('[data-grupo="quem"]').first().getAttribute("title")) || "";
+  // O RASTRO diz que o filtro está ligado sem fechar a lista (o item do ⋮,
+  // desde 05/12, só se lê abrindo o ⋮, e abrir o ⋮ fecha a lista).
+  const filtrando = async () => (await page.locator("[data-filtro-quem]").count()) ? "Filtrando" : "";
   ok("e o filtro está ligado", /Filtrando/.test(await filtrando()), await filtrando());
   await escrever(page, "quem", "jose");
   ok("pesquisando outro nome, a lista mostra só o José", (await visiveis(page, "data-quem")).join() === "JOSÉ RIBEIRO",

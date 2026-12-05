@@ -13,7 +13,7 @@
 // E um segundo telefone, o ANTIGO, em que o filtro não aparecia: o histórico
 // dele é todo anterior à coluna `enviado_por_id`, então a lista de atendentes
 // vinha vazia e a tela escondia o botão.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirQuem, temOQuem, itemDoQuem } from "./navegador.mjs";
 
 const PAGINA = ENDERECO;
 let falhas = 0, feitas = 0;
@@ -33,7 +33,7 @@ await page.goto(PAGINA);
 await page.waitForSelector("[data-conversa-nome]");
 await page.waitForTimeout(1800);
 
-const botao = page.locator('[data-grupo="quem"]');
+// Desde 05/12 o filtro mora no ⋮ do topo: `abrirQuem` abre o ⋮ e clica no item.
 const rastro = page.locator("[data-filtro-quem]");
 // O ATRIBUTO, e não o texto do cartão. `allTextContents` devolve a linha
 // inteira desenhada ("MFMARIA18/08Conversa do filtro..."), com as iniciais do
@@ -45,8 +45,7 @@ const nomesNaTela = () =>
 
 /** Abre o menu, escolhe o modo e marca exatamente estas pessoas. */
 async function filtrar(pessoas, modo) {
-  await botao.click();
-  await page.waitForTimeout(300);
+  await abrirQuem(page);
   await page.getByRole("button", { name: modo === "todos" ? "Todos juntos" : "Qualquer um" }).click();
   await page.waitForTimeout(200);
   // Desmarca o que estiver marcado e marca só o pedido.
@@ -70,31 +69,26 @@ const doCenario = (nomes) =>
 
 console.log("\nOnde o botão mora");
 {
-  ok("o filtro de quem participou aparece", await botao.count() > 0,
+  // 05/12, pedido do Rodrigo: o ícone saiu da linha da marca, e o filtro mora
+  // no ⋮ do topo. A conferência de antes (o ícone entre Nova conversa e Menu)
+  // foi INVERTIDA, e não apagada.
+  ok("o ícone saiu da linha da marca",
+     (await page.locator("[data-linha-da-marca] [data-grupo]").count()) === 0
+       && (await page.locator('[data-linha-da-marca] [aria-label="Filtrar por quem participou"]').count()) === 0);
+  ok("o filtro de quem participou aparece no ⋮", await temOQuem(page),
      "sem ele não há como filtrar por atendente");
-
-  // O LUGAR IMPORTA, e dá para conferir sem olhar a tela: ele tem de estar na
-  // MESMA linha de "Nova conversa" e do "Menu", e ENTRE os dois. Estava na
-  // fita de filtros, embaixo da busca, misturado com "Tudo / Não lidas /
-  // Favoritas / Etiquetas" — que respondem outra pergunta.
-  const ordem = await page.evaluate(() => {
+  await itemDoQuem(page);
+  const noMenu = await page.evaluate(() => {
     const b = document.querySelector('[data-grupo="quem"]');
-    const nova = document.querySelector('[aria-label="Nova conversa"]');
-    const menu = document.querySelector('[aria-label="Menu"]');
-    if (!b || !nova || !menu) return null;
-    const linha = nova.parentElement;
-    const mesmaLinha = linha.contains(b) && linha.contains(menu);
-    // `compareDocumentPosition` & FOLLOWING = "o segundo vem depois do primeiro".
-    const depoisDaNova = !!(nova.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    const antesDoMenu  = !!(b.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING);
-    return { mesmaLinha, depoisDaNova, antesDoMenu };
+    const menu = document.querySelector("[data-menu-do-topo]");
+    return Boolean(b && menu && menu.parentElement.contains(b)) ? (b.innerText || "") : null;
   });
-  ok("fica na barra de cima, entre Nova conversa e Menu",
-     !!(ordem && ordem.mesmaLinha && ordem.depoisDaNova && ordem.antesDoMenu),
-     `posição: ${JSON.stringify(ordem)}`);
+  ok("o item mora no menu ⋮, e se diz por extenso", /Quem participou da conversa/.test(noMenu || ""), JSON.stringify(noMenu));
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(200);
 
-  await botao.click();
-  await page.waitForTimeout(400);
+  await abrirQuem(page);
+  await page.waitForTimeout(200);
   const texto = await page.locator("body").innerText();
   // Sem rótulo no botão, é o menu que diz o que ele é.
   ok("o menu se apresenta", /Quem participou da conversa/i.test(texto),
@@ -179,8 +173,7 @@ console.log("\nO histórico antigo, que não tem o id de quem escreveu");
 
 console.log("\nLimpar devolve a lista");
 {
-  await botao.click();
-  await page.waitForTimeout(300);
+  await abrirQuem(page);
   await page.getByRole("button", { name: "Limpar a escolha" }).click();
   await page.waitForTimeout(1800);
   const todas = await nomesNaTela();
@@ -195,11 +188,11 @@ console.log("\nO telefone antigo — onde o filtro não aparecia");
   // só mostrava o botão com mais de um nome, escondia o filtro inteiro.
   await page.locator('[data-telefone="Acordos 2"]').first().click();
   await page.waitForTimeout(2200);
-  ok("o filtro aparece também no telefone antigo", await botao.count() > 0,
+  ok("o filtro aparece também no telefone antigo", await temOQuem(page),
      "é o número em que ele sumia");
 
-  await botao.click();
-  await page.waitForTimeout(600);
+  await abrirQuem(page);
+  await page.waitForTimeout(400);
   const nomes = await page.locator("[data-quem]").evaluateAll(
     (ns) => ns.map((n) => n.getAttribute("data-quem")));
   ok("e a lista traz quem escreveu, achado pelo NOME",
@@ -220,7 +213,7 @@ console.log("\nSem a função no banco");
   await page.reload();
   await page.waitForSelector("[data-conversa-nome]");
   await page.waitForTimeout(1800);
-  ok("sem a função, o botão nem aparece", await botao.count() === 0,
+  ok("sem a função, o item nem aparece no ⋮", !(await temOQuem(page)),
      "um filtro que não filtra é pior do que filtro nenhum");
   ok("e a lista continua inteira", (await nomesNaTela()).length > 5);
 }

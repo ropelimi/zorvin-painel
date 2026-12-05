@@ -25,7 +25,7 @@
 //      o outro caminho do menu.
 //
 // Os nomes são de mentira (o repositório é público).
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirQuem } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -49,10 +49,8 @@ const NOME_IS = "ISADORA QUE SAIU";
 /** O menu "Quem participou": abre (se fechado) e lê cada pessoa, na ordem da tela. */
 async function lerMenu(page) {
   if (!(await page.locator("[data-menu-quem]").count())) {
-    const b = page.locator('[data-grupo="quem"]');
-    if (!(await b.count())) return { aberto: false, itens: [], pesquisa: false };
-    await b.first().click({ timeout: 5000 }).catch(() => {});
-    await page.waitForTimeout(400);
+    if (!(await abrirQuem(page))) return { aberto: false, itens: [], pesquisa: false };
+    await page.waitForTimeout(200);
   }
   const aberto = (await page.locator("[data-menu-quem]").count()) > 0;
   const itens = await page.evaluate(() => [...document.querySelectorAll("[data-menu-quem] [data-quem]")].map((el) => ({
