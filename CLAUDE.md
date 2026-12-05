@@ -1260,6 +1260,15 @@ ordem, o número escapado, a ficha na gaveta (1100) e o celular (390).
 
 ### O repasse pendente ao abrir a conversa (27/11)
 
+**Desde 05/12 a faixa e a caixa vêm do DANF** (a aba Repasses do Vantoro), e
+não mais do Andon, a pedido do Rodrigo, como as etiquetas automáticas do
+repasse. O formato não mudou (`repasse: { estado, aberto, pago, lancamentos }`,
+Vantoro 664, `danf.repasse_do_cliente`): conta só o repasse ao cliente (o
+saldo a abater não entra); pago é a situação "pago", e em aberto as outras
+("pendente", "aguardando pagamento"); o pago leva a data do pagamento, e o em
+aberto, a previsão. A faixa diz "(em aberto no Danf)". O que está escrito
+abaixo sobre o Andon é a história.
+
 Pedido do Rodrigo: *"Todos os clientes que tiverem repasse precisa aparecer
 ao abrir a conversa, informando que tem repasse pendente e o valor do
 repasse. Esse repasse é a "DESPESA EM ABERTO" que é puxada da aba "Andon"

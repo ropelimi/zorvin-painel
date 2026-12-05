@@ -11277,7 +11277,7 @@ export default function Painel({ sessao }) {
     return () => { valeu = false; };
   }, [modoNota, clienteDaConversa]);
 
-  // O REPASSE PENDENTE (27/11): a despesa em aberto no Andon do Vantoro,
+  // O REPASSE PENDENTE (27/11; do DANF desde 05/12): o repasse ao cliente em aberto no Vantoro,
   // perguntada ao abrir a conversa de um cliente ligado à ficha. O estado
   // guarda DE QUAL cliente é a resposta: a de A, chegando atrasada, não
   // aparece na conversa de B. Falhando a leitura, nada aparece (ver
@@ -21611,7 +21611,7 @@ export default function Painel({ sessao }) {
 
             {avisoDeRepasse && (
               <div data-aviso-de-repasse
-                   title="Despesa em aberto na aba Andon da ficha do cliente no Vantoro"
+                   title="Repasse ao cliente em aberto na aba Repasses (DANF) da ficha do cliente no Vantoro"
                    style={{ background: modo === "escuro" ? "#3a2a1a" : "#fff4e5",
                             borderBottom: "1px solid #e0a458",
                             padding: estreito ? "7px 12px" : "8px 16px",
@@ -21619,7 +21619,7 @@ export default function Painel({ sessao }) {
                             fontSize: estreito ? 12.5 : 13, color: C.textPrimary }}>
                 <AlertCircle size={16} color="#d97706" style={{ flexShrink: 0 }} />
                 <span><b>Repasse pendente: <span data-valor-do-repasse>{avisoDeRepasse.valor}</span></b>{" "}
-                  <span style={{ color: C.textSecondary }}>(despesa em aberto no Andon)</span></span>
+                  <span style={{ color: C.textSecondary }}>(em aberto no Danf)</span></span>
               </div>
             )}
 
