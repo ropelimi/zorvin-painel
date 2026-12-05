@@ -137,7 +137,7 @@ console.log("\n1. O cliente com repasse em aberto");
   ok("a faixa aparece", !!f);
   ok("diz que há repasse pendente", !!f && f.texto.includes("Repasse pendente"), q(f?.texto));
   ok("com o valor em reais", !!f && f.valor === "R$ 1.234,50", q(f?.valor));
-  ok("e diz de onde vem (Andon)", !!f && f.texto.includes("Andon"));
+  ok("e diz de onde vem (Danf, e não mais o Andon)", !!f && f.texto.includes("Danf") && !f.texto.includes("Andon"), q(f?.texto));
   ok("o valor está pintado", !!f && f.pintado);
   ok("perguntou a ficha do cliente", fichas.includes("v-aberto"), q(fichas));
 

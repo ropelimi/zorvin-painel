@@ -369,7 +369,7 @@ function SeloDaBlindagem({ cliente, C }) {
  * O REPASSE AO CLIENTE (27/11): o que foi pago e o que está por pagar de
  * repasse ao cliente, com a data de cada lançamento. Só os repasses: a comissão
  * do advogado associado e as outras despesas não entram (a conta é do Vantoro,
- * `andon.repasses`). Sem `repasse` na resposta, nada. Ver src/repasse.js.
+ * `danf.repasses`, desde 05/12). Sem `repasse` na resposta, nada. Ver src/repasse.js.
  */
 function CaixaDoRepasse({ cliente, C }) {
   const r = repasseNaFicha(cliente.repasse);
@@ -377,7 +377,7 @@ function CaixaDoRepasse({ cliente, C }) {
   const cor = r.temAberto ? C.ambarTexto : C.verdeTexto;
   return (
     <div data-repasse-na-ficha={r.temAberto ? "aberto" : "pago"}
-         title="Só os lançamentos de repasse ao cliente do financeiro do Andon (a comissão e as outras despesas não entram)."
+         title="Só os lançamentos de repasse ao cliente da aba Repasses (DANF) do Vantoro (o saldo a abater não entra)."
          style={{ background: C.listActive, borderRadius: 9, padding: "9px 12px", marginBottom: 14,
                   borderLeft: `3px solid ${cor}` }}>
       <b style={{ fontSize: 13, color: C.textPrimary }}>Repasse ao cliente</b>

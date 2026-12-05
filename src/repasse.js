@@ -3,11 +3,11 @@
 //
 //  Pedido do Rodrigo: "Todos os clientes que tiverem repasse precisa aparecer
 //  ao abrir a conversa, informando que tem repasse pendente e o valor do
-//  repasse." O repasse é a DESPESA EM ABERTO da aba Andon do Vantoro, e a
+//  repasse." Desde 05/12 o repasse vem do DANF (a aba Repasses do Vantoro), e a
 //  ficha completa do cliente (`GET /vantoro/cliente/:id`, a `_ficha` de lá)
 //  manda `repasse: { estado, aberto, pago }` desde o Vantoro 598.
 //
-//  Sem o Andon configurado, ou com ele fora do ar, `repasse` vem nulo: a
+//  Sem o DANF configurado, ou com ele fora do ar, `repasse` vem nulo: a
 //  faixa não aparece. A falta do aviso não pode ser lida como "não tem
 //  repasse", e por isso a faixa só fala do que o Vantoro afirmou.
 //
@@ -70,7 +70,7 @@ export function avisoDoRepasse(repasse) {
 // entram) e manda cada um em `lancamentos`: {data, valor, situacao}.
 //
 // Devolve o que a caixa da ficha mostra, ou nulo: sem `repasse` (um Vantoro de
-// antes, ou o Andon fora do ar) e sem repasse nenhum, a caixa não aparece.
+// antes, ou o DANF fora do ar) e sem repasse nenhum, a caixa não aparece.
 export function dataCurta(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ""));
   return m ? `${m[3]}/${m[2]}/${m[1]}` : "";
