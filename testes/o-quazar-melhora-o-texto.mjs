@@ -273,7 +273,12 @@ console.log("\n2. O texto melhorado entra na caixa e sai com a marca 'melhorada'
   await preencher(caixa(page), "segundo texto");
   await clicar(botaoMelhorar(page));
   ok("melhorou o segundo", await esperarCaixa(page, "MELHORADO: segundo texto"));
+  // O texto melhorado chega à caixa e o cursor vai para o fim no quadro
+  // seguinte: escrever no mesmo instante pode ser desfeito por ele, como numa
+  // máquina ocupada do GitHub. Uma pessoa não digita tão depressa.
+  await page.waitForTimeout(400);
   await preencher(caixa(page), "MELHORADO: segundo texto, e mais um pedaço");
+  ok("a mudança ficou na caixa", await esperarCaixa(page, "MELHORADO: segundo texto, e mais um pedaço"), q(await naCaixa(page)));
   const mexida = await enviarEConferir(page, "MELHORADO: segundo texto, e mais um pedaço");
   ok("mexida depois de melhorar: a fila continua levando 'melhorada'", mexida && mexida.marca === "melhorada", q(mexida));
 
