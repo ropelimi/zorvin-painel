@@ -144,7 +144,7 @@ if (vale("1")) {
     return { p, m: m ? m.getBoundingClientRect().top : null };
   });
   ok("as pílulas vêm na ordem do tempo, e antes da mensagem das 13:00",
-     ordem.p.every((v, i, a) => !i || v >= a[i - 1]) && ordem.m != null && ordem.p.every((v) => v < ordem.m), q(ordem));
+     ordem.p.length >= 2 && ordem.p.every((v, i, a) => !i || v >= a[i - 1]) && ordem.m != null && ordem.p.every((v) => v < ordem.m), q(ordem));
   const cor = await page.evaluate(() => {
     const n = document.querySelector('[data-ligacao-na-conversa="nao_atendida"]');
     const a = document.querySelector('[data-ligacao-na-conversa="atendida"]');
