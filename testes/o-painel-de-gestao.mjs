@@ -590,10 +590,11 @@ if (vale("7")) {
   await clicar(page, "[data-imprimir-relatorio]");
   const secoes = await page.$$eval("[data-menu-de-impressao] [data-secao-impressa]", (ns) => ns.map((n) => ({
     id: n.getAttribute("data-secao-impressa"), marcada: n.querySelector("input").checked, texto: n.innerText.trim() })));
-  // OITO SEÇÕES (eram seis até 05/11, sete até 06/11): a Visão geral entrou
-  // na frente, e as Tendências logo depois dela.
-  ok("o menu oferece as oito seções, todas marcadas (o Funil saiu em 02/12; o \"Sugerir resposta\" no fim)", q(secoes.map((s) => s.id)) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"])
-     && secoes.length === 8 && secoes.every((s) => s.marcada), q(secoes));
+  // NOVE SEÇÕES (eram seis até 05/11, sete até 06/11, oito até 07/12): a
+  // Visão geral entrou na frente, as Tendências logo depois dela, e a Jornada
+  // depois da equipe.
+  ok("o menu oferece as nove seções, todas marcadas (o Funil saiu em 02/12; a Jornada depois da equipe, 07/12; o \"Sugerir resposta\" no fim)", q(secoes.map((s) => s.id)) === q(["visao", "tendencias", "equipe", "jornada", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"])
+     && secoes.length === 9 && secoes.every((s) => s.marcada), q(secoes));
   ok("com a pessoa escolhida, a Visão geral vem primeiro, as Tendências depois, e a da equipe é “A pessoa e a equipe”",
      secoes[0] && secoes[0].texto === "Visão geral" && secoes[1] && secoes[1].texto === "Tendências do período"
      && secoes[2] && secoes[2].texto === "A pessoa e a equipe", q(secoes.slice(0, 3)));
@@ -608,7 +609,7 @@ if (vale("7")) {
   ok("“Imprimir” chama a impressão do navegador, uma vez", (await page.evaluate(() => globalThis.__IMPRESSOES)) === 1);
   ok("e o menu fecha", (await page.locator("[data-menu-de-impressao]").count()) === 0);
   await clicar(page, "[data-imprimir-relatorio]");
-  for (const s of ["visao", "tendencias", "equipe", "protocolos", "atendimentos", "sugestoes"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
+  for (const s of ["visao", "tendencias", "equipe", "jornada", "protocolos", "atendimentos", "sugestoes"]) await page.locator(`[data-secao-impressa="${s}"] input`).click().catch(() => {});
   await page.waitForTimeout(300);
   const nada = await page.evaluate(() => { const b = document.querySelector("[data-imprimir-agora]"); return b ? { desligado: b.disabled, texto: b.innerText.trim() } : null; });
   ok("sem nada marcado, o botão desliga e diz por quê", nada && nada.desligado && /Escolha o que imprimir/.test(nada.texto), q(nada));
@@ -745,7 +746,7 @@ if (vale("9")) {
   const { ctx, page, estouros } = await abrirPainel();
   await page.waitForTimeout(800);
   const atalhos = await page.$$eval("[data-nav-do-painel] [data-ir-para]", (ns) => ns.map((n) => n.getAttribute("data-ir-para")));
-  ok("os atalhos das oito seções estão na barra, a Visão geral primeiro e as Tendências depois", q(atalhos) === q(["visao", "tendencias", "equipe", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"]), q(atalhos));
+  ok("os atalhos das nove seções estão na barra, a Visão geral primeiro, as Tendências depois e a Jornada depois da equipe", q(atalhos) === q(["visao", "tendencias", "equipe", "jornada", "protocolos", "atendimentos", "carteira", "jatratei", "sugestoes"]), q(atalhos));
   await clicar(page, '[data-ir-para="jatratei"]');
   await page.waitForTimeout(900);
   // Guardado: sem a seção ou sem a barra, a conferência reprova dizendo o
@@ -760,7 +761,9 @@ if (vale("9")) {
   // QUEM VOLTA AO ALTO É A VISÃO GERAL (05/11): até ali era a equipe, a
   // primeira seção. A da equipe agora desce até logo abaixo da barra.
   await clicar(page, '[data-ir-para="equipe"]');
-  await page.waitForTimeout(900);
+  // 1,6 s, e não 0,9: com a Jornada (07/12) a tela ficou mais comprida, e a
+  // rolagem suave do Já tratei até a equipe ainda estava chegando.
+  await page.waitForTimeout(1600);
   const posEquipe = await page.evaluate(() => {
     const s = document.querySelector('[data-secao-do-painel="equipe"]'), b = document.querySelector("[data-barra-do-painel]");
     if (!s || !b) return { secao: s ? "existe" : null, barra: b ? "existe" : null };

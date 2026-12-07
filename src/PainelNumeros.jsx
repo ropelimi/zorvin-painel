@@ -72,6 +72,7 @@ import { telefoneLegivel } from "./numeros.js";
 import { diasDesde, DIAS_DO_VERMELHO } from "./espera.js";
 import { Titulo, Grafico } from "./blocosDoPainel.jsx";
 import TendenciasDoPainel from "./TendenciasDoPainel.jsx";
+import JornadaDaEquipe from "./JornadaDaEquipe.jsx";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import {
@@ -288,6 +289,8 @@ const SECOES_DO_PAINEL = [
   // AS TENDÊNCIAS (06/11): a entrada e a saída, e o prazo por dia e por hora.
   { id: "tendencias", curto: "Tendências", rotulo: "Tendências do período" },
   { id: "equipe", curto: "Equipe" },
+  // A JORNADA (07/12): o que cada pessoa fez a cada 30 minutos, ao vivo.
+  { id: "jornada", curto: "Jornada", rotulo: "Jornada da equipe" },
   { id: "protocolos", curto: "Protocolos", rotulo: "Protocolos de atendimento" },
   { id: "atendimentos", curto: "Mensagens", rotulo: "Atendimentos e mensagens" },
   { id: "carteira", curto: "Carteira", rotulo: "Carteira de cada responsável" },
@@ -739,6 +742,17 @@ export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaT
                      quem={quem} meuId={meuId} podeEscolher={souAdmin} aoEscolher={escolherPessoa}
                      dias={diasDaRegua} />
           )}
+        </section>
+
+        {/* A JORNADA DA EQUIPE (07/12): o que cada pessoa fez a cada 30
+            minutos, ao vivo quando o período chega até hoje. Função própria
+            (script 085 da ponte), com a leitura dentro da seção: é ela que se
+            atualiza sozinha a cada minuto. */}
+        <section id="secao-do-painel-jornada" data-secao-do-painel="jornada" data-nao-imprime={fora("jornada")}>
+          <JornadaDaEquipe C={C} estilos={estilos} modo={modo} deIso={deIso} ateIso={ateIso}
+                           de={periodo.de} ate={periodo.ate} quem={quem} fuso={fuso}
+                           telefone={telefone} departamento={departamento}
+                           souAdmin={souAdmin} meuId={meuId} aoEscolherPessoa={escolherPessoa} />
         </section>
 
         {/* OS PROTOCOLOS VÊM PRIMEIRO: é a contabilização do DataCrazy, que o

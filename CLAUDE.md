@@ -11065,6 +11065,53 @@ aceso.
 **Fica de fora, e é decisão:** a ordem dos três lugares não é provada com
 três pessoas: na semente, cada métrica tem duas.
 
+## A jornada da equipe, ao vivo no Painel de números (07/12)
+
+Pedido do Rodrigo: *"Sobre o novo relatório, eu preciso dos dados em tempo
+real, e poder fazer filtros de datas específicas, departamentos, telefones,
+usuários, etc."* A jornada (o que cada pessoa fez a cada 30 minutos) saía só
+no PDF da noite. Agora é uma seção do Painel de números, logo depois da
+equipe (`data-jornada`, `src/JornadaDaEquipe.jsx`). As contas sem tela moram
+em `src/jornada.js`. A conta é do banco: `zorvin_relatorio_jornada`, o script
+085 da ponte.
+
+| no cartão de cada pessoa (`data-jornada-pessoa`) | o quê |
+|---|---|
+| os números (`data-jornada-kpi`) | conversas, mensagens, finalizou, tempo ativo, primeira · última ação e a maior pausa. Num período de vários dias, por dia trabalhado. Cada um vem com a comparação com a média dela nos 30 dias antes (verde acima, âmbar abaixo, "na média" a 10%) |
+| o gráfico (`data-jornada-grafico`) | uma barra por meia hora (as mensagens), um ponto embaixo onde ela finalizou, e a linha tracejada da média. A meia hora em que ela costuma mandar 2 ou mais e mandou 40% disso ou menos ganha uma faixa rosa (abaixo do normal). O mouse numa barra lê a meia hora; "Tabela" dá os números |
+| o resumo (`data-jornada-resumo`) | o horário, o tempo ativo, as conversas contra a média e o **ponto de atenção**: o trecho mais longo abaixo do normal entre a primeira e a última ação, ou uma pausa de 90 minutos ou mais |
+| a tabela dos dias (`data-jornada-dias`) | só num período de vários dias com uma pessoa só |
+
+- **Ao vivo** (`data-jornada-ao-vivo`): com o período chegando até hoje, a
+  seção pergunta de novo a cada minuto, com a aba à vista, e com o fim do
+  período em "agora". O selo diz "Ao vivo · atualizado às HH:MM". **A
+  releitura não apaga a tela** (só filtros novos dizem "Lendo…"). Período que
+  terminou (ontem, mês passado) não pergunta de novo.
+- **Os filtros são os da barra**: datas (com o período escolhido),
+  pessoa, telefone e departamento. Quem administra clica no nome de uma
+  pessoa e recorta o Painel inteiro nela.
+- **As réguas do banco**: quem não administra vê só os próprios números; a
+  conversa arquivada e a mensagem automática não contam. Por isso o Painel
+  pode diferir um pouco do PDF da noite, que conta as arquivadas.
+- **Sem a função**: quem administra lê que falta a atualização 085; quem
+  atende não vê a seção. A falha é dita com o código.
+- **Até 8 pessoas à vista**, com "Mostrar todas as N pessoas".
+- **No papel**, a seção vai (é a quarta do menu de imprimir), sem os botões.
+- **A bancada** faz a conta pela régua do 085 (`__SEM_JORNADA`,
+  `__JORNADA_FALHA`, e cada pergunta em `__JORNADAS_PEDIDAS`), e
+  `__JORNADA_A_CADA_MS` encurta o minuto do ao vivo.
+
+**`o-painel-de-gestao` foi INVERTIDA, e não apagada**: as oito seções do menu
+de imprimir e dos atalhos viraram nove, com a Jornada depois da equipe.
+
+Prova: `a-jornada-da-equipe`, 49 conferências em sete cenas, com o relógio
+parado às 14h de hoje em São Paulo e a semente sozinha na bancada: hoje (os
+números contra a conta feita à mão, as barras, a finalização, a faixa abaixo
+do normal, o resumo, o mouse e a tabela); ao vivo (pergunta de novo sozinha,
+com o fim em agora, a mensagem nova aparece e a seção não pisca); os filtros
+(os argumentos, o nome que recorta, a tabela dos dias); ontem (sem ao vivo);
+sem a função e com ela falhando; quem não administra; e o celular a 390.
+
 ## O Painel sem as listas de protocolos e de registros (06/11)
 
 Pedido do Rodrigo: *"A tela "Painel" está com muita informação, tem coisa que
