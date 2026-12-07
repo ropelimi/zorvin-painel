@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { STUN, conferirConta, numeroParaDiscar, quemLiga, fraseDoFim, fraseDaFalhaDoRegistro,
          fraseDoMicrofone, carregarSip } from "./ligacoes.js";
 import { useMotivoParaEsperar, recargaPedida } from "./atualizacao.js";
+import { registrarInicio, registrarMudanca, desfechoDaLigacao } from "./registroDeLigacoes";
 
 // ============================================================
 //  A LINHA DA NVOIP, NUMA ESCRITA SÓ (12/11)
@@ -134,6 +135,12 @@ export function useLinhaSip({ seguraConectada = true, agente = "Zorvin (teste de
 
   const acompanhar = useCallback((sessao, direcao, quem, extra) => {
     sessaoRef.current = sessao;
+    // O registro da ligação (087): a linha nasce agora, e ganha o atendimento e
+    // o fim. Nada disto segura a ligação: falhando, só o console sabe.
+    const registro = registrarInicio({ direcao, numero: quem, conversaId: extra && extra.conversaId,
+                                       contatoId: extra && extra.contatoId, advogadoId: extra && extra.advogadoId });
+    let foiAtendida = false;
+    const anotarNoRegistro = (m) => { registro.then((id) => registrarMudanca(id, m)); };
     const mudar = (m) => { if (vivaRef.current && sessaoRef.current === sessao) setLigacao((l) => (l ? { ...l, ...m } : l)); };
     sessao.on("peerconnection", (e) => ligarOAudio(e.peerconnection));
     sessao.on("progress", (e) => {
@@ -143,6 +150,8 @@ export function useLinhaSip({ seguraConectada = true, agente = "Zorvin (teste de
     });
     sessao.on("accepted", () => {
       anotar(direcao === "saindo" ? "A ligação foi atendida" : "Ligação atendida aqui");
+      foiAtendida = true;
+      anotarNoRegistro({ atendida_em: new Date().toISOString() });
       mudar({ estado: "em_ligacao", inicio: Date.now() });
       ligarOAudio(sessao.connection);
     });
@@ -151,6 +160,12 @@ export function useLinhaSip({ seguraConectada = true, agente = "Zorvin (teste de
       const cod = e && e.message && e.message.status_code;
       const frase = fraseDoFim(e && e.cause, cod);
       anotar(`${tipo === "failed" ? "A ligação não completou" : "A ligação terminou"}: ${frase}`);
+      anotarNoRegistro({
+        terminada_em: new Date().toISOString(),
+        desfecho: desfechoDaLigacao({ atendida: foiAtendida, codigo: cod, causa: e && e.cause }),
+        codigo_sip: cod ? Number(cod) : null,
+        motivo: String((e && e.cause) || "").slice(0, 200) || null,
+      });
       if (sessaoRef.current === sessao) sessaoRef.current = null;
       if (vivaRef.current) {
         setLigacao((l) => (l ? { ...l, estado: "encerrada", fim: Date.now(), frase, quemEncerrou: e && e.originator,

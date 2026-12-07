@@ -95,7 +95,8 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
   }, [ligacao, emLigacao, aoMudar]);
 
   const discar = (alvo) => {
-    const ok = linha.ligar(alvo.numero, { nome: alvo.nome, foto: alvo.foto, conversaId: alvo.conversaId });
+    const ok = linha.ligar(alvo.numero, { nome: alvo.nome, foto: alvo.foto, conversaId: alvo.conversaId,
+                                           contatoId: alvo.contatoId, advogadoId: alvo.advogadoId });
     if (ok) setMinimizada(false);
     return ok;
   };
@@ -196,7 +197,8 @@ const LigacaoNaConversa = forwardRef(function LigacaoNaConversa({ C, Avatar, est
 
   const ligarDeNovo = () => {
     if (!ligacao) return;
-    const alvo = { numero: ligacao.numero, nome: ligacao.nome, foto: ligacao.foto, conversaId: ligacao.conversaId };
+    const alvo = { numero: ligacao.numero, nome: ligacao.nome, foto: ligacao.foto, conversaId: ligacao.conversaId,
+                   contatoId: ligacao.contatoId, advogadoId: ligacao.advogadoId };
     esquecerLigacao();
     if (conta.estado === "registrada") discar(alvo);
     else { setPedido(alvo); conectarOuPedir(); }
