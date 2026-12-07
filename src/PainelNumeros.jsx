@@ -73,6 +73,7 @@ import { diasDesde, DIAS_DO_VERMELHO } from "./espera.js";
 import { Titulo, Grafico } from "./blocosDoPainel.jsx";
 import TendenciasDoPainel from "./TendenciasDoPainel.jsx";
 import JornadaDaEquipe from "./JornadaDaEquipe.jsx";
+import LigacoesDaEquipe from "./LigacoesDaEquipe.jsx";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import {
@@ -291,6 +292,8 @@ const SECOES_DO_PAINEL = [
   { id: "equipe", curto: "Equipe" },
   // A JORNADA (07/12): o que cada pessoa fez a cada 30 minutos, ao vivo.
   { id: "jornada", curto: "Jornada", rotulo: "Jornada da equipe" },
+  // AS LIGAÇÕES (07/12): as ligações feitas e recebidas pelo Zorvin, por pessoa.
+  { id: "ligacoes", curto: "Ligações", rotulo: "Ligações" },
   { id: "protocolos", curto: "Protocolos", rotulo: "Protocolos de atendimento" },
   { id: "atendimentos", curto: "Mensagens", rotulo: "Atendimentos e mensagens" },
   { id: "carteira", curto: "Carteira", rotulo: "Carteira de cada responsável" },
@@ -753,6 +756,14 @@ export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaT
                            de={periodo.de} ate={periodo.ate} quem={quem} fuso={fuso}
                            telefone={telefone} departamento={departamento}
                            souAdmin={souAdmin} meuId={meuId} aoEscolherPessoa={escolherPessoa} />
+        </section>
+
+        {/* AS LIGAÇÕES (07/12): as ligações feitas e recebidas pelo telefone
+            das conversas, por pessoa e por dia (script 087 da ponte). */}
+        <section id="secao-do-painel-ligacoes" data-secao-do-painel="ligacoes" data-nao-imprime={fora("ligacoes")}>
+          <LigacoesDaEquipe C={C} estilos={estilos} modo={modo} deIso={deIso} ateIso={ateIso}
+                            quem={quem} fuso={fuso} telefone={telefone} departamento={departamento}
+                            souAdmin={souAdmin} aoEscolherPessoa={escolherPessoa} />
         </section>
 
         {/* OS PROTOCOLOS VÊM PRIMEIRO: é a contabilização do DataCrazy, que o

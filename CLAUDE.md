@@ -4007,6 +4007,50 @@ Prova: `a-linha-de-ligacao-guardada`, 38 conferências em sete cenas, com a
 biblioteca SIP de mentira (a senha "errada" é recusada com 401). A janela da
 ligação de antes (sem a conta guardada) reprova 10.
 
+### As ligações ficam registradas (07/12)
+
+Pedido do Rodrigo: *"Na NVoip tem relatório de ligação, mas por lá eu só tenho
+um único usuário, e não tem o nome do cliente, só o número de telefone, então
+não vai servir. Preciso controlar isso por dentro do Zorvin mesmo, para ter um
+relatório por usuário e ter no histórico do cliente, igual o WhatsApp Web
+tem."*
+
+**Cada ligação que passa pelo Zorvin é gravada** em `zorvin_ligacoes` (script
+087 da ponte): a conversa, a direção (feita ou recebida), o número, quando
+começou, quando foi atendida e quando terminou. Quem ligou, a duração e o
+desfecho são do gatilho do banco, e não da tela. Quem grava é a linha
+(`src/useLinhaSip.js`, por `src/registroDeLigacoes.js`): a tela de teste e a
+da conversa, as duas.
+
+| onde | o quê |
+|---|---|
+| a conversa | uma pílula no meio, como a do WhatsApp (`data-ligacao-na-conversa`, `data-ligacao-direcao`): "Ligação de voz · 4 min" ou "Ligação não atendida", com quem ligou e a hora, na ordem do tempo entre as mensagens |
+| Painel de números | a seção **Ligações** (`data-ligacoes-da-equipe`), depois da Jornada: ligações (feitas e recebidas, contra o período anterior do mesmo tamanho), atendidas, não atendidas, o tempo em ligação e a mediana; as colunas por dia, com o mouse e a tabela; e uma linha por pessoa |
+
+- **A leitura vai junto das outras da conversa** (as notas, a fila, os
+  marcos), e a ligação que acaba de terminar relê só ela (o evento
+  `zorvin-ligacao-registrada`). Sem o 087, calada (`SEM_LIGACOES`); a falha
+  vai para a faixa âmbar;
+- **"não atendida" são três desfechos**: não atendeu, ocupado e recusada;
+- **a conta do Painel é do banco** (`zorvin_relatorio_ligacoes`, com a barra
+  de filtros de sempre). Quem não administra vê só as suas; quem administra
+  clica numa pessoa e recorta a tela nela. Sem a função, quem administra lê
+  que falta a atualização 087; quem atende não vê a seção. A falha vem com o
+  código;
+- **a seção vai ao papel**, e é a quinta do menu de imprimir.
+
+**Fica de fora, e é decisão:** a ligação feita pelo celular, e não pelo
+Zorvin, não é registrada (o Zorvin não a vê); e a gravação do áudio da
+ligação.
+
+Prova: `as-ligacoes-ficam-registradas`, 36 conferências em cinco cenas: as
+pílulas na conversa (feita, não atendida, recebida perdida, na ordem do
+tempo); a seção do Painel (os cartões contra a conta feita à mão, a coluna,
+o mouse, a tabela, as pessoas e o clique que recorta); a função que falta e a
+que falha; quem não administra; e o celular a 390. `o-painel-de-gestao` foi
+INVERTIDA, e não apagada: as nove seções viraram dez, com as Ligações depois
+da Jornada.
+
 ## A mídia de um cliente, tipo no WhatsApp (06/11)
 
 Pedido da equipe (Maria Nicolly), com a foto de uma conversa, repassado pelo

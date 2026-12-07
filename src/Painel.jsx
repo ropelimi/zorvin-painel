@@ -332,6 +332,49 @@ function bolhaDaRespostaAutomatica(r, convId) {
   });
 }
 
+/** A LIGAÇÃO (script 087 da ponte, 07/12) vira um marco da conversa, como no
+ *  WhatsApp Web: "Ligação de voz feita · 4 min · Rodrigo", ou "não atendida".
+ *  Lida do registro das ligações, e não de `mensagens`: ela não é mensagem,
+ *  não vai ao cliente e não mexe na fila de espera. A hora é a do começo. */
+function bolhaDaLigacao(r, convId) {
+  return ({
+    id: "lig-" + r.id,
+    conversa_id: convId,
+    origem: "ligacao",
+    tipo: "texto",
+    texto: "",
+    criado_em: r.iniciada_em,
+    _direcao: r.direcao === "entrada" ? "entrada" : "saida",
+    _desfecho: r.desfecho || "em_andamento",
+    _duracao: Number.isFinite(Number(r.duracao_s)) && r.duracao_s != null ? Number(r.duracao_s) : null,
+    _quem: r.quem || null,
+  });
+}
+/** A duração por extenso, curta: "45 s", "4 min", "1 h 05 min". */
+function duracaoDaLigacao(s) {
+  if (s == null) return "";
+  if (s < 60) return `${s} s`;
+  const min = Math.round(s / 60);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min`;
+}
+/** A frase da ligação. Quem ligou ou atendeu vem pelo nome de hoje. */
+function textoDaLigacao(m, nomeDeHoje) {
+  const quem = m._quem ? (nomeDeHoje(m._quem, null) || "alguém da equipe") : null;
+  const feita = m._direcao === "saida";
+  const base = feita ? "Ligação de voz feita" : "Ligação de voz recebida";
+  let txt;
+  if (m._desfecho === "atendida") txt = `${base}${m._duracao != null ? ` · ${duracaoDaLigacao(m._duracao)}` : ""}`;
+  else if (m._desfecho === "em_andamento") txt = `${base} · em andamento`;
+  else if (m._desfecho === "ocupado") txt = feita ? "Ligação de voz · ocupado" : "Ligação de voz recebida · linha ocupada";
+  else if (m._desfecho === "recusada") txt = feita ? "Ligação de voz recusada pelo cliente" : "Ligação de voz recebida e recusada";
+  else if (m._desfecho === "falhou") txt = "Ligação de voz · não completou";
+  else txt = feita ? "Ligação de voz não atendida" : "Ligação de voz perdida";
+  return quem ? `${txt} · ${quem}` : txt;
+}
+// O BANCO SEM O SCRIPT 087: perguntado uma vez por sessão.
+let SEM_LIGACOES = false;
+
 // O BANCO SEM O SCRIPT 021: perguntado uma vez por sessão, e não a cada
 // conversa aberta — a mesma régua de `TEM_NOME_DO_CADASTRO`.
 let SEM_RESPOSTAS_AUTOMATICAS = false;
@@ -450,6 +493,7 @@ function marcosNaJanela(marcos, desde) {
  *  um marco mais velhos que a janela pularia tudo o que fica entre eles. */
 function ehDeMensagens(m) {
   return Boolean(m) && m.origem !== "nota" && m.origem !== "automatica" && m.origem !== "marco" && m.origem !== "ensaio"
+    && m.origem !== "ligacao"
     && !m._filaId && !String(m.id || "").startsWith("temp-") && !String(m.id || "").startsWith("fila-");
 }
 const porHora = (a, b) => new Date(a.criado_em) - new Date(b.criado_em);
@@ -2935,6 +2979,21 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{textoDoMarco(m, nomeDeHoje)}</span>
             <span style={{ flexShrink: 0, opacity: 0.85 }}>· {horaCurta(m.criado_em)}</span>
           </div>
+        ) : m.origem === "ligacao" ? (
+          // A LIGAÇÃO (script 087) — no meio da conversa, como no WhatsApp
+          // Web: não é mensagem de ninguém, não tem menu e não foi ao cliente.
+          <div data-ligacao-na-conversa={m._desfecho} data-ligacao-direcao={m._direcao}
+               title={m._desfecho === "atendida" ? "Ligação pelo Zorvin. A duração conta do atendimento ao fim."
+                 : "Ligação pelo Zorvin que não chegou a ser atendida."}
+               style={{ alignSelf: "center", display: "inline-flex", alignItems: "center", gap: 6,
+                        maxWidth: "92%", boxSizing: "border-box", background: C.bubbleIn,
+                        color: m._desfecho === "atendida" || m._desfecho === "em_andamento" ? C.textSecondary : C.erroTexto,
+                        fontSize: 12, fontWeight: 500, padding: "5px 12px",
+                        borderRadius: 8, boxShadow: "0 1px 0.5px rgba(0,0,0,.15)", margin: "8px 0" }}>
+            <Phone size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
+            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{textoDaLigacao(m, nomeDeHoje)}</span>
+            <span style={{ flexShrink: 0, opacity: 0.85 }}>· {horaCurta(m.criado_em)}</span>
+          </div>
         ) : m.origem === "ensaio" ? (
           // O ENSAIO DO QUAZAR À NOITE (script 055): o que ele teria
           // respondido, no meio e tracejado — não saiu para o cliente.
@@ -4863,7 +4922,8 @@ export default function Painel({ sessao }) {
   const ligarParaAConversa = (cv) => {
     if (!cv || !telefoneRef.current) return;
     telefoneRef.current.ligarPara({ numero: cv.contato?.numero, nome: nomeDoContato(cv.contato) || "",
-                                   foto: cv.contato?.foto_url || null, conversaId: cv.id });
+                                   foto: cv.contato?.foto_url || null, conversaId: cv.id,
+                                   contatoId: cv.contato_id || null, advogadoId: cv.advogado_id || null });
   };
   const cabecalhoApertado  = !estreito && larguraDaConversa - FILA_ESCRITA - JA_TRATEI_ESCRITO - LIGAR_NA_FILA < NOME_MINIMO;
   const cabecalhoRecolhido = !estreito && larguraDaConversa - FILA_EM_ICONES - JA_TRATEI_EM_ICONE - LIGAR_NA_FILA < NOME_MINIMO;
@@ -9074,6 +9134,10 @@ export default function Painel({ sessao }) {
     const pedidoDosEnsaios = SEM_ENSAIO_DO_QUAZAR ? null
       : supabase.from("zorvin_quazar_noturno").select("*").eq("conversa_id", convId)
           .in("status", ["pronta", "calada"]).order("criada_em", { ascending: true }).limit(50).then((r) => r);
+    // AS LIGAÇÕES DA CONVERSA (script 087), ao mesmo tempo.
+    const pedidoDasLigacoes = SEM_LIGACOES ? null
+      : supabase.from("zorvin_ligacoes").select("*").eq("conversa_id", convId)
+          .order("iniciada_em", { ascending: true }).limit(300).then((r) => r);
     // OS PROTOCOLOS DA CONVERSA (script 028), uma quinta ida, ao mesmo tempo.
     // Sem a coluna da situação na lista, nem se pergunta.
     const pedidoDosMarcos = SEM_ATENDIMENTOS || SITUACAO_NO_BANCO === false ? null
@@ -9246,6 +9310,23 @@ export default function Painel({ sessao }) {
       } catch (e) { anotarFalhaDeLeitura("ensaios", `o ensaio do ${NOME_DO_ASSISTENTE}`, e); }
     }
 
+    // AS LIGAÇÕES. A tabela que falta (o 087 não rodou) cala; a falha vai
+    // para a faixa âmbar: "nenhuma ligação" no lugar de "não consegui ler"
+    // apagaria do histórico a ligação que aconteceu.
+    let ligacoes = [];
+    if (pedidoDasLigacoes) {
+      try {
+        const { data: ligs, error: erroLigs } = await pedidoDasLigacoes;
+        if (erroLigs) {
+          if (semATabela(erroLigs)) SEM_LIGACOES = true;
+          else anotarFalhaDeLeitura("ligacoes", "as ligações desta conversa", erroLigs);
+        } else {
+          limparFalhaDeLeitura("ligacoes");
+          ligacoes = (ligs || []).map((r) => bolhaDaLigacao(r, convId));
+        }
+      } catch (e) { anotarFalhaDeLeitura("ligacoes", "as ligações desta conversa", e); }
+    }
+
     // OS MARCOS DOS PROTOCOLOS. A tabela que falta (o 028 não rodou) cala; a
     // leitura que falha por outro motivo vai para a faixa âmbar, como as notas
     // — "nenhum protocolo" no lugar de "não consegui ler" apagaria da tela a
@@ -9268,7 +9349,8 @@ export default function Painel({ sessao }) {
     // com a mensagem do cliente tem a MESMA hora dela, e o marco tem de ficar
     // em cima da mensagem que o abriu, e não embaixo.
     const desdeDaJanela = maisAntigas && recentes.length ? recentes[0].criado_em : null;
-    const juntas = [...marcosNaJanela(marcos, desdeDaJanela), ...recentes, ...notas, ...naoSairam, ...automaticas, ...ensaios]
+    const juntas = [...marcosNaJanela(marcos, desdeDaJanela), ...recentes, ...notas, ...naoSairam, ...automaticas, ...ensaios,
+                    ...ligacoes.filter((l) => !desdeDaJanela || new Date(l.criado_em) >= new Date(desdeDaJanela))]
       .sort(porHora);
     // Se troquei de conversa enquanto esta busca estava em andamento, descarta o
     // resultado — senão as mensagens da conversa antiga sobrescreveriam a atual.
@@ -9372,6 +9454,34 @@ export default function Painel({ sessao }) {
     setMensagens((prev) => [...prev.filter((m) => m.origem !== "automatica"), ...bolhas]
       .sort((a, b) => new Date(a.criado_em) - new Date(b.criado_em)));
   }, []);
+  // ------------------------------------------------------------
+  //  AS LIGAÇÕES, RELIDAS (script 087)
+  //
+  //  A ligação feita desta guia termina e entra no histórico da conversa
+  //  aberta na hora: o registro avisa (`zorvin-ligacao-registrada`), e só as
+  //  ligações são relidas. A ligação de um colega aparece na próxima abertura.
+  // ------------------------------------------------------------
+  const relerLigacoes = useCallback(async (convId) => {
+    if (SEM_LIGACOES || !convId) return;
+    let resposta;
+    try {
+      resposta = await supabase.from("zorvin_ligacoes").select("*")
+        .eq("conversa_id", convId).order("iniciada_em", { ascending: true }).limit(300);
+    } catch (e) { resposta = { error: e }; }
+    const { data, error } = resposta || {};
+    if (error) {
+      if (semATabela(error)) SEM_LIGACOES = true;
+      return;
+    }
+    if (conversaIdRef.current !== convId) return;
+    const bolhas = (data || []).map((r) => bolhaDaLigacao(r, convId));
+    setMensagens((prev) => [...prev.filter((m) => m.origem !== "ligacao"), ...bolhas].sort(porHora));
+  }, []);
+  useEffect(() => {
+    const aoRegistrar = () => { relerLigacoes(conversaIdRef.current); };
+    window.addEventListener("zorvin-ligacao-registrada", aoRegistrar);
+    return () => window.removeEventListener("zorvin-ligacao-registrada", aoRegistrar);
+  }, [relerLigacoes]);
   // ------------------------------------------------------------
   //  OS MARCOS DOS PROTOCOLOS, RELIDOS
   //

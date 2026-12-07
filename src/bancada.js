@@ -1476,6 +1476,9 @@ const TABELAS = {
   // 2026 em diante).
   zorvin_fora_do_horario: [],
   zorvin_respostas_automaticas: [],
+  // AS LIGAÇÕES (script 087 da ponte): começam VAZIAS. Quem grava é o
+  // navegador de quem liga; cada prova planta as suas pela `__SEMENTE`.
+  zorvin_ligacoes: [],
   // O ENSAIO DO QUAZAR À NOITE (script 055 da ponte): começa VAZIO. Quem
   // escreve é a ponte; cada prova planta as suas pela `__SEMENTE`.
   zorvin_quazar_noturno: [],
@@ -1718,6 +1721,12 @@ function situacaoDoDesfeito(t) {
 }
 /** A guarda — `zorvin_situacao_guardada`. Da tela, só o Reabrir: devolve o
  *  erro do banco (42501) ou, para cada linha reaberta, o protocolo novo. */
+/** O gatilho do 087 (`zorvin_ligacao_confere`), na bancada. */
+function gatilhoDaLigacao(l) {
+  if (l.terminada_em && (!l.desfecho || l.desfecho === "em_andamento")) l.desfecho = l.atendida_em ? "atendida" : "nao_atendida";
+  l.duracao_s = l.atendida_em && l.terminada_em
+    ? Math.max(0, Math.round((new Date(l.terminada_em) - new Date(l.atendida_em)) / 1000)) : null;
+}
 function guardaDaSituacao(linhas, patch) {
   const novos = new Map();
   for (const l of linhas) {
@@ -2427,6 +2436,11 @@ function consulta(tabela) {
         ...(PADRAO_DE_DATA[tabela] ? { [PADRAO_DE_DATA[tabela]]: agoraDaGravacao } : {}),
         ...r,
       }));
+      // O GATILHO DO 087: quem liga é sempre quem entrou.
+      if (tabela === "zorvin_ligacoes") {
+        const eu0 = (TABELAS.usuarios || [])[0] || {};
+        for (const n of novos) { n.quem = eu0.id || null; n.desfecho = n.desfecho || "em_andamento"; gatilhoDaLigacao(n); }
+      }
       const tab = TABELAS[tabela] || (TABELAS[tabela] = []);
       // AS COLUNAS DO `onConflict`, quando o painel as declara.
       //
@@ -2782,6 +2796,9 @@ function consulta(tabela) {
           const iaAntes = { motivo: l.ia_motivo, leu: l.ia_leu_ate };
           const textoAntes = l.texto;
           Object.assign(l, patch);
+          // O GATILHO DO 087: a duração conta do atendimento ao fim, e o fim
+          // sem desfecho dito vale atendida (com atendimento) ou não atendida.
+          if (tabela === "zorvin_ligacoes") gatilhoDaLigacao(l);
           if (reabertas && reabertas.has(l)) l.protocolo = reabertas.get(l);
           // O GATILHO DO 044: a tela é gente, e gente não escreve o motivo
           // nem a leitura da IA; e quem muda a etapa apaga o motivo dela.
@@ -4432,6 +4449,68 @@ export const supabase = {
         por_dia: [...dias.values()].sort((a, b) => a.quando.localeCompare(b.quando)),
         total_registros: agora.length, registros,
       }, error: null };
+    }
+
+    // AS LIGAÇÕES (script 087 da ponte, 07/12), pela régua da função do
+    // banco: as do período, de quem administra todas e de quem atende só as
+    // suas; o telefone e o departamento recortam. `__SEM_LIGACOES` é o banco
+    // sem o 087; `__LIGACOES_FALHA`, a função que tropeça. Cada pergunta fica
+    // em `__LIGACOES_PEDIDAS`.
+    if (nome === "zorvin_relatorio_ligacoes") {
+      (globalThis.__LIGACOES_PEDIDAS = globalThis.__LIGACOES_PEDIDAS || []).push({ ...(args || {}) });
+      if (globalThis.__SEM_LIGACOES) {
+        return { data: null, error: { code: "PGRST202", message: "Could not find the function public.zorvin_relatorio_ligacoes" } };
+      }
+      if (globalThis.__LIGACOES_FALHA) {
+        return { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } };
+      }
+      await espera(30);
+      const eu = TABELAS.usuarios[0] || {};
+      const soMeu = !eu.admin;
+      const quem = soMeu ? eu.id || null : (args && args.p_quem) || null;
+      const fuso = (args && args.p_fuso) || "America/Sao_Paulo";
+      const diaDe = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+      const t1 = args && args.p_ate ? new Date(args.p_ate).getTime() : Date.now();
+      const t0 = args && args.p_desde ? new Date(args.p_desde).getTime() : t1 - 30 * 86400e3;
+      const tel = (args && args.p_telefone) || null, dep = (args && args.p_departamento) || null;
+      const adv = new Map(ADVOGADOS.map((a) => [String(a.id), a]));
+      const nomeDe = new Map([...(TABELAS.usuarios || []), ...(TABELAS.equipe || [])].map((u) => [String(u.id), u.nome]));
+      const ok = (l, a, b) => {
+        const q = new Date(l.iniciada_em).getTime();
+        if (q < a || q >= b) return false;
+        if (quem && String(l.quem) !== String(quem)) return false;
+        if (tel && String(l.advogado_id) !== String(tel)) return false;
+        if (dep && String((adv.get(String(l.advogado_id)) || {}).departamento_id) !== String(dep)) return false;
+        return true;
+      };
+      const mediana = (v) => { if (!v.length) return null; const o = [...v].sort((x, y) => x - y); const m = Math.floor(o.length / 2); return o.length % 2 ? o[m] : (o[m - 1] + o[m]) / 2; };
+      const somar = (l) => {
+        const at = l.filter((x) => x.desfecho === "atendida");
+        const seg = at.map((x) => Number(x.duracao_s) || 0);
+        return { feitas: l.filter((x) => x.direcao !== "entrada").length, recebidas: l.filter((x) => x.direcao === "entrada").length,
+                 atendidas: at.length, nao_atendidas: l.filter((x) => ["nao_atendida", "ocupado", "recusada"].includes(x.desfecho)).length,
+                 segundos: seg.reduce((a, b) => a + b, 0), media_s: seg.length ? seg.reduce((a, b) => a + b, 0) / seg.length : null,
+                 mediana_s: mediana(seg) };
+      };
+      const todas = TABELAS.zorvin_ligacoes || [];
+      const agora = todas.filter((l) => ok(l, t0, t1));
+      const antes = todas.filter((l) => ok(l, t0 - (t1 - t0), t0));
+      const dias = new Map();
+      for (const l of agora) {
+        const d = diaDe(new Date(l.iniciada_em).getTime());
+        const x = dias.get(d) || { dia: d, ligacoes: 0, atendidas: 0, nao_atendidas: 0, segundos: 0 };
+        x.ligacoes += 1;
+        if (l.desfecho === "atendida") { x.atendidas += 1; x.segundos += Number(l.duracao_s) || 0; }
+        else if (["nao_atendida", "ocupado", "recusada"].includes(l.desfecho)) x.nao_atendidas += 1;
+        dias.set(d, x);
+      }
+      const porPessoa = [...new Set(agora.map((l) => String(l.quem)))].map((id) => {
+        const l = agora.filter((x) => String(x.quem) === id);
+        return { id, nome: nomeDe.get(id) || "(sem nome)", ligacoes: l.length, ...somar(l) };
+      }).sort((a, b) => b.ligacoes - a.ligacoes || String(a.nome).localeCompare(String(b.nome)));
+      return { data: { so_meu: soMeu, desde: new Date(t0).toISOString(), ate: new Date(t1).toISOString(),
+                       total: somar(agora), antes: somar(antes),
+                       por_dia: [...dias.values()].sort((a, b) => a.dia.localeCompare(b.dia)), por_pessoa: porPessoa }, error: null };
     }
 
     // A JORNADA DA EQUIPE (script 085 da ponte, 07/12): o que cada pessoa
