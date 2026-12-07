@@ -4434,6 +4434,116 @@ export const supabase = {
       }, error: null };
     }
 
+    // A JORNADA DA EQUIPE (script 085 da ponte, 07/12): o que cada pessoa
+    // fez a cada meia hora, pela régua da função do banco (as mensagens que
+    // ela mandou, sem as automáticas, e os cliques de Finalizar; a conversa
+    // arquivada não conta). `__SEM_JORNADA` é o banco sem o 085;
+    // `__JORNADA_FALHA`, a função que tropeça. Cada pergunta fica em
+    // `__JORNADAS_PEDIDAS`, com os argumentos.
+    if (nome === "zorvin_relatorio_jornada") {
+      (globalThis.__JORNADAS_PEDIDAS = globalThis.__JORNADAS_PEDIDAS || []).push({ ...(args || {}), em: Date.now() });
+      if (globalThis.__SEM_JORNADA) {
+        return { data: null, error: { code: "PGRST202", message: "Could not find the function public.zorvin_relatorio_jornada" } };
+      }
+      if (globalThis.__JORNADA_FALHA) {
+        return { data: null, error: { code: "57014", message: "canceling statement due to statement timeout" } };
+      }
+      await espera(40);
+      const eu = TABELAS.usuarios[0] || {};
+      const soMeu = !eu.admin;
+      const quem = soMeu ? eu.id || null : (args && args.p_quem) || null;
+      const fuso = (args && args.p_fuso) || "America/Sao_Paulo";
+      const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: fuso, year: "numeric", month: "2-digit", day: "2-digit",
+                                                     hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+      const local = (ms) => {
+        const o = Object.fromEntries(fmt.formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
+        return { dia: `${o.year}-${o.month}-${o.day}`, min: Number(o.hour) * 60 + Number(o.minute) };
+      };
+      const t1 = args && args.p_ate ? new Date(args.p_ate).getTime() : Date.now();
+      const t0 = args && args.p_desde ? new Date(args.p_desde).getTime() : t1 - 86400e3;
+      const tMedia = t0 - 30 * 86400e3;
+      const tel = (args && args.p_telefone) || null, dep = (args && args.p_departamento) || null;
+      const conv = new Map((TABELAS.conversas || []).map((c) => [String(c.id), c]));
+      const adv = new Map(ADVOGADOS.map((a) => [String(a.id), a]));
+      const nomeDe = new Map((TABELAS.equipe || []).map((u) => [String(u.id), u.nome]));
+      const vale = (convId, q, pessoa) => {
+        const c = conv.get(String(convId));
+        if (!c || c.arquivada || q < tMedia || q > t1) return false;
+        if (tel && String(c.advogado_id) !== String(tel)) return false;
+        if (dep && String((adv.get(String(c.advogado_id)) || {}).departamento_id) !== String(dep)) return false;
+        return !quem || String(pessoa) === String(quem);
+      };
+      const ev = [];
+      for (const m of TABELAS.mensagens || []) {
+        const q = new Date(m.criado_em).getTime();
+        if (m.origem === "advogado" && m.enviado_por_id && !m.automatica && vale(m.conversa_id, q, m.enviado_por_id)) {
+          ev.push({ quem: String(m.enviado_por_id), t: q, c: String(m.conversa_id), k: "m" });
+        }
+      }
+      const vistos = new Set();
+      for (const x of TABELAS.zorvin_tratamentos || []) {
+        const q = new Date(x.quando || 0).getTime();
+        const chave = `${x.quem}|${x.quando}|${x.conversa_id}`;
+        if (x.desfeito_em || !x.quem || vistos.has(chave) || !vale(x.conversa_id, q, x.quem)) continue;
+        vistos.add(chave);
+        ev.push({ quem: String(x.quem), t: q, c: String(x.conversa_id), k: "f" });
+      }
+      ev.sort((a, b) => a.t - b.t);
+      for (const e of ev) Object.assign(e, local(e.t), { agora: e.t >= t0 });
+      const media = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+      const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+      const diasDe = (lista) => {
+        const porDia = new Map();
+        for (const e of lista) { if (!porDia.has(e.dia)) porDia.set(e.dia, []); porDia.get(e.dia).push(e); }
+        return [...porDia.entries()].sort().map(([dia, l]) => {
+          let ativo = 0, pausa = 0;
+          for (let i = 1; i < l.length; i += 1) {
+            const g = (l[i].t - l[i - 1].t) / 60000;
+            if (g <= 30) ativo += g;
+            pausa = Math.max(pausa, g);
+          }
+          return { dia, conv: new Set(l.map((e) => e.c)).size, msgs: l.filter((e) => e.k === "m").length,
+                   fin: l.filter((e) => e.k === "f").length, pl: l[0].min, ul: l[l.length - 1].min,
+                   ativo: Math.round(ativo), pausa: Math.round(pausa) };
+        });
+      };
+      const pessoas = [...new Set(ev.filter((e) => e.agora).map((e) => e.quem))].map((id) => {
+        const meus = ev.filter((e) => e.quem === id && e.agora);
+        const antes = ev.filter((e) => e.quem === id && !e.agora);
+        const dd = diasDe(meus), da = diasDe(antes);
+        const slots = {};
+        const convNoSlot = {};
+        for (const e of meus) {
+          const s = Math.floor(e.min / 30);
+          slots[s] = slots[s] || [0, 0, 0];
+          if (e.k === "m") slots[s][0] += 1; else slots[s][2] += 1;
+          (convNoSlot[s] = convNoSlot[s] || new Set()).add(`${e.dia}|${e.c}`);
+        }
+        for (const s of Object.keys(slots)) slots[s][1] = convNoSlot[s].size;
+        let mediaObj = null;
+        if (da.length) {
+          const ms = {};
+          for (const e of antes) if (e.k === "m") { const s = Math.floor(e.min / 30); ms[s] = (ms[s] || 0) + 1; }
+          for (const s of Object.keys(ms)) ms[s] = Math.round((ms[s] / da.length) * 100) / 100;
+          mediaObj = { dias: da.length, conv: Math.round(media(da.map((x) => x.conv)) * 10) / 10,
+                       msgs: Math.round(media(da.map((x) => x.msgs)) * 10) / 10, fin: Math.round(media(da.map((x) => x.fin)) * 10) / 10,
+                       ativo: Math.round(media(da.map((x) => x.ativo))), pausa: Math.round(media(da.map((x) => x.pausa))),
+                       prim: Math.round(media(da.map((x) => x.pl))), ult: Math.round(media(da.map((x) => x.ul))), slots: ms };
+        }
+        return {
+          id, nome: nomeDe.get(id) || "(sem nome)", dias: dd.length,
+          conv: new Set(meus.map((e) => e.c)).size, msgs: meus.filter((e) => e.k === "m").length,
+          fin: meus.filter((e) => e.k === "f").length,
+          ativo: dd.reduce((a, x) => a + x.ativo, 0), pausa: Math.max(0, ...dd.map((x) => x.pausa)),
+          prim: Math.round(media(dd.map((x) => x.pl))), ult: Math.round(media(dd.map((x) => x.ul))), slots,
+          por_dia: dd.map((x) => ({ dia: x.dia, conv: x.conv, msgs: x.msgs, fin: x.fin, prim: hhmm(x.pl), ult: hhmm(x.ul),
+                                    ativo: x.ativo, pausa: x.pausa })),
+          media: mediaObj,
+        };
+      }).sort((a, b) => b.conv - a.conv || b.msgs - a.msgs || a.nome.localeCompare(b.nome));
+      return { data: { so_meu: soMeu, desde: new Date(t0).toISOString(), ate: new Date(t1).toISOString(), pessoas }, error: null };
+    }
+
     // O "SUGERIR RESPOSTA" DO QUAZAR (script 060 da ponte, 18/11): as
     // pedidas (`zorvin_sugestoes`), as usadas e as escritas (`mensagens`),
     // pela régua da função do banco. `__SEM_SUGESTOES` é o banco sem o 060;
