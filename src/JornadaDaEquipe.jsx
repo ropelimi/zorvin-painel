@@ -2,8 +2,9 @@
 //  A JORNADA DA EQUIPE (07/12) — a seção do Painel de números
 //
 //  O que cada pessoa fez a cada 30 minutos, o tempo ativo, a primeira e a
-//  última ação, a maior pausa, e a comparação com a média dela nos 30 dias
-//  antes. AO VIVO: com o período chegando até hoje, a seção pergunta de novo
+//  última ação, a maior pausa, e a comparação com a média dela no período
+//  anterior, do mesmo tamanho (o 086: novembro contra outubro, um dia contra
+//  o mesmo dia da semana anterior, sete dias contra os sete antes). AO VIVO: com o período chegando até hoje, a seção pergunta de novo
 //  a cada minuto (com a aba à vista), e diz a hora da última leitura. Os
 //  filtros são os da barra do Painel (datas, pessoa, telefone, departamento).
 //
@@ -18,6 +19,7 @@ import { Titulo } from "./blocosDoPainel.jsx";
 import {
   meiasHorasDaPessoa, faixaDoGrafico, resumoDaPessoa, comparar, horaDoDia, duracao,
   rotuloDaMeiaHora, periodoAoVivo,
+  periodoDaComparacao,
 } from "./jornada.js";
 
 const CORES = {
@@ -78,6 +80,7 @@ export default function JornadaDaEquipe({ C, estilos, modo = "claro", deIso, ate
   const { carregando, erro, semFuncao, dados, em } = leitura;
   if (semFuncao && !souAdmin) return null;
   const pessoas = (dados && dados.pessoas) || [];
+  const comparacao = periodoDaComparacao(dados);
   const visiveis = todas ? pessoas : pessoas.slice(0, PRIMEIRAS);
 
   return (
@@ -91,7 +94,8 @@ export default function JornadaDaEquipe({ C, estilos, modo = "claro", deIso, ate
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
         <div style={{ ...estilos.nota, flex: "1 1 320px", minWidth: 0 }}>
           O que cada pessoa fez a cada 30 minutos (mensagens que mandou e conversas que finalizou), comparado
-          com a média dela nos 30 dias antes do período.{" "}
+          com a média dela no período anterior, do mesmo tamanho:{" "}
+          <b style={{ color: C.textPrimary }} data-jornada-comparacao>{comparacao.curto}</b>.{" "}
           {dados && dados.so_meu ? <>Aqui estão <b style={{ color: C.textPrimary }}>os seus números</b>.</> : null}
         </div>
         {aoVivo && (
@@ -135,7 +139,7 @@ export default function JornadaDaEquipe({ C, estilos, modo = "claro", deIso, ate
         // dentro do cartão) alargaria o cartão, e no celular a tela rolaria.
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }}>
           {visiveis.map((p) => (
-            <CartaoDaPessoa key={p.id} C={C} estilos={estilos} cores={cores} p={p} umDia={umDia}
+            <CartaoDaPessoa key={p.id} C={C} estilos={estilos} cores={cores} p={p} umDia={umDia} comparacao={comparacao}
                             sou={meuId != null && String(p.id) === String(meuId)}
                             mostrarDias={!umDia && pessoas.length === 1}
                             escolhida={quem != null && String(quem) === String(p.id)}
@@ -154,9 +158,9 @@ export default function JornadaDaEquipe({ C, estilos, modo = "claro", deIso, ate
   );
 }
 
-function CartaoDaPessoa({ C, estilos, cores, p, umDia, sou, mostrarDias, escolhida, aoEscolher }) {
+function CartaoDaPessoa({ C, estilos, cores, p, umDia, comparacao, sou, mostrarDias, escolhida, aoEscolher }) {
   const meias = useMemo(() => meiasHorasDaPessoa(p), [p]);
-  const resumo = useMemo(() => resumoDaPessoa(p, meias, { umDia }), [p, meias, umDia]);
+  const resumo = useMemo(() => resumoDaPessoa(p, meias, { umDia, comparacao }), [p, meias, umDia, comparacao.frase]);
   const [tabela, setTabela] = useState(false);
   const dias = Math.max(1, Number(p.dias) || 1);
   const porDia = (x) => Number(x || 0) / dias;
@@ -209,7 +213,7 @@ function CartaoDaPessoa({ C, estilos, cores, p, umDia, sou, mostrarDias, escolhi
         {[
           { nome: umDia ? "Mensagens" : "Mensagens por dia", cor: cores.msgs },
           { nome: "Finalizou", cor: cores.fin, ponto: true },
-          ...(m ? [{ nome: "Média dela (30 dias antes)", cor: C.textSecondary, traco: true },
+          ...(m ? [{ nome: `Média dela (${comparacao.curto})`, cor: C.textSecondary, traco: true },
                    { nome: "Abaixo do normal", cor: cores.abaixo, borda: cores.abaixoBorda }] : []),
         ].map((l) => (
           <span key={l.nome} style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: C.textSecondary }}>

@@ -68,8 +68,11 @@ const msg = (k, quando, por, campos = {}) => ({
 //   10:05, 13:30 (J1) → 2 conversas, 5 mensagens, 1 finalizada; tempo ativo
 //   10+10+5 = 25 min; a maior pausa 10:05→13:30 = 205 min (3 h 25 min);
 //   das 09:00 às 13:30.
-//   A média dela: 2 dias antes (há 3 e há 5 dias), 3 mensagens às 11:00 em
-//   cada → às 11:00 ela costuma mandar 3, e hoje mandou 0: abaixo do normal.
+//   A média dela é a do PERÍODO ANTERIOR (o 086): hoje é um dia, e um dia se
+//   compara com o mesmo dia da semana anterior (há 7 dias). Nele, 3
+//   mensagens às 11:00 → às 11:00 ela costuma mandar 3, e hoje mandou 0:
+//   abaixo do normal. Há 3 dias ela mandou 10 às 11:00, e esse dia NÃO entra
+//   na comparação de hoje (a régua de antes, 30 dias, o contaria).
 //   E 3 às 07:00, antes de ela chegar hoje: abaixo do normal também, mas
 //   fora do horário dela, e por isso NÃO é o ponto de atenção. A média de
 //   mensagens por dia é 6, e hoje foram 5: abaixo da média.
@@ -84,8 +87,9 @@ function semente() {
       msg("J2", as("10:00"), JEN), msg("J1", as("13:30"), JEN),
       msg("J1", as("12:00"), JEN, { automatica: true }),
       msg("J3", as("12:10"), JEN),
-      ...[3, 5].flatMap((d) => [msg("J1", as("07:00", d), JEN), msg("J1", as("07:05", d), JEN), msg("J1", as("07:10", d), JEN),
-                                msg("J1", as("11:00", d), JEN), msg("J1", as("11:05", d), JEN), msg("J1", as("11:10", d), JEN)]),
+      ...[7].flatMap((d) => [msg("J1", as("07:00", d), JEN), msg("J1", as("07:05", d), JEN), msg("J1", as("07:10", d), JEN),
+                             msg("J1", as("11:00", d), JEN), msg("J1", as("11:05", d), JEN), msg("J1", as("11:10", d), JEN)]),
+      ...Array.from({ length: 10 }, (_, i) => msg("J1", as(`11:${String(i * 3).padStart(2, "0")}`, 3), JEN)),
       msg("R1", as("08:30"), EU),
     ],
     zorvin_tratamentos: [
@@ -187,6 +191,12 @@ if (vale("1")) {
   ok("a finalização é um ponto às 10:00", q(c?.fin) === q(["20"]), q(c?.fin));
   ok("às 07:00 e às 11:00 está abaixo do normal (a média é 3, hoje 0)", q(c?.abaixo) === q(["14", "22"]), q(c?.abaixo));
   ok("a linha da média está desenhada", c?.media === true);
+  const dm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  const semanaPassada = dm(new Date(Date.parse(`${HOJE}T12:00:00-03:00`) - 7 * 86400e3).toISOString());
+  const comp = await page.$eval("[data-jornada-comparacao]", (n) => n.innerText).catch(() => "");
+  ok("a comparação é com o mesmo dia da semana anterior, e a tela diz qual", comp === semanaPassada, `${comp} / ${semanaPassada}`);
+  const leg = await page.$eval(`[data-jornada-pessoa="${JEN}"]`, (n) => n.innerText).catch(() => "");
+  ok("a legenda da média diz o período", leg.includes(`Média dela (${semanaPassada})`), leg.slice(0, 300));
   ok("o resumo diz o horário e o ponto de atenção",
      c?.resumo.includes("das 09:00 às 13:30") && c.resumo.includes("Ponto de atenção: das 11:00 às 11:30"), c?.resumo);
   // O PASSE DO MOUSE NUMA BARRA lê a meia hora.
