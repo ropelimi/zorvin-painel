@@ -34,7 +34,7 @@ export function duracao(min) {
 export const rotuloDaMeiaHora = (s) => horaDoDia(s * 30);
 
 /** As 48 meias horas de uma pessoa: o que ela fez POR DIA TRABALHADO (com um
- *  dia, é o próprio dia) e a média dela nos 30 dias antes. Dividir pelos dias
+ *  dia, é o próprio dia) e a média dela no período anterior. Dividir pelos dias
  *  é o que deixa um período de uma semana comparável com a média, que também
  *  é por dia. */
 export function meiasHorasDaPessoa(p) {
@@ -96,8 +96,20 @@ export function comparar(valor, media, { menorMelhor = false } = {}) {
   return { tom: melhor ? "bom" : "atencao", texto: `${dif > 0 ? "+" : "−"}${pct}% que a média` };
 }
 
+/** Contra qual período a média compara (o banco diz, desde o 086):
+ *  "01/10 a 31/10", ou "30/11" com um dia só. O banco do 085 não diz, e a
+ *  média dele é a dos 30 dias antes. */
+export function periodoDaComparacao(dados) {
+  const d0 = dados && dados.media_desde, d1 = dados && dados.media_ate;
+  if (!d0 || !d1) return { curto: "30 dias antes", frase: "nos 30 dias antes do período" };
+  const dm = (iso) => { const [, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}`; };
+  const curto = d0 === d1 ? dm(d0) : `${dm(d0)} a ${dm(d1)}`;
+  return { curto, frase: d0 === d1 ? `no dia ${curto}` : `de ${curto}` };
+}
+
 /** O resumo em frases, para quem lê sem olhar o gráfico. */
-export function resumoDaPessoa(p, meias, { umDia }) {
+export function resumoDaPessoa(p, meias, { umDia, comparacao } = {}) {
+  const comp = comparacao || periodoDaComparacao(null);
   if (!p) return [];
   const frases = [];
   const n = (x) => Number(x || 0).toLocaleString("pt-BR");
@@ -113,10 +125,10 @@ export function resumoDaPessoa(p, meias, { umDia }) {
     const c = comparar(porDia(p.conv), p.media.conv);
     if (c && c.tom !== "neutro") {
       frases.push(`Atendeu ${n(Math.round(porDia(p.conv)))} conversas${umDia ? "" : " por dia"}, `
-        + `${c.texto.replace("que a média", "que a média dela nos 30 dias antes")}.`);
+        + `${c.texto.replace("que a média", `que a média dela ${comp.frase}`)}.`);
     }
   } else {
-    frases.push("Sem dias trabalhados nos 30 dias antes do período: ainda não há média para comparar.");
+    frases.push(`Sem dias trabalhados ${comp.frase}: ainda não há média para comparar.`);
   }
   const trecho = trechoAbaixo(meias, p);
   if (trecho) {

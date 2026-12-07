@@ -11104,7 +11104,28 @@ em `src/jornada.js`. A conta é do banco: `zorvin_relatorio_jornada`, o script
 **`o-painel-de-gestao` foi INVERTIDA, e não apagada**: as oito seções do menu
 de imprimir e dos atalhos viraram nove, com a Jornada depois da equipe.
 
-Prova: `a-jornada-da-equipe`, 49 conferências em sete cenas, com o relógio
+### A comparação é com o período anterior, do mesmo tamanho (07/12)
+
+Pedido do Rodrigo, com a foto da Jornada: *"A média não deve ser dos últimos
+30 dias, tem que ser proporcional com os dias que estão filtrados. Por
+exemplo, se eu filtrar pelo mês de novembro, deve ter comparação com o mês de
+outubro. Comparação deve ser justa."* A regra é do banco (script 086 da
+ponte), e a resposta diz as datas (`media_desde`, `media_ate`):
+
+| o período | se compara com |
+|---|---|
+| começa no dia 1º de um mês | os mesmos meses antes: novembro → outubro; o ano → o ano anterior; de 1º a 7/12 → de 1º a 7/11 |
+| menos de 7 dias | os mesmos dias da semana anterior: hoje (segunda) → a segunda passada |
+| 7 dias ou mais | os mesmos tantos dias logo antes |
+
+- **A tela diz contra o quê** (`periodoDaComparacao`, em `jornada.js`): na
+  frase do alto (`data-jornada-comparacao`, "01/10 a 31/10"), na legenda
+  ("Média dela (01/10 a 31/10)") e no resumo. Com o banco do 085, que não diz
+  as datas, "30 dias antes", como era;
+- **a conta continua por dia trabalhado**: um mês de 31 dias se compara com
+  um de 30 sem vantagem.
+
+Prova: `a-jornada-da-equipe`, 54 conferências em sete cenas (a comparação com o mesmo dia da semana anterior, e o dia de três dias atrás que não entra), com o relógio
 parado às 14h de hoje em São Paulo e a semente sozinha na bancada: hoje (os
 números contra a conta feita à mão, as barras, a finalização, a faixa abaixo
 do normal, o resumo, o mouse e a tabela); ao vivo (pergunta de novo sozinha,

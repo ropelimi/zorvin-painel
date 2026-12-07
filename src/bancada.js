@@ -4461,7 +4461,34 @@ export const supabase = {
       };
       const t1 = args && args.p_ate ? new Date(args.p_ate).getTime() : Date.now();
       const t0 = args && args.p_desde ? new Date(args.p_desde).getTime() : t1 - 86400e3;
-      const tMedia = t0 - 30 * 86400e3;
+      // O PERÍODO DA COMPARAÇÃO (o 086): o dia 1º → os mesmos meses antes;
+      // menos de 7 dias → os mesmos dias da semana anterior; senão, os
+      // mesmos tantos dias logo antes.
+      const tMedia = t0 - 800 * 86400e3;
+      const dU = (iso) => new Date(`${iso}T00:00:00Z`);
+      const iso = (d) => d.toISOString().slice(0, 10);
+      const maisDias = (x, n) => { const d = dU(x); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+      const fimDoMes = (a, m) => iso(new Date(Date.UTC(a, m + 1, 0)));
+      const menosMeses = (x, n) => {
+        const [a, m, d] = x.split("-").map(Number);
+        const alvo = new Date(Date.UTC(a, m - 1 - n, 1));
+        const ultimo = Number(fimDoMes(alvo.getUTCFullYear(), alvo.getUTCMonth()).slice(8));
+        return iso(new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth(), Math.min(d, ultimo))));
+      };
+      const d0 = local(t0).dia;
+      let d1 = local(Math.max(t0, t1 - 1)).dia;
+      let md0, md1;
+      if (d0.slice(8) === "01") {
+        const [a0, m0] = d0.split("-").map(Number), [a1, m1] = d1.split("-").map(Number);
+        const n = (a1 * 12 + m1) - (a0 * 12 + m0) + 1;
+        md0 = menosMeses(d0, n);
+        md1 = d1 === fimDoMes(a1, m1 - 1) ? fimDoMes(new Date(Date.UTC(a1, m1 - 1 - n, 1)).getUTCFullYear(), new Date(Date.UTC(a1, m1 - 1 - n, 1)).getUTCMonth())
+                                          : menosMeses(d1, n);
+      } else {
+        const len = Math.round((dU(d1) - dU(d0)) / 86400e3) + 1;
+        if (len < 7) { md0 = maisDias(d0, -7); md1 = maisDias(d1, -7); }
+        else { md0 = maisDias(d0, -len); md1 = maisDias(d0, -1); }
+      }
       const tel = (args && args.p_telefone) || null, dep = (args && args.p_departamento) || null;
       const conv = new Map((TABELAS.conversas || []).map((c) => [String(c.id), c]));
       const adv = new Map(ADVOGADOS.map((a) => [String(a.id), a]));
@@ -4490,6 +4517,9 @@ export const supabase = {
       }
       ev.sort((a, b) => a.t - b.t);
       for (const e of ev) Object.assign(e, local(e.t), { agora: e.t >= t0 });
+      for (let i = ev.length - 1; i >= 0; i -= 1) {
+        if (!ev[i].agora && !(ev[i].dia >= md0 && ev[i].dia <= md1)) ev.splice(i, 1);
+      }
       const media = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
       const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
       const diasDe = (lista) => {
@@ -4541,7 +4571,8 @@ export const supabase = {
           media: mediaObj,
         };
       }).sort((a, b) => b.conv - a.conv || b.msgs - a.msgs || a.nome.localeCompare(b.nome));
-      return { data: { so_meu: soMeu, desde: new Date(t0).toISOString(), ate: new Date(t1).toISOString(), pessoas }, error: null };
+      return { data: { so_meu: soMeu, desde: new Date(t0).toISOString(), ate: new Date(t1).toISOString(),
+                        media_desde: md0, media_ate: md1, pessoas }, error: null };
     }
 
     // O "SUGERIR RESPOSTA" DO QUAZAR (script 060 da ponte, 18/11): as
