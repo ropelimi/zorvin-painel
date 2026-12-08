@@ -28,7 +28,7 @@
 //   4. assunto que não carregou é "não carregado", e não "removido" — e abrir
 //      o histórico de novo relê a lista; o assunto apagado de verdade continua
 //      "assunto removido".
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirSecoesDoHistorico } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -139,6 +139,8 @@ async function abrirHistorico(page, { antes = null } = {}) {
   // ATÉ O "LEVANTANDO…" SAIR. Sem a ponte, o caminho de reserva lê a lista de
   // conversas e duas pontas por telefone, cada uma com o atraso da bancada.
   for (let i = 0; i < 40 && /Levantando/.test(await textoDoHistorico(page)); i++) await page.waitForTimeout(200);
+  // As seções do histórico nascem recolhidas (08/12).
+  await abrirSecoesDoHistorico(page);
   await page.waitForTimeout(300);
   return true;
 }
@@ -247,6 +249,7 @@ console.log("\nO assunto que não carregou não vira \"assunto removido\"");
   await page.waitForTimeout(400);
   await botao.click();
   await page.waitForTimeout(1800);
+  await abrirSecoesDoHistorico(page);
   const depois = await chips();
   ok("reaberto o histórico, o assunto aparece pelo nome", depois.includes("ACORDOS"), JSON.stringify(depois));
   ok('e o apagado de verdade continua "assunto removido"', depois.includes("assunto removido"), JSON.stringify(depois));

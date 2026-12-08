@@ -374,6 +374,12 @@ function textoDaLigacao(m, nomeDeHoje) {
 }
 // O BANCO SEM O SCRIPT 087: perguntado uma vez por sessão.
 let SEM_LIGACOES = false;
+// As seções do Histórico de atendimento que a pessoa abriu, enquanto a página
+// estiver aberta (a régua das seções da ficha, `secoesAbertas`). Nascem todas
+// recolhidas.
+let secoesDoHistoricoAbertas = [];
+// Quantas ligações do cliente o histórico lê (as mais recentes).
+const TETO_DAS_LIGACOES_NO_HISTORICO = 100;
 
 // O BANCO SEM O SCRIPT 021: perguntado uma vez por sessão, e não a cada
 // conversa aberta — a mesma régua de `TEM_NOME_DO_CADASTRO`.
@@ -3877,6 +3883,17 @@ export default function Painel({ sessao }) {
   // "Histórico de atendimento": quem falou com este cliente, quando e por qual
   // telefone do escritório. `null` = fechado.
   const [historico, setHistorico] = useState(null);
+  // AS SEÇÕES DO HISTÓRICO ABERTAS (08/12, pedido do Rodrigo: "deixar
+  // minimizado cada parte, com a possibilidade de maximizar igual funciona a
+  // tela da Ficha no Vantoro"). Nascem recolhidas, e a escolha vale enquanto
+  // a página estiver aberta, como as seções da ficha (`secoesDoHistoricoAbertas`).
+  const [secoesDoHistorico, setSecoesDoHistorico] = useState(() => new Set(secoesDoHistoricoAbertas));
+  const alternarSecaoDoHistorico = (id) => setSecoesDoHistorico((atual) => {
+    const nova = new Set(atual);
+    if (nova.has(id)) nova.delete(id); else nova.add(id);
+    secoesDoHistoricoAbertas = [...nova];
+    return nova;
+  });
   const [mensagens, setMensagens] = useState([]);
   const [seletorAberto, setSeletorAberto] = useState(false);
   const [verArquivadas, setVerArquivadas] = useState(() => Boolean(fotoDaRecarga && fotoDaRecarga.arquivadas)); // exibindo a lista de arquivadas
@@ -4748,6 +4765,31 @@ export default function Painel({ sessao }) {
   const departamentosRef = useRef(null); // seletor de departamento (fecha ao clicar fora)
 
   const C = TEMAS[modo];
+  // A SEÇÃO DO HISTÓRICO, recolhível como as da ficha (08/12): a setinha, o
+  // título e o número ao lado, e o conteúdo só com ela aberta. É uma função
+  // que desenha, e não um componente declarado aqui dentro: um componente
+  // novo a cada desenho seria trocado inteiro pelo React a cada tecla.
+  const secaoDoHistorico = (id, titulo, contagem, conteudo, marcas = {}) => {
+    const aberta = secoesDoHistorico.has(id);
+    return (
+      <div data-secao-historico={id} data-aberta={aberta ? "sim" : "nao"} {...marcas}
+           style={{ borderTop: `1px solid ${C.divider}` }}>
+        <button type="button" data-secao-historico-botao={id} aria-expanded={aberta}
+                onClick={() => alternarSecaoDoHistorico(id)}
+                style={{ display: "flex", alignItems: "center", gap: 6, width: "100%", border: "none",
+                         background: "transparent", color: C.textPrimary, cursor: "pointer",
+                         padding: "11px 0", fontSize: 13, fontWeight: 600, textAlign: "left", font: "inherit" }}>
+          {aberta ? <ChevronDown size={15} color={C.textSecondary} style={{ flexShrink: 0 }} />
+                  : <ChevronRight size={15} color={C.textSecondary} style={{ flexShrink: 0 }} />}
+          <span style={{ flex: 1, minWidth: 0, fontSize: 13, fontWeight: 600 }}>{titulo}</span>
+          {contagem != null && contagem !== "" && (
+            <span data-secao-historico-contagem style={{ fontSize: 11.5, color: C.textSecondary, fontWeight: 400 }}>{contagem}</span>
+          )}
+        </button>
+        {aberta && <div style={{ paddingBottom: 12 }}>{conteudo}</div>}
+      </div>
+    );
+  };
   const estreito = largura < 768; // layout de celular: mostra lista OU conversa
   // O ESPELHO DO LAYOUT, refeito a cada desenho. Efeitos que reagem à troca
   // de conversa precisam saber se estamos no celular, e pôr `estreito` nas
@@ -8490,7 +8532,41 @@ export default function Painel({ sessao }) {
     // conversa com ele aberto, e a resposta atrasada da anterior pintaria o
     // histórico de um cliente na tela de outro.
     setHistorico({ contatoId, carregando: true, linhas: [], erro: "", parcial: false, alteracoes: [],
-                   tratados: { carregando: true, grupos: [], erro: "" } });
+                   tratados: { carregando: true, grupos: [], erro: "" },
+                   ligacoes: SEM_LIGACOES ? null : { carregando: true, lista: [], erro: "" } });
+
+    // AS LIGAÇÕES DESTE CLIENTE (08/12, pedido do Rodrigo: "O histórico das
+    // ligações precisa aparecer em Histórico de atendimento"). Direto do
+    // banco, pelo contato, em todos os telefones: a regra de acesso do 087
+    // deixa quem administra ler todas, e quem atende as suas e as das
+    // conversas que vê. Numa promessa à parte, como as alterações.
+    //  - sem a tabela (o 087 não rodou), a seção não aparece;
+    //  - a leitura que falha é dita, com o código, e não vira "nenhuma".
+    if (!SEM_LIGACOES) {
+      supabase.from("zorvin_ligacoes")
+        .select("*")
+        .eq("contato_id", contatoId)
+        .order("iniciada_em", { ascending: false })
+        .limit(TETO_DAS_LIGACOES_NO_HISTORICO + 1)
+        .then(({ data, error }) => {
+          if (error) {
+            if (semATabela(error)) {
+              SEM_LIGACOES = true;
+              setHistorico((h) => (h && h.contatoId === contatoId ? { ...h, ligacoes: null } : h));
+              return;
+            }
+            console.error("[zorvin] falha ao ler as ligações do contato", error);
+            setHistorico((h) => (h && h.contatoId === contatoId
+              ? { ...h, ligacoes: { carregando: false, lista: [], erro: comOCodigo("Não consegui ler as ligações deste cliente.", error, "leitura das ligações") } } : h));
+            return;
+          }
+          const todas = data || [];
+          setHistorico((h) => (h && h.contatoId === contatoId
+            ? { ...h, ligacoes: { carregando: false, erro: "",
+                                  lista: todas.slice(0, TETO_DAS_LIGACOES_NO_HISTORICO),
+                                  cortado: todas.length > TETO_DAS_LIGACOES_NO_HISTORICO } } : h));
+        });
+    }
 
     // O HISTÓRICO DE ALTERAÇÕES, direto do banco. É do escritório inteiro e
     // não passa pela ponte: são linhas do Zorvin, não do Vantoro, e a regra de
@@ -21333,11 +21409,8 @@ export default function Painel({ sessao }) {
                 propósito: pode haver alteração de cadastro num cliente com
                 quem ninguém trocou mensagem ainda, e naquele bloco a lista
                 sairia com um "ninguém enviou mensagem" e mais nada. */}
-            {!historico.carregando && !!(historico.alteracoes || []).length && (
-              <div style={{ marginBottom: 18 }}>
-                <div style={{ fontSize: 11, color: C.textSecondary, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", marginBottom: 8 }}>
-                  Alterações ({historico.alteracoes.length})
-                </div>
+            {!historico.carregando && !!(historico.alteracoes || []).length && secaoDoHistorico("alteracoes", "Alterações", historico.alteracoes.length, (
+              <>
                 {historico.alteracoes.map((a, i) => (
                   <div key={i} style={{ display: "flex", gap: 9, marginBottom: 10 }}>
                     <div style={{ marginTop: 2 }}><Avatar nome={a.autor || "equipe"} size={28} /></div>
@@ -21362,8 +21435,8 @@ export default function Painel({ sessao }) {
                     </div>
                   </div>
                 ))}
-              </div>
-            )}
+              </>
+            ))}
 
             {/* "JÁ TRATEI" — o que a equipe já resolveu com este cliente.
                 Antes da lista de telefones e fora do bloco dela, pelo mesmo
@@ -21373,11 +21446,9 @@ export default function Painel({ sessao }) {
                 `tratados === null` é o banco sem o script 005: aí o recurso
                 não existe, e a seção não aparece. Ver
                 `carregarTratadosDoHistorico`. */}
-            {!!historico.tratados && (
-              <div data-historico-ja-tratei style={{ marginBottom: 18 }}>
-                <div style={{ fontSize: 11, color: C.textSecondary, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", marginBottom: 8 }}>
-                  Já tratei{historico.tratados.carregando ? "" : ` (${historico.tratados.grupos.length})`}
-                </div>
+            {!!historico.tratados && secaoDoHistorico("ja-tratei", "Já tratei",
+              historico.tratados.carregando ? "…" : (historico.tratados.erro ? "!" : historico.tratados.grupos.length), (
+              <>
                 {historico.tratados.carregando && (
                   <div style={{ fontSize: 13, color: C.textSecondary }}>Levantando…</div>
                 )}
@@ -21468,8 +21539,61 @@ export default function Painel({ sessao }) {
                     Mostrando só os mais recentes. O relatório do Painel tem o resto.
                   </div>
                 )}
-              </div>
-            )}
+              </>
+            ), { "data-historico-ja-tratei": "" })}
+
+            {/* AS LIGAÇÕES (08/12, script 087 da ponte): as deste cliente, em
+                todos os telefones, a mais recente primeiro. `ligacoes === null`
+                é o banco sem o 087: aí a seção não aparece. */}
+            {!!historico.ligacoes && secaoDoHistorico("ligacoes", "Ligações",
+              historico.ligacoes.carregando ? "…" : (historico.ligacoes.erro ? "!"
+                : `${historico.ligacoes.lista.length}${historico.ligacoes.cortado ? "+" : ""}`), (
+              <>
+                {historico.ligacoes.carregando && (
+                  <div style={{ fontSize: 13, color: C.textSecondary }}>Levantando…</div>
+                )}
+                {!!historico.ligacoes.erro && (
+                  <div data-historico-ligacoes-erro style={{ fontSize: 13, color: C.erroTexto, lineHeight: 1.5 }}>
+                    {historico.ligacoes.erro}
+                  </div>
+                )}
+                {!historico.ligacoes.carregando && !historico.ligacoes.erro && !historico.ligacoes.lista.length && (
+                  <div data-historico-sem-ligacoes style={{ fontSize: 13, color: C.textSecondary, lineHeight: 1.5 }}>
+                    Nenhuma ligação com este cliente pelo Zorvin ainda.
+                  </div>
+                )}
+                {historico.ligacoes.lista.map((r) => {
+                  const m = bolhaDaLigacao(r, r.conversa_id);
+                  const completou = m._desfecho === "atendida" || m._desfecho === "em_andamento";
+                  const tel = advogados.find((a) => String(a.id) === String(r.advogado_id));
+                  return (
+                    <div key={r.id} data-ligacao-no-historico={m._desfecho} data-ligacao-direcao={m._direcao}
+                         style={{ display: "flex", gap: 9, marginBottom: 11 }}>
+                      <div style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, marginTop: 1,
+                                    display: "flex", alignItems: "center", justifyContent: "center",
+                                    background: C.listActive, color: completou ? C.textSecondary : C.erroTexto }}>
+                        <Phone size={14} aria-hidden="true" />
+                      </div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 13.5, lineHeight: 1.45, color: completou ? C.textPrimary : C.erroTexto,
+                                      overflowWrap: "anywhere" }}>
+                          {textoDaLigacao(m, nomeDeHoje)}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: C.textSecondary, marginTop: 2 }}>
+                          {dataHoraDe(r.iniciada_em)}
+                          {tel ? <> · por {comNumero(tel)}</> : null}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+                {historico.ligacoes.cortado && (
+                  <div style={{ fontSize: 11.5, color: C.textSecondary, lineHeight: 1.5 }}>
+                    Mostrando as {TETO_DAS_LIGACOES_NO_HISTORICO} mais recentes. O Painel de números tem o resto.
+                  </div>
+                )}
+              </>
+            ))}
 
             {!historico.carregando && !historico.erro && (() => {
               // SÓ COM AS DUAS PONTAS (auditoria de 28/10). Com uma só, a que
@@ -21492,11 +21616,8 @@ export default function Painel({ sessao }) {
               // escrito para o cliente — e o cliente que ninguém respondeu
               // ainda, cuja conversa é justamente a que precisa ser aberta,
               // ficava sem botão nenhum (22/10).
-              const porTelefone = historico.linhas.length > 0 && (
-                <div style={{ borderTop: `1px solid ${C.divider}`, paddingTop: 14 }}>
-                  <div style={{ fontSize: 11, color: C.textSecondary, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", marginBottom: 8 }}>
-                    Por telefone ({historico.linhas.length})
-                  </div>
+              const porTelefone = historico.linhas.length > 0 && secaoDoHistorico("telefones", "Por telefone", historico.linhas.length, (
+                <>
                   {historico.linhas.map((l) => (
                     <div key={l.conversaId} style={{ border: `1px solid ${C.divider}`, borderRadius: 10, padding: "9px 11px", marginBottom: 8 }}>
                       <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 4 }}>
@@ -21554,13 +21675,14 @@ export default function Painel({ sessao }) {
                       em alguns segundos para ver o escritório inteiro.
                     </div>
                   )}
-                </div>
-              );
+                </>
+              ));
 
               if (!comEnvio.length) {
                 return (
                   <>
-                    <div style={{ fontSize: 13.5, color: C.textSecondary, lineHeight: 1.6, marginBottom: porTelefone ? 14 : 0 }}>
+                    {secaoDoHistorico("mensagens", "Mensagens enviadas", semLeitura ? "!" : 0, (
+                    <div style={{ fontSize: 13.5, color: C.textSecondary, lineHeight: 1.6 }}>
                       {/* A LEITURA QUE FALHOU NÃO VIRA "NINGUÉM ENVIOU" (auditoria de 28/10). */}
                       {semLeitura ? "Não consegui ler o que o escritório enviou a este cliente. "
                                     + "Feche e abra o histórico de novo daqui a pouco." : <>
@@ -21572,6 +21694,7 @@ export default function Painel({ sessao }) {
                             : " não há conversa com ele em nenhum telefone do escritório.")}
                       </>}
                     </div>
+                    ))}
                     {porTelefone}
                   </>
                 );
@@ -21597,14 +21720,18 @@ export default function Painel({ sessao }) {
               };
               return (
                 <>
-                  <Marco rotulo="Primeira mensagem enviada" l={primeira} msg={primeira.primeira} />
-                  <Marco rotulo="Última mensagem enviada" l={ultima} msg={ultima.ultima} />
-                  {semLeitura > 0 && (
-                    <div style={{ fontSize: 12, color: C.erroTexto, lineHeight: 1.5, marginBottom: 14 }}>
-                      Não consegui ler as mensagens de {semLeitura === 1 ? "um telefone" : `${semLeitura} telefones`}:
-                      a primeira ou a última podem estar lá.
-                    </div>
-                  )}
+                  {secaoDoHistorico("mensagens", "Mensagens enviadas", "primeira e última", (
+                    <>
+                      <Marco rotulo="Primeira mensagem enviada" l={primeira} msg={primeira.primeira} />
+                      <Marco rotulo="Última mensagem enviada" l={ultima} msg={ultima.ultima} />
+                      {semLeitura > 0 && (
+                        <div style={{ fontSize: 12, color: C.erroTexto, lineHeight: 1.5, marginBottom: 14 }}>
+                          Não consegui ler as mensagens de {semLeitura === 1 ? "um telefone" : `${semLeitura} telefones`}:
+                          a primeira ou a última podem estar lá.
+                        </div>
+                      )}
+                    </>
+                  ))}
                   {porTelefone}
                 </>
               );

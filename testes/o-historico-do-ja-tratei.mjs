@@ -33,7 +33,7 @@
 // importam aqui (a marcação obrigatória, o desfazer do último clique, a espera
 // ORIGINAL que volta, o banco que recusa).
 // ------------------------------------------------------------
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirSecoesDoHistorico } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -186,6 +186,8 @@ async function abrirHistorico(page, nome) {
   if (!(await botao.count())) return false;
   await botao.first().click();
   await page.waitForTimeout(1500);
+  // As seções do histórico nascem recolhidas (08/12).
+  await abrirSecoesDoHistorico(page);
   return true;
 }
 
@@ -208,7 +210,9 @@ console.log("\nO histórico da cliente mostra o que foi tratado, em todos os tel
   const regs = await registros(page);
   ok("três registros: um clique com dois assuntos conta UM", regs.length === 3,
      `vieram ${regs.length}: ${regs.map((r) => r.assuntos.join("+")).join(" | ")}`);
-  ok("o título diz o mesmo número", /Já tratei \(3\)/i.test(await textoDaSecao(page)));
+  // Desde 08/12 a seção é uma sanfona: o número vem ao lado do título.
+  ok("o título diz o mesmo número",
+     (await page.locator(`${S} [data-secao-historico-contagem]`).first().innerText().catch(() => "")).trim() === "3");
   ok("o registro de outro cliente não entra",
      !regs.some((r) => r.texto.includes("OUTRO CLIENTE")) && regs.length <= 3);
 

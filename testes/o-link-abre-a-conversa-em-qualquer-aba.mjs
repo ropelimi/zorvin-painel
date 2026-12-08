@@ -23,7 +23,7 @@
 //   * e a conversa aparece na lista da aba, e não só à direita;
 //   * e o "Abrir neste telefone" do histórico do cliente, que é outra porta
 //     para o mesmo lugar — e tinha o mesmo defeito.
-import { abrirNavegador, ENDERECO } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirSecoesDoHistorico } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -181,6 +181,8 @@ for (const chave of casos) {
      `topo "${antes.topo.slice(0, 60)}"`);
   await page.locator('button[title^="Histórico de atendimento"]').first().click({ timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(2000);
+  // As seções do histórico nascem recolhidas (08/12).
+  await abrirSecoesDoHistorico(page);
   const botao = page.locator('button:has-text("Abrir neste telefone")');
   const botoes = await botao.count();
   ok("histórico: oferece abrir no Arquivo", botoes === 1, `botões: ${botoes}`);
