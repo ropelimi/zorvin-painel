@@ -4051,6 +4051,44 @@ que falha; quem não administra; e o celular a 390. `o-painel-de-gestao` foi
 INVERTIDA, e não apagada: as nove seções viraram dez, com as Ligações depois
 da Jornada.
 
+### O histórico mostra as ligações, e cada parte se recolhe (08/12)
+
+Pedido do Rodrigo, com a foto da ficha: *"O histórico das ligações precisa
+aparecer em "Histórico de atendimento", e aproveita para deixar minimizado
+cada parte, com a possibilidade de maximinar igual funciona a tela da Ficha
+no Vantoro."*
+
+| a seção (`data-secao-historico`) | o número ao lado |
+|---|---|
+| Alterações (`alteracoes`, só quando há) | quantas |
+| Já tratei (`ja-tratei`, com `data-historico-ja-tratei`) | quantos cliques; "…" lendo, "!" na falha |
+| **Ligações** (`ligacoes`) | quantas; "+" no teto de 100, "!" na falha |
+| Mensagens enviadas (`mensagens`: a primeira e a última) | "primeira e última", ou 0 |
+| Por telefone (`telefones`) | quantos |
+
+- **Todas nascem recolhidas**, com a setinha, o título e o número
+  (`secaoDoHistorico`, o cabeçalho das seções da ficha). O botão "Mídia,
+  links e documentos" continua no alto, como botão;
+- **a seção aberta continua aberta** ao fechar e abrir o histórico, enquanto
+  a página estiver aberta (`secoesDoHistoricoAbertas`, a régua das seções da
+  ficha);
+- **as ligações** são as do cliente em todos os telefones
+  (`zorvin_ligacoes` por `contato_id`, script 087 da ponte), a mais recente
+  primeiro, com o texto da pílula da conversa (`textoDaLigacao`), a data e o
+  telefone; a que não completou em vermelho (`data-ligacao-no-historico`).
+  A regra de acesso do 087 decide o que cada pessoa vê. **Sem a tabela, a
+  seção não aparece; a leitura que falha é dita com o código**, e não vira
+  "nenhuma ligação";
+- **as provas que liam o histórico abrem as seções antes**
+  (`abrirSecoesDoHistorico`, em `testes/navegador.mjs`), como a pessoa faria.
+  A conferência de `o-historico-do-ja-tratei` que lia "Já tratei (3)" no
+  título passou a ler o número ao lado.
+
+Prova: `o-historico-mostra-as-ligacoes`, 43 conferências em seis cenas
+(recolhidas, abrir e fechar, a ordem e o texto, lembrada ao reabrir, sem a
+tabela e com a leitura falhando, sem ligação, o celular a 390). As
+sabotagens das seções nascendo abertas e da ordem contrária são pegas.
+
 ## A mídia de um cliente, tipo no WhatsApp (06/11)
 
 Pedido da equipe (Maria Nicolly), com a foto de uma conversa, repassado pelo

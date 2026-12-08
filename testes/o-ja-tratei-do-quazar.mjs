@@ -21,7 +21,7 @@
 //      banco fechou sem ninguém), e não uma linha sem nome;
 //   6. e a tabela da equipe NÃO ganha o Quazar: ela compara pessoas, e o que
 //      ele fez não entra na mediana de ninguém.
-import { abrirNavegador, ENDERECO, abrirATela } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, abrirATela, abrirSecoesDoHistorico } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -156,7 +156,7 @@ console.log("\nNo histórico da cliente, o registro sem pessoa é do Quazar");
     await linha.first().click();
     await page.waitForTimeout(900);
     const botao = page.locator('button[title^="Histórico de atendimento"]');
-    if (await botao.count()) { await botao.first().click(); await page.waitForTimeout(1500); abriu = true; }
+    if (await botao.count()) { await botao.first().click(); await page.waitForTimeout(1500); await abrirSecoesDoHistorico(page); abriu = true; }
   }
   ok("o histórico abre", abriu);
   const S = "[data-historico-ja-tratei]";

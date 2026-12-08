@@ -206,3 +206,31 @@ export async function tituloDoQuem(page) {
   }
   return t;
 }
+
+/** AS SEÇÕES DO HISTÓRICO NASCEM RECOLHIDAS (08/12): abre as que estiverem
+ *  fechadas, clicando no cabeçalho de cada uma, como a pessoa faria. Com
+ *  nomes, só essas. Espera o histórico terminar de carregar antes (as seções
+ *  aparecem conforme as leituras chegam), e devolve quantas abriu. */
+export async function abrirSecoesDoHistorico(page, ids = null) {
+  for (let i = 0; i < 40; i++) {
+    const carregando = await page.evaluate(() => {
+      const t = [...document.querySelectorAll("span")].find((s) => s.textContent === "Histórico de atendimento");
+      const painel = t?.parentElement?.parentElement;
+      return !painel || /Levantando…/.test(painel.innerText);
+    }).catch(() => true);
+    if (!carregando) break;
+    await page.waitForTimeout(150);
+  }
+  let abertas = 0;
+  const seletor = ids
+    ? ids.map((id) => `[data-secao-historico="${id}"][data-aberta="nao"] > [data-secao-historico-botao]`).join(", ")
+    : '[data-secao-historico][data-aberta="nao"] > [data-secao-historico-botao]';
+  for (let i = 0; i < 12; i++) {
+    const botao = page.locator(seletor).first();
+    if (!(await botao.count())) break;
+    await botao.click({ timeout: 3000 }).catch(() => {});
+    await page.waitForTimeout(80);
+    abertas++;
+  }
+  return abertas;
+}

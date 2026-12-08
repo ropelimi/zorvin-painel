@@ -31,7 +31,7 @@
 //      telefone, nem a janela aberta: um clique mudo é indistinguível de um
 //      clique quebrado.
 // ------------------------------------------------------------
-import { abrirNavegador, ENDERECO, guiaQueAbre } from "./navegador.mjs";
+import { abrirNavegador, ENDERECO, guiaQueAbre, abrirSecoesDoHistorico } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
 const ok = (nome, cond, det = "") => {
@@ -201,6 +201,8 @@ async function abrirPeloHistorico(page, { antesDoClique = null } = {}) {
   await page.waitForTimeout(900);
   if (!(await clicar(page, 'button[title^="Histórico de atendimento"]'))) return "o botão do histórico não apareceu";
   await page.waitForTimeout(1500);
+  // As seções do histórico nascem recolhidas (08/12): abre-se a do telefone.
+  await abrirSecoesDoHistorico(page);
   const botao = page.locator("button", { hasText: "Abrir neste telefone" });
   if (!(await botao.count())) return "o histórico não ofereceu abrir no outro telefone";
   if (antesDoClique) await antesDoClique();

@@ -2121,6 +2121,10 @@ function consulta(tabela) {
         || (tabela === "zorvin_copiloto" && globalThis.__SEM_COPILOTO)
         // A CONTA GUARDADA DA NVOIP (script 082) que ainda não rodou: "não existe".
         || (tabela === "zorvin_linha_de_ligacao" && globalThis.__SEM_LINHA_GUARDADA)
+        // O REGISTRO DAS LIGAÇÕES (script 087) que ainda não rodou: a conversa
+        // e o Histórico de atendimento leem a tabela, e sem ela não há o que
+        // mostrar (08/12).
+        || (tabela === "zorvin_ligacoes" && globalThis.__SEM_LIGACOES)
         // O COPILOTO QUE APRENDE (script 050) que ainda não rodou: as duas
         // tabelas respondem "não existe", e as seções da aba somem.
         || (/^zorvin_copiloto_(licoes|aprendido)$/.test(tabela) && globalThis.__SEM_COPILOTO_QUE_APRENDE)
