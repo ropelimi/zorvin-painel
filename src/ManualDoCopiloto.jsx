@@ -36,7 +36,7 @@ import { VozDoQuazar } from "./VozDoQuazar.jsx";
 //  departamento e telefone (`AprendizadoDoCopiloto.jsx`, script 050).
 // ============================================================
 
-const TETO = 8000;
+const TETO = 40000;
 
 function quandoFoi(iso) {
   const d = new Date(iso);

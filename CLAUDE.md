@@ -8606,7 +8606,7 @@ copiloto lê, e o **manual** numa caixa grande. Só aparece com o script 024
 o código, e não vira caixa vazia** — salvar uma caixa vazia por cima apagaria
 o manual que existe e não chegou. **Salvar relê do banco** (a "última
 alteração" vem do gatilho do 024), a recusa calada da RLS é dita como recusa,
-a recusa com erro leva o código, e acima de 8000 caracteres o botão não liga.
+a recusa com erro leva o código, e acima de 8000 caracteres o botão não liga (desde 08/12, 40 mil: o manual da UNG não cabia em 8 mil; a regra do banco e a leitura da ponte acompanham, script 088).
 
 **A bancada** tem `zorvin_copiloto` com o começo do modelo, `__SEM_COPILOTO`
 para o banco sem o 024, e imita o gatilho (quem mudou e quando) — sem isso,

@@ -352,9 +352,9 @@ const naTabela = (page) => page.evaluate(() => ((globalThis.__TABELAS.zorvin_cop
   ok("e relê do banco: a última alteração passa a ser a de agora",
      /última alteração em 13\/10\/2026, 09:00/.test(await texto(page.locator("[data-manual-quando]"))),
      q(await texto(page.locator("[data-manual-quando]"))));
-  await manual(page).fill("a".repeat(8001));
+  await manual(page).fill("a".repeat(40001));
   await page.waitForTimeout(150);
-  ok("acima de 8000 caracteres, não salva — e a conta diz por quê",
+  ok("acima de 40000 caracteres, não salva — e a conta diz por quê",
      (await page.locator("[data-manual-salvar]").first().isDisabled().catch(() => false))
      && /passou do limite/.test(await texto(page.locator("[data-manual-conta]"))));
   ok("nenhum estouro na aba", estouros.length === 0, estouros.join(" | "));
