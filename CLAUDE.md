@@ -6718,6 +6718,36 @@ telefone, nenhuma regra de acompanhamento. O funil de etapas estava parado.
 
 As seções abaixo, do funil de etapas, são a história.
 
+### As seis etapas, numa tela premium (09/12)
+
+Pedido do Rodrigo, com a foto dos seis ícones da lista: *"O funil (quadro
+Kanban) precisa ter essas 6 etapas. Crie uma tela premium para o Kanban."*
+
+| coluna (`data-coluna-do-quadro`) | o que entra |
+|---|---|
+| Novas, Em Atendimento, Finalizadas | as abas, pela `situacao`, como antes |
+| **Não lidas** | as de Em Atendimento com mensagem por ler (a régua do ícone, 09/12) |
+| **Falha** | as conversas cuja última mensagem nossa não saiu (`conversasComFalha`, a conta do ícone, recortada pelos responsáveis) |
+| **Arquivadas** | a pasta de arquivadas, só onde ela existe (`comArquivada`) |
+
+- **A ordem, os nomes e as cores são os dos ícones** (`ETAPAS_DO_QUADRO` e
+  `CORES_DAS_ETAPAS`, em `abasDaSituacao.js`): o ícone da lista e a coluna
+  não podem divergir. O número de cada coluna é o do ícone dela;
+- **no alto, a faixa das etapas** (`data-faixa-das-etapas`): um cartão por
+  etapa com o ícone e o número, e o clique leva até a coluna; embaixo, a
+  barra (`data-barra-das-etapas`) com as quatro que são lugares (Novas, Em
+  Atendimento, Finalizadas e Arquivadas), na proporção de cada uma;
+- **as colunas** têm 288 pontos (86% da tela no celular), a faixa de cor da
+  etapa, o ícone, a explicação e o número; carregando, três cartões
+  esqueleto; vazia, o ícone e a frase; o cartão da Falha diz "mensagem não
+  saiu" (`data-falha-no-cartao`);
+- **o cartão sobe um pouco sob o mouse**, e não sobe com o menos movimento;
+- **uma conversa pode estar em duas colunas** (Em Atendimento e Não lidas;
+  uma das três abas e Falha): as duas últimas são filtros, como os ícones;
+- **a seção é `position: relative`**: o "Carregando…" escondido, com
+  `position: absolute`, escapava do quadro que rola e alargava a página do
+  celular (medido: 1331 pontos numa tela de 390).
+
 Prova: `o-funil-e-o-quadro-das-abas`, 55 conferências em seis cenas: as
 colunas e os cartões (a arquivada e a conversa vazia de fora, o número da
 aba); o clique, o Esc, a Lista e a escolha guardada; os responsáveis; a
