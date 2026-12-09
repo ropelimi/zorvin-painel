@@ -15,7 +15,8 @@ import {
   Bold, Italic, Strikethrough, Code, ListOrdered, List, Quote, Volume2,
   ListChecks, Undo2, UserCheck, SquareKanban, CircleCheck, RotateCcw,
   Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
-  Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown
+  Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown,
+  Bot,
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -24,7 +25,8 @@ import { numeroCanonico, chaveDoNumero, porQueNaoRecebeWhatsApp, daParaChamar,
 import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
-import { useTemVantoro } from "./temVantoro.js";
+import { useTemVantoro, useTemCaptacao } from "./temVantoro.js";
+import FichaDoContato from "./FichaDoContato.jsx";
 import { useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
          avisoNaTelaLigado, guardarAvisoNaTela } from "./avisos.js";
@@ -93,6 +95,8 @@ const TITULO_DO_QUAZAR_NA_BOLHA = `Resposta automática do ${NOME_DO_ASSISTENTE}
 // public/vanda.svg. Como imagem, e não SVG embutido: os ids dos gradientes dela
 // não esbarram nos de outro desenho da tela.
 const TITULO_DA_VANDA_NA_BOLHA = "Aviso automático, enviado sozinho pela Vanda, a IA do Vantoro (aviso de audiência): ninguém da equipe o escreveu.";
+// SEM VANTORO (09/12, o Zorvin Padrão): a mensagem automática não é da Vanda.
+const TITULO_DA_AUTOMATICA_NA_BOLHA = "Mensagem automática, enviada sozinha pelo Zorvin: ninguém da equipe a escreveu.";
 function RostoDaVanda({ tamanho }) {
   // No Natal (01/12), a Vanda de gorro: o mesmo desenho, com o gorro por cima
   // (public/vanda-natal.svg). Mudou o vanda.svg, muda o de Natal junto.
@@ -3275,7 +3279,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 <div data-autor-automatico={quem.automatica ? "" : undefined}
                      data-autor-quazar={quem.quazar ? "" : undefined}
                      title={quem.quazar ? TITULO_DO_QUAZAR_NA_BOLHA : quem.automatica
-                      ? TITULO_DA_VANDA_NA_BOLHA
+                      ? (quem.generica ? TITULO_DA_AUTOMATICA_NA_BOLHA : TITULO_DA_VANDA_NA_BOLHA)
                       : quem.aparelho
                       ? "Saiu pelo aplicativo do WhatsApp, fora do Zorvin — o WhatsApp não diz qual atendente escreveu."
                       : "Rótulo do histórico importado, e não uma pessoa do escritório."}
@@ -3284,7 +3288,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                               // (24/11): o cinza de sempre dava 3,3:1 sobre o
                               // verde escuro do tema escuro.
                               fontWeight: 600, color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 }}>
-                  {quem.quazar ? <RostoDoAssistente tamanho={14} /> : quem.automatica ? <RostoDaVanda tamanho={14} /> : quem.aparelho ? <Smartphone size={12} /> : <History size={12} />}
+                  {quem.quazar ? <RostoDoAssistente tamanho={14} /> : quem.automatica ? (quem.generica ? <Bot size={12} /> : <RostoDaVanda tamanho={14} />) : quem.aparelho ? <Smartphone size={12} /> : <History size={12} />}
                   {quem.nome}
                 </div>
               ) : (
@@ -3583,9 +3587,9 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                         data-avatar-sem-autor={!quem.nome ? "" : undefined}
                         data-avatar-quazar={quem.quazar ? "" : undefined}
                         title={quem.quazar ? TITULO_DO_QUAZAR_NA_BOLHA : quem.automatica
-                          ? TITULO_DA_VANDA_NA_BOLHA
+                          ? (quem.generica ? TITULO_DA_AUTOMATICA_NA_BOLHA : TITULO_DA_VANDA_NA_BOLHA)
                           : !quem.nome ? "Quem enviou esta mensagem não ficou registrado." : quem.nome}
-                        aria-label={quem.quazar ? `${NOME_DO_ASSISTENTE}, assistente virtual` : quem.automatica ? "Vanda, aviso automático do Vantoro"
+                        aria-label={quem.quazar ? `${NOME_DO_ASSISTENTE}, assistente virtual` : quem.automatica ? (quem.generica ? "Mensagem automática" : "Vanda, aviso automático do Vantoro")
                           : !quem.nome ? "Quem enviou não ficou registrado" : quem.nome}
                         /* `border-box`: sem ele a borda somava 2 aos 28, e o
                            círculo saía maior que os rostos de gente (e
@@ -3601,7 +3605,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                         rótulo que veio da importação, e um rosto sem
                         traços para quem não ficou registrado. */}
                     {quem.quazar ? <RostoDoAssistente tamanho={24} />
-                      : quem.automatica ? <RostoDaVanda tamanho={24} />
+                      : quem.automatica ? (quem.generica ? <Bot size={14} color={C.textSecondary} /> : <RostoDaVanda tamanho={24} />)
                       : quem.aparelho ? <Smartphone size={14} color={C.textSecondary} />
                       : quem.rotulo ? <History size={14} color={C.textSecondary} />
                       : <UserRound size={14} color={C.textSecondary} />}
@@ -3852,6 +3856,12 @@ export default function Painel({ sessao }) {
   const quemSaiuRef = useRef(new Set());
 
   const temVantoro = useTemVantoro();
+  const temVantoroRef = useRef(temVantoro);
+  temVantoroRef.current = temVantoro;
+  // O SISTEMA DE ALUNOS (09/12): sem Vantoro e com ele, a ficha é a do contato.
+  const temCaptacao = useTemCaptacao();
+  const temFichaDoContato = temVantoro !== true && temCaptacao === true;
+  const temFicha = temVantoro === true || temFichaDoContato;
   // COMO ESTA INSTALAÇÃO CHAMA QUEM É DONO DE UM TELEFONE. No escritório é
   // "advogado", e sem a tabela continua sendo — ver `vocabulario.js`.
   const voc = useVocabulario();
@@ -4860,7 +4870,7 @@ export default function Painel({ sessao }) {
   //  conversa sobrando de largura.
   const larguraDaConversa = largura - 60
     - (estreito ? 0 : LARGURA_DA_LISTA)
-    - (fichaEmColuna && fichaVisivel && temVantoro === true ? 330 : 0);
+    - (fichaEmColuna && fichaVisivel && temFicha ? 330 : 0);
   // A CAIXA DE ESCREVER APERTADA (revisão do leiaute, 05/11). No computador a
   // caixa divide a linha com seis botões, e numa conversa estreita (a 768 em
   // pé, ou com a ficha em coluna numa janela pequena) sobravam uns 75 pontos:
@@ -5458,6 +5468,9 @@ export default function Painel({ sessao }) {
       return { id: null, nome: `${NOME_DO_ASSISTENTE} · assistente virtual`, foto: null, automatica: true, quazar: true };
     }
     if (m.automatica === true) {
+      // SEM VANTORO (09/12): não há Vanda nem aviso de audiência; é uma
+      // mensagem automática do próprio Zorvin (a captação de alunos, por exemplo).
+      if (temVantoroRef.current !== true) return { id: null, nome: "Mensagem automática", foto: null, automatica: true, generica: true };
       return { id: null, nome: "Aviso automático do Vantoro", foto: null, automatica: true };
     }
     const ehNota = m.origem === "nota";
@@ -18872,7 +18885,7 @@ export default function Painel({ sessao }) {
                     const quazarNoMenu = QUAZAR_NAS_MENSAGENS
                       && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DO_ASSISTENTE, "assistente virtual"));
                     // A VANDA (01/12) logo depois do Quazar, com o rosto dela.
-                    const vandaNoMenu = VANDA_NAS_MENSAGENS
+                    const vandaNoMenu = VANDA_NAS_MENSAGENS && temVantoro === true
                       && (!comPesquisa || casaComAPesquisa(pesquisa, NOME_DA_VANDA, "IA do Vantoro"));
                     const conversasDoQuazar = conversasDosAssistentes[QUAZAR_NO_FILTRO] ?? null;
                     const conversasDaVanda = conversasDosAssistentes[VANDA_NO_FILTRO] ?? null;
@@ -19851,7 +19864,7 @@ export default function Painel({ sessao }) {
               <div data-boas-festas style={{ position: "relative", display: "flex", justifyContent: "center", width: "100%" }}>
                 <CenaDeNatal meio={<>
                   <QuazarDeCorpoInteiro altura={118} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal e com um presente`} />
-                  <RostoDaVanda tamanho={54} />
+                  {temVantoro === true && <RostoDaVanda tamanho={54} />}
                 </>} />
               </div>
             ) : (
@@ -19862,7 +19875,7 @@ export default function Painel({ sessao }) {
             <Marca tamanho={22} cor={C.textPrimary} corFraca={C.textSecondary} />
             {natal && (
               <div data-boas-festas-frase style={{ position: "relative", fontSize: 15, fontWeight: 600, color: C.verdeTexto, textAlign: "center", padding: "0 16px" }}>
-                Boas festas! 🎄 O {NOME_DO_ASSISTENTE} e a Vanda desejam um feliz Natal.
+                Boas festas! 🎄 {temVantoro === true ? <>O {NOME_DO_ASSISTENTE} e a Vanda desejam</> : <>O {NOME_DO_ASSISTENTE} deseja</>} um feliz Natal.
               </div>
             )}
             <div style={{ fontSize: 14, maxWidth: 380, textAlign: "center", lineHeight: 1.5 }}>
@@ -20165,7 +20178,7 @@ export default function Painel({ sessao }) {
                     mostrar — não há cadastro, nem esteira, nem processo. Ver
                     `temVantoro.js` para o porquê de `=== true` (a falha de rede
                     MOSTRA, para o escritório não perder a ficha calado). */}
-                {temVantoro === true && (
+                {temFicha && (
                 <button onClick={() => alternarFicha(!fichaVisivel)}
                         title={fichaVisivel ? "Recolher a ficha" : "Mostrar a ficha"} data-abrir-ficha
                         style={{ ...BOTAO_ICONE, padding: 10, background: fichaVisivel ? C.listActive : "transparent" }}>
@@ -20384,11 +20397,11 @@ export default function Painel({ sessao }) {
                           da barra deixaria o caminho aberto por aqui — e o
                           menu ⋮ é justamente onde se procura o que não está à
                           vista. */}
-                      {temVantoro === true && (
+                      {temFicha && (
                       <button onClick={() => { setMenuDaConversa(false); alternarFicha(true); }}
                               data-menu-ficha
                               style={{ ...ITEM_DO_MENU, color: C.textPrimary }}>
-                        <ClipboardList size={17} color={C.textSecondary} /> Ficha no Vantoro
+                        <ClipboardList size={17} color={C.textSecondary} /> {temVantoro === true ? "Ficha no Vantoro" : "Ficha do contato"}
                       </button>
                       )}
                       {/* A MÍDIA DESTE CLIENTE (06/11): fotos, vídeos, documentos
@@ -21376,6 +21389,18 @@ export default function Painel({ sessao }) {
           }}
         />
       )}
+      {/* A FICHA DO CONTATO (09/12): sem Vantoro, com o sistema de alunos (a
+          UNG), a coluna mostra o que esse sistema sabe do contato. */}
+      {fichaVisivel && conversa && temFichaDoContato && (
+        <FichaDoContato
+          key={conversa.id}
+          conversaId={conversa.id}
+          C={C}
+          estreito={estreito}
+          sobreposta={!estreito && !fichaEmColuna}
+          onFechar={() => alternarFicha(false)}
+        />
+      )}
 
       {/* HISTÓRICO DE ATENDIMENTO — coluna ao lado da conversa, como a ficha,
           e não uma camada por cima. Por cima, ela cobria o próprio botão que a
@@ -21800,9 +21825,10 @@ export default function Painel({ sessao }) {
                   <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary, letterSpacing: 0.3 }}>NOME (não editável)</label>
                   <div style={{ marginTop: 6, marginBottom: 6, padding: "10px 12px", background: C.searchBg, borderRadius: 8, fontSize: 14, color: C.textPrimary, fontWeight: 600 }}>{meuNome}</div>
                   <div style={{ fontSize: 12.5, color: C.textSecondary, marginBottom: 18, lineHeight: 1.5 }}>
-                    É o nome do seu cadastro no Vantoro, e é ele que assina tudo o que
+                    {temVantoro === true ? <>É o nome do seu cadastro no Vantoro, e é ele que assina tudo o que
                     você envia. Para mudar, fale com quem administra: a alteração é
-                    feita lá e chega aqui na sua próxima entrada.
+                    feita lá e chega aqui na sua próxima entrada.</> : <>É o nome do seu cadastro no Zorvin, e é ele que assina tudo o que
+                    você envia. Para mudar, fale com quem administra.</>}
                   </div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary, letterSpacing: 0.3 }}>E-MAIL (não editável)</label>
                   <div style={{ marginTop: 6, marginBottom: 20, padding: "10px 12px", background: C.searchBg, borderRadius: 8, fontSize: 14, color: C.textSecondary }}>{sessao?.user?.email || "—"}</div>
