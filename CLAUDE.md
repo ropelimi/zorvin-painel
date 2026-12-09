@@ -4220,7 +4220,12 @@ o usuário quiser responder pelo outro número"*. O selo virou um botão
 conversa no telefone dela, pela porta do histórico (`verConversaDoHistorico`,
 pelo espelho `abrirOutraConversa`: a lista é `React.memo`). O telefone que a
 pessoa não alcança recebe o aviso de sempre ("Você não tem acesso a este
-telefone"). A mensagem continua sem menu. A cena 4 da prova clica no selo e
+telefone"). A mensagem continua sem menu. A cena 4 da prova clica no selo e **Discreto (09/12, o segundo
+pedido):** *"mais discreto, menor… um visual harmônico, algo premium"*. O selo
+é uma pílula baixa (16 pontos), letra de 10,5, sem sublinhado, na cor do texto
+da hora com um véu dela mesma por trás (`color-mix` com `currentColor`, que
+vale nos dois temas e nas duas bolhas); a setinha de abrir fica clara e acende
+ao passar o mouse. No celular, `data-compacto` o livra dos 40 pontos de dedo.
 confere a conversa trocada.
 
 Prova: `todas-as-conversas-do-cliente`, 20 conferências em três cenas: a

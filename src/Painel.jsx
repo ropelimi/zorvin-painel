@@ -3273,20 +3273,30 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
               const oc = m.outraConversa;
               const nome = `${oc.telefone}${oc.telefoneNumero ? ` ${oc.telefoneNumero}` : ""}`;
               const podeAbrir = !!(aoAbrirOutraConversa && oc.conversa && oc.advogado);
-              const estilo = { display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 600,
-                               color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 };
+              // DISCRETO (09/12, pedido do Rodrigo: "mais discreto, menor…
+              // um visual harmônico, algo premium"): uma pílula baixa, na cor
+              // do texto da hora com um véu dela mesma por trás (color-mix
+              // com currentColor: vale nos dois temas e nas duas bolhas),
+              // letra de 10,5, sem sublinhado. A setinha de abrir fica clara
+              // e acende ao passar o mouse.
+              const estilo = { display: "inline-flex", alignItems: "center", gap: 4, maxWidth: "100%", boxSizing: "border-box",
+                               fontSize: 10.5, fontWeight: 500, lineHeight: "16px", letterSpacing: ".01em",
+                               color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 3,
+                               padding: "0 7px", borderRadius: 999, minHeight: 0,
+                               background: "color-mix(in srgb, currentColor 9%, transparent)" };
               const conteudo = (<>
-                <Smartphone size={11} />
-                {nome}{oc.numero ? ` · cliente ${oc.numero}` : ""}
-                {podeAbrir && <ExternalLink size={10} aria-hidden="true" />}
+                <Smartphone size={10} style={{ flexShrink: 0, opacity: 0.85 }} aria-hidden="true" />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+                  {nome}{oc.numero ? ` · cliente ${oc.numero}` : ""}
+                </span>
+                {podeAbrir && <ExternalLink size={9} aria-hidden="true" data-seta-da-outra-conversa style={{ flexShrink: 0 }} />}
               </>);
               return podeAbrir ? (
-                <button type="button" data-selo-de-outra-conversa={oc.telefone} data-abrir-outra-conversa={oc.conversa}
+                <button type="button" data-compacto data-selo-de-outra-conversa={oc.telefone} data-abrir-outra-conversa={oc.conversa}
                         onClick={(e) => { e.stopPropagation(); aoAbrirOutraConversa(oc); }}
                         aria-label={`Abrir esta conversa no telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}`}
                         title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Clique para abrir essa conversa e responder por aquele número.`}
-                        style={{ ...estilo, background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit",
-                                 fontSize: 11, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2, textAlign: "left" }}>
+                        style={{ ...estilo, border: 0, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
                   {conteudo}
                 </button>
               ) : (
@@ -18421,6 +18431,14 @@ export default function Painel({ sessao }) {
           [data-compacto], [data-compacto] button, [data-compacto] input { min-height: 0 !important; }
           [data-compacto] button:has(> svg:only-child) { min-width: 0 !important; }
         }
+        /* O SELO DE OUTRA CONVERSA (09/12): a setinha clara, e o véu e a
+           setinha acendem ao passar o mouse ou com o foco do teclado. */
+        [data-abrir-outra-conversa] [data-seta-da-outra-conversa] { opacity: .55; transition: opacity .15s; }
+        [data-abrir-outra-conversa] { transition: background-color .15s; }
+        [data-abrir-outra-conversa]:hover, [data-abrir-outra-conversa]:focus-visible {
+          background: color-mix(in srgb, currentColor 17%, transparent) !important; }
+        [data-abrir-outra-conversa]:hover [data-seta-da-outra-conversa],
+        [data-abrir-outra-conversa]:focus-visible [data-seta-da-outra-conversa] { opacity: 1; }
         .sem-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         .sem-scrollbar::-webkit-scrollbar { display: none; }
 
