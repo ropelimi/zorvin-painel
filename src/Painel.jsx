@@ -678,6 +678,8 @@ let TEM_CONTAGEM_NO_BANCO = true;
 // estado, para a descoberta não mudar a função que lê a lista e pedir uma
 // segunda leitura (a lição de 25/09, em `ordenarPelaEspera`).
 let SITUACAO_NO_BANCO = null;
+// A ABA DAS NÃO LIDAS (09/12): o ícone "Não lidas" é só de Em Atendimento.
+const ABA_DAS_NAO_LIDAS = "aberto";
 // A TRANSCRIÇÃO DOS ÁUDIOS (script 015 da ponte) — a coluna existe? A lupa
 // da conversa procura nela desde 31/10; num banco sem ela, o primeiro "não
 // existe" a faz procurar só no texto, calada, e não se pergunta de novo
@@ -4035,8 +4037,16 @@ export default function Painel({ sessao }) {
   // pílula "Não lidas" e da linha "Arquivadas". Cada ícone é um lugar, como a
   // aba: "Não lidas" mostra as não lidas das três, e "Falha" as conversas cuja
   // mensagem nossa não saiu, de qualquer aba. Nelas a aba não recorta.
-  const filtroDeTodasAsAbas = filtro === "naolidas" || filtro === "falha";
-  const abaDaLista = verArquivadas || filtroDeTodasAsAbas ? null : abaSituacao;
+  //
+  // "NÃO LIDAS" É SÓ DE EM ATENDIMENTO (09/12), pedido do Rodrigo: *"As
+  // mensagens que estão em "Novas" não devem aparecer em "Não lidas", porque
+  // as "Não lidas" devem ser apenas referente a conversas já em atendimento."*
+  // O ícone conta, e a lista mostra, só as não lidas da aba Em Atendimento
+  // (`ABA_DAS_NAO_LIDAS`): o cliente novo já tem o ícone dele (Novas). A
+  // lista vai ao banco recortada por ela, como uma aba.
+  const filtroDeTodasAsAbas = filtro === "falha";
+  const abaDaLista = verArquivadas || filtroDeTodasAsAbas ? null
+    : filtro === "naolidas" ? ABA_DAS_NAO_LIDAS : abaSituacao;
   const abaDaListaRef = useRef(abaDaLista);
   useEffect(() => { abaDaListaRef.current = abaDaLista; }, [abaDaLista]);
   // DE QUAL ABA É A LISTA que está em `conversas` — a régua de `conversasDe`.
@@ -7053,6 +7063,9 @@ export default function Painel({ sessao }) {
         .eq("advogado_id", advId), escolhidosDaLista);
       if (verArquivadas) q = q.eq("arquivada", true);
       if (filtro === "naolidas") q = q.gt("nao_lidas", 0);
+      // SÓ AS DE EM ATENDIMENTO (09/12), pela régua de `abaDaLista`. Só com a
+      // coluna conhecida: perguntada num banco sem o 028, ela daria 42703.
+      if (filtro === "naolidas" && !verArquivadas && SITUACAO_NO_BANCO === true) q = q.eq("situacao", ABA_DAS_NAO_LIDAS);
       const { data, error } = await q.order("ultima_atividade", { ascending: ordem === "antigas" })
         .order("id").limit(500);
       if (cancelado || advogadoIdRef.current !== advId) return;
@@ -16204,7 +16217,8 @@ export default function Painel({ sessao }) {
   // as conversas que o tempo real muda de aba, e as que os filtros e a busca
   // trazem do banco.
   const naAba = (c) => buscandoTexto || verArquivadas || filtroDeTodasAsAbas || temSituacao !== true
-    || !Object.prototype.hasOwnProperty.call(c, "situacao") || c.situacao === abaSituacao;
+    || !Object.prototype.hasOwnProperty.call(c, "situacao")
+    || c.situacao === (filtro === "naolidas" ? ABA_DAS_NAO_LIDAS : abaSituacao);
   // OS RESPONSÁVEIS ESCOLHIDOS NO ALTO RECORTAM COMO A ABA (04/11), e pela
   // mesma régua: com busca escrita, não. Procurar um cliente e não achá-lo
   // porque ele é da Jenifer, com a Jenifer fora da escolha, seria o "nada
@@ -19241,8 +19255,9 @@ export default function Painel({ sessao }) {
             São seis lugares, e a conversa da lista está em um deles:
               Novas · Não lidas · Em Atendimento · Finalizadas · Falha · Arquivadas
             As três abas são as de sempre (script 028), recortadas pelo banco.
-            "Não lidas" e "Falha" valem para as três abas (`abaDaLista` nula), e
-            "Arquivadas" é a pasta de antes.
+            "Falha" vale para as três abas (`abaDaLista` nula); "Não lidas" é só
+            de Em Atendimento (09/12, `ABA_DAS_NAO_LIDAS`); e "Arquivadas" é a
+            pasta de antes.
 
             O NÚMERO DE CADA UM É DO BANCO, e sem número enquanto a conta não
             veio: o das abas e o das não lidas vêm de `contarAbas`, o das
@@ -19260,8 +19275,7 @@ export default function Painel({ sessao }) {
             && contagemDasAbas.responsaveis === responsaveisDaLista ? contagemDasAbas : null;
           const numeroDaAba = (k) => contagem && Number.isFinite(Number(contagem[k])) ? Number(contagem[k]) : null;
           const naoLidasTodas = temSituacao === true
-            ? (contagem && contagem.nao_lidas
-                ? ABAS_DA_SITUACAO.reduce((soma, [k]) => soma + (Number(contagem.nao_lidas[k]) || 0), 0) : null)
+            ? (contagem && contagem.nao_lidas ? (Number(contagem.nao_lidas[ABA_DAS_NAO_LIDAS]) || 0) : null)
             : (Number.isFinite(Number(naoLidasPorAdv[advogadoId])) ? Number(naoLidasPorAdv[advogadoId]) : null);
           const falhas = conversasComFalha
             ? conversasComFalha.filter((c) => !c.arquivada && passaNosResponsaveis(c, escolhidosDaLista)).length : null;
@@ -19271,10 +19285,11 @@ export default function Painel({ sessao }) {
           const irPara = (k) => {
             if (k === vista) return;
             setMenuResponsaveis(false);
-            if (k === "arquivadas") { setVerArquivadas(true); if (filtroDeTodasAsAbas) setFiltro("tudo"); return; }
+            const foraDasAbas = filtro === "naolidas" || filtro === "falha";
+            if (k === "arquivadas") { setVerArquivadas(true); if (foraDasAbas) setFiltro("tudo"); return; }
             setVerArquivadas(false);
             if (k === "naolidas" || k === "falha") { setFiltro(k); return; }
-            if (filtroDeTodasAsAbas) setFiltro("tudo");
+            if (foraDasAbas) setFiltro("tudo");
             if (k !== "tudo") setAbaSituacao(k);
           };
           const escuro = modo === "escuro";
@@ -19285,7 +19300,7 @@ export default function Painel({ sessao }) {
             ...(temSituacao === true ? [
               { k: "aguardando", Icone: Inbox, nome: NOME_DA_SITUACAO.aguardando, n: numeroDaAba("aguardando"),
                 explica: "Clientes que a equipe ainda não atendeu", alerta: numeroDaAba("aguardando") > 0 ? C.ambarTexto : null },
-              { k: "naolidas", Icone: Clock, nome: "Não lidas", n: naoLidasTodas, explica: "Conversas com mensagem por ler, em qualquer aba" },
+              { k: "naolidas", Icone: Clock, nome: "Não lidas", n: naoLidasTodas, explica: `Conversas em ${NOME_DA_SITUACAO[ABA_DAS_NAO_LIDAS]} com mensagem por ler` },
               { k: "aberto", Icone: FolderOpen, nome: NOME_DA_SITUACAO.aberto, n: numeroDaAba("aberto"),
                 explica: "Conversas já atendidas que ainda não foram finalizadas" },
               { k: "finalizado", Icone: CircleCheck, nome: NOME_DA_SITUACAO.finalizado, n: numeroDaAba("finalizado"),

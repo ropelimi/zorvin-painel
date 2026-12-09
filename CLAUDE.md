@@ -6402,14 +6402,23 @@ entrada), Não lidas (relógio), Em Atendimento (pasta), Finalizados (tique),
 dele. Sem o 028 (sem abas), os três das abas viram um "Todas".
 
 - **Cada ícone é um lugar**, como a aba: a conversa da lista está em um deles.
-  As três abas são as de sempre, recortadas pelo banco; **"Não lidas" e "Falha"
-  valem para as três abas** (`filtroDeTodasAsAbas`: `abaDaLista` fica nula); e
-  "Arquivadas" é a pasta de antes (`verArquivadas`).
+  As três abas são as de sempre, recortadas pelo banco; **"Falha" vale para as
+  três abas** (`filtroDeTodasAsAbas`: `abaDaLista` fica nula); **"Não lidas" é
+  só de Em Atendimento** desde 09/12 (ver logo abaixo); e "Arquivadas" é a
+  pasta de antes (`verArquivadas`).
+- **"Não lidas" é só de Em Atendimento (09/12)**, pedido do Rodrigo, para
+  todas as empresas: *"As mensagens que estão em "Novas" não devem aparecer em
+  "Não lidas", porque as "Não lidas" devem ser apenas referente a conversas já
+  em atendimento."* A lista vai ao banco com `situacao = aberto`
+  (`ABA_DAS_NAO_LIDAS`, uma constante só: a lista, as de fora das páginas, o
+  recorte da tela e o número), e o número é o `nao_lidas.aberto` de
+  `contarAbas`. As de Novas e as finalizadas ficam de fora. **O selo de cada
+  telefone na barra lateral continua contando todas**: lá a pergunta é outra.
 - **O número fica embaixo do ícone**: ao lado, seis ícones com três dígitos
   não cabem nos 336 pontos da coluna, nem nos 296 de um celular de 320. Acima
   de mil ele encurta ("1,2k"), e o inteiro está no `title`. O número é do
   banco, e não aparece enquanto a conta não veio: as abas e as não lidas de
-  `contarAbas` (as não lidas são a soma das três abas), as arquivadas de
+  `contarAbas` (as não lidas são as de Em Atendimento), as arquivadas de
   `arquivadasNoBanco`, a falha de `falhasNoBanco`.
 - **As cores são por tema**, mais escuras no claro, para o desenho passar de
   3:1; o número usa a letra do tema (âmbar nos Novos e vermelho na Falha, com

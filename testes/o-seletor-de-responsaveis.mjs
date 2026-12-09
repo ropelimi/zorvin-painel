@@ -329,7 +329,7 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   ok("“Em Atendimento” mostra só as conversas dela", nomes.length === 1 && nomes[0] === P.joana.nome, JSON.stringify(nomes));
   ok("os números das abas são os dela: Novas 1, Em Atendimento 1, Finalizadas 1",
      mesmasAbas(r.abas, { aguardando: 1, aberto: 1, finalizado: 1 }), JSON.stringify(r.abas));
-  ok("e “Não lidas” conta só as dela, nas três abas: 2 (Joana e Julio)", r.naoLidas === 2, String(r.naoLidas));
+  ok("e “Não lidas” conta só as dela de Em Atendimento: 1 (a Joana; o Julio está em Novas, 09/12)", r.naoLidas === 1, String(r.naoLidas));
   const ultima = (await pedidas(page)).pop() || {};
   ok("a conta foi pedida com a Jenifer, e sem as sem responsável",
      JSON.stringify(ultima.p_responsaveis) === JSON.stringify([JEN]) && ultima.p_sem_responsavel === false, JSON.stringify(ultima));
@@ -338,20 +338,20 @@ console.log("\n2. Uma pessoa: a Jenifer — a lista, cada aba e a pílula “Nã
   nomes = await nomesNaLista(page);
   r = await retrato(page);
   ok("“Novas” mostra só a dela", nomes.length === 1 && nomes[0] === P.julio.nome, JSON.stringify(nomes));
-  ok("e “Não lidas” não muda com a aba: vale para as três", r.naoLidas === 2, String(r.naoLidas));
+  ok("e “Não lidas” não muda com a aba: continua só Em Atendimento", r.naoLidas === 1, String(r.naoLidas));
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
   r = await retrato(page);
   ok("“Finalizadas” mostra só a dela", nomes.length === 1 && nomes[0] === P.jaci.nome, JSON.stringify(nomes));
-  ok("e em Finalizadas, sem não lida ali, “Não lidas” continua dizendo as das três abas", r.naoLidas === 2, String(r.naoLidas));
+  ok("e em Finalizadas “Não lidas” continua dizendo as de Em Atendimento", r.naoLidas === 1, String(r.naoLidas));
 
   // A PÍLULA LIGADA, com a escolha: só as não lidas dela.
   await irParaAba(page, "aberto");
   await clicar(page, '[data-aba="naolidas"]');
   await page.waitForTimeout(1200);
   nomes = await nomesNaLista(page);
-  ok("com “Não lidas” ligada, só as dela por ler, de todas as abas",
-     nomes.length === 2 && nomes.includes(P.joana.nome) && nomes.includes(P.julio.nome), JSON.stringify(nomes));
+  ok("com “Não lidas” ligada, só as dela por ler em Em Atendimento (a de Novas fica de fora)",
+     nomes.length === 1 && nomes.includes(P.joana.nome) && !nomes.includes(P.julio.nome), JSON.stringify(nomes));
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
