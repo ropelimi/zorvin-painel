@@ -2901,6 +2901,9 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
   // lista de mensagens e de ir ao banco buscar as anteriores; aqui só chega a
   // função, como todo o resto.
   aoIrParaCitada,
+  // O SELO DA OUTRA CONVERSA LEVA ATÉ ELA (09/12): abre a conversa de onde a
+  // mensagem veio, no telefone dela, para responder por aquele número.
+  aoAbrirOutraConversa,
   // O TRECHO DO MEIO (26/10): o id da primeira das recentes, onde a marca é
   // desenhada, e quem o carrega.
   lacunaAntesDe, buscandoMeio, aoCarregarDoMeio,
@@ -3265,15 +3268,34 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 mensagem saiu daqui, mas não por aqui. */}
             {/* DE OUTRA CONVERSA DO CLIENTE (01/12): por qual telefone, e
                 por qual número quando é outro. Só para ler: sem menu. */}
-            {m.outraConversa && (
-              <div data-selo-de-outra-conversa={m.outraConversa.telefone}
-                   title={`Mensagem da conversa do telefone ${m.outraConversa.telefone}${m.outraConversa.telefoneNumero ? ` ${m.outraConversa.telefoneNumero}` : ""}${m.outraConversa.numero ? `, com o cliente pelo número ${m.outraConversa.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
-                   style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 600,
-                            color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 }}>
+            {m.outraConversa && (() => {
+              const oc = m.outraConversa;
+              const nome = `${oc.telefone}${oc.telefoneNumero ? ` ${oc.telefoneNumero}` : ""}`;
+              const podeAbrir = !!(aoAbrirOutraConversa && oc.conversa && oc.advogado);
+              const estilo = { display: "flex", alignItems: "center", gap: 4, fontSize: 11, fontWeight: 600,
+                               color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 1 };
+              const conteudo = (<>
                 <Smartphone size={11} />
-                {m.outraConversa.telefone}{m.outraConversa.telefoneNumero ? ` ${m.outraConversa.telefoneNumero}` : ""}{m.outraConversa.numero ? ` · cliente ${m.outraConversa.numero}` : ""}
-              </div>
-            )}
+                {nome}{oc.numero ? ` · cliente ${oc.numero}` : ""}
+                {podeAbrir && <ExternalLink size={10} aria-hidden="true" />}
+              </>);
+              return podeAbrir ? (
+                <button type="button" data-selo-de-outra-conversa={oc.telefone} data-abrir-outra-conversa={oc.conversa}
+                        onClick={(e) => { e.stopPropagation(); aoAbrirOutraConversa(oc); }}
+                        aria-label={`Abrir esta conversa no telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}`}
+                        title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Clique para abrir essa conversa e responder por aquele número.`}
+                        style={{ ...estilo, background: "none", border: 0, padding: 0, cursor: "pointer", font: "inherit",
+                                 fontSize: 11, fontWeight: 600, textDecoration: "underline", textUnderlineOffset: 2, textAlign: "left" }}>
+                  {conteudo}
+                </button>
+              ) : (
+                <div data-selo-de-outra-conversa={oc.telefone}
+                     title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
+                     style={estilo}>
+                  {conteudo}
+                </div>
+              );
+            })()}
             {mostrarAutor && (
               quem.aparelho || quem.rotulo || quem.automatica ? (
                 <div data-autor-automatico={quem.automatica ? "" : undefined}
@@ -11231,6 +11253,15 @@ export default function Painel({ sessao }) {
   // bolha é a citada — que é exatamente o que a marca existe para evitar.
   // (Foi a prova que pegou: o segundo salto chegava, rolava e ficava sem marca.)
   const relogioDoDestaqueRef = useRef(null);
+  // O selo da mensagem de outra conversa abre aquela conversa (09/12), pela
+  // porta do histórico. Pelo espelho: a função muda a cada desenho, e a que
+  // desce para a lista tem de ser estável (`React.memo`).
+  const verConversaDoHistoricoRef = useRef(null);
+  verConversaDoHistoricoRef.current = verConversaDoHistorico;
+  const abrirOutraConversa = useCallback((oc) => {
+    if (oc && oc.conversa && oc.advogado && verConversaDoHistoricoRef.current)
+      verConversaDoHistoricoRef.current({ conversaId: oc.conversa, advogadoId: oc.advogado });
+  }, []);
   const irParaCitada = useCallback(async (idCitada) => {
     if (!idCitada || indoParaCitadaRef.current || !carregarAntigasRef.current) return;
     const achar = () => mensagensRef.current.find((x) => x.id_uazapi === idCitada);
@@ -20867,7 +20898,7 @@ export default function Painel({ sessao }) {
                 msgDestacada={msgDestacada} idDivisorNaoLidas={idDivisorNaoLidas}
                 lacunaAntesDe={lacuna && lacuna.conversa === conversaId ? lacuna.antesDe : null}
                 buscandoMeio={buscandoMeio} aoCarregarDoMeio={carregarDoMeio}
-                aoIrParaCitada={irParaCitada}
+                aoIrParaCitada={irParaCitada} aoAbrirOutraConversa={abrirOutraConversa}
                 reagindo={reagindo} setReagindo={setReagindo}
                 reagindoTudo={reagindoTudo} setReagindoTudo={setReagindoTudo}
                 rostoAberto={rostoAberto} setRostoAberto={setRostoAberto}
