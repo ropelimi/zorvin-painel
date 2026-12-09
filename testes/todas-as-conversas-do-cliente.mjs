@@ -157,6 +157,12 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   await abrirConversa(page, "cv-aqui");
   await page.waitForSelector("[data-abrir-outra-conversa]", { timeout: 8000 }).catch(() => {});
   const selo = page.locator('[data-abrir-outra-conversa="cv-outro-numero"]').first();
+  // DISCRETO (09/12): uma pílula baixa e de letra pequena, sem sublinhado.
+  const forma = await selo.evaluate((el) => { const c = getComputedStyle(el); const r = el.getBoundingClientRect();
+    return { altura: r.height, letra: parseFloat(c.fontSize), sublinhado: c.textDecorationLine, raio: parseFloat(c.borderTopLeftRadius) }; }).catch(() => null);
+  ok("o selo é discreto: até 18 pontos de altura, letra de 11 ou menos, sem sublinhado, arredondado",
+     Boolean(forma && forma.altura <= 18 && forma.letra <= 11 && !/underline/.test(forma.sublinhado) && forma.raio >= 8), JSON.stringify(forma));
+  if (process.env.FOTO_DO_SELO) await page.locator('[data-msg-id]', { hasText: "MENSAGEM-OUTRO-NUMERO" }).first().screenshot({ path: process.env.FOTO_DO_SELO }).catch(() => {});
   ok("o selo é um botão", (await selo.evaluate((el) => el.tagName).catch(() => "")) === "BUTTON");
   const rotulo = await selo.getAttribute("aria-label").catch(() => "");
   ok("e diz para onde leva", /Abrir esta conversa no telefone Dr\. Jorge Mesquita/.test(rotulo || "") && /97777-2222/.test(rotulo || ""), rotulo);
