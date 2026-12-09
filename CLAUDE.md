@@ -4213,6 +4213,16 @@ sempre"*.
 conversas (são de cada conversa), a lupa da conversa (procura só nesta) e
 "Carregar anteriores" das outras (vêm as 300 mais recentes de uma vez).
 
+**O selo leva até a outra conversa (09/12).** Pedido do Rodrigo: *"quero que
+de alguma forma eu possa clicar e ir para o outro número, para facilitar quando
+o usuário quiser responder pelo outro número"*. O selo virou um botão
+(`data-abrir-outra-conversa`, com o id da conversa de lá) que abre aquela
+conversa no telefone dela, pela porta do histórico (`verConversaDoHistorico`,
+pelo espelho `abrirOutraConversa`: a lista é `React.memo`). O telefone que a
+pessoa não alcança recebe o aviso de sempre ("Você não tem acesso a este
+telefone"). A mensagem continua sem menu. A cena 4 da prova clica no selo e
+confere a conversa trocada.
+
 Prova: `todas-as-conversas-do-cliente`, 20 conferências em três cenas: a
 conversa com o cliente em outro telefone e com outro número da mesma ficha (a
 ordem, os selos, sem menu, a faixa, o tempo real, desligar e guardar); a

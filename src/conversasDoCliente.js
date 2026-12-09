@@ -40,6 +40,8 @@ export function bolhaDeOutraConversa(m, conversa, { nomeDoTelefone, numeroDoTele
     id_uazapi: null,
     outraConversa: {
       conversa: m.conversa_id,
+      // O telefone dela: é por ele que o clique no selo abre a conversa (09/12).
+      advogado: (conversa && conversa.advogado_id) || null,
       telefone: nomeDoTelefone(conversa && conversa.advogado_id) || "outro telefone",
       // O número do telefone do escritório, junto do nome (pedido do Rodrigo,
       // 01/12: "Sucesso do Cliente (11) 99594-1666").

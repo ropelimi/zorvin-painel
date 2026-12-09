@@ -12,7 +12,8 @@
 //   - a faixa diz por qual telefone a resposta sai, e o botão desliga e
 //     religa; desligado fica guardado no navegador;
 //   - a mensagem nova de outra conversa do cliente entra pelo tempo real;
-//   - o cliente sem outra conversa não ganha faixa nem selo.
+//   - o cliente sem outra conversa não ganha faixa nem selo;
+//   - clicar no selo abre a conversa de onde a mensagem veio, no telefone dela.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -143,6 +144,31 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   ok("e religa", (await textosNaOrdem(page)).length === 4);
   ok("a faixa acompanha", (await page.locator('[data-todas-do-cliente="ligado"]').count()) === 1);
   ok("e a escolha fica guardada", (await page.evaluate(() => localStorage.getItem("zorvin-todas-do-cliente"))) !== "nao");
+  await ctx.close();
+}
+
+// ── Cena 4: clicar no selo abre a outra conversa (09/12) ──────────────────
+// Pedido do Rodrigo: "quero que de alguma forma eu possa clicar e ir para o
+// outro número, para facilitar quando o usuário quiser responder pelo outro
+// número".
+{
+  console.log("\n4) o selo abre a conversa de onde a mensagem veio");
+  const { ctx, page, estouros } = await abrir();
+  await abrirConversa(page, "cv-aqui");
+  await page.waitForSelector("[data-abrir-outra-conversa]", { timeout: 8000 }).catch(() => {});
+  const selo = page.locator('[data-abrir-outra-conversa="cv-outro-numero"]').first();
+  ok("o selo é um botão", (await selo.evaluate((el) => el.tagName).catch(() => "")) === "BUTTON");
+  const rotulo = await selo.getAttribute("aria-label").catch(() => "");
+  ok("e diz para onde leva", /Abrir esta conversa no telefone Dr\. Jorge Mesquita/.test(rotulo || "") && /97777-2222/.test(rotulo || ""), rotulo);
+  await selo.click().catch(() => {});
+  await page.waitForFunction(() => /Jorge/.test(document.querySelector("[data-responde-pelo]")?.textContent || ""), null, { timeout: 10000 }).catch(() => {});
+  const pelo = await page.evaluate(() => document.querySelector("[data-responde-pelo]")?.textContent || "");
+  ok("abriu a conversa no telefone dela (a resposta agora sai pelo Dr. Jorge Mesquita)", /Jorge Mesquita/.test(pelo), pelo);
+  const agora = await seloDe(page, "MENSAGEM-OUTRO-NUMERO");
+  ok("a mensagem de lá agora é desta conversa (sem selo, com o menu)", Boolean(agora && !agora.selo && agora.menu), JSON.stringify(agora));
+  const antes = await seloDe(page, "MENSAGEM-AQUI-1");
+  ok("e a da conversa de antes ganhou o selo", Boolean(antes && antes.selo), JSON.stringify(antes));
+  ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
