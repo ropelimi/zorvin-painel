@@ -106,7 +106,7 @@ export default function FichaDoContato({ conversaId, C, estreito, sobreposta = f
             {aviso && <div style={{ fontSize: 12.5, color: C.ambarTexto || C.textSecondary, marginBottom: 12, lineHeight: 1.45 }}>{aviso}</div>}
             <Campo nome="Nome" marca="nome">{aluno.nome}</Campo>
             <Campo nome="WhatsApp" marca="zap">{telefone(aluno.zap)}</Campo>
-            <Campo nome={aluno.cursos.length > 1 ? "Cursos de interesse" : "Curso de interesse"} marca="cursos">{aluno.cursos.join(" · ") || null}</Campo>
+            <Campo nome={(aluno.cursos || []).length > 1 ? "Cursos de interesse" : "Curso de interesse"} marca="cursos">{(aluno.cursos || []).join(" · ") || null}</Campo>
             <Campo nome="Turno" marca="turno">{aluno.turno}</Campo>
             <Campo nome="Nota na prova" marca="nota">{aluno.nota != null ? String(aluno.nota) : null}</Campo>
             {b && (

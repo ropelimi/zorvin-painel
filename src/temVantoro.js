@@ -79,6 +79,11 @@ const DE_NOVO_EM_MS =
 const VEZES_DE_NOVO = 4;
 
 let promessa = null;
+// O SISTEMA DE ALUNOS (09/12): a mesma resposta diz `captacao: true` quando a
+// ponte está ligada a um (a UNG). É por ela que a Ficha do contato aparece.
+// `null` enquanto não se sabe; a pergunta que falha deixa `false` (sem a
+// ponte, a ficha também não teria de onde ler).
+let captacaoLigada = null;
 let falhas = 0;
 let deNovo = null;
 // QUEM ESTÁ OLHANDO é avisado da resposta que chega depois — a do Painel foi
@@ -114,7 +119,7 @@ export function perguntarSeTemVantoro() {
     // outra coisa — erro de rede, resposta estranha, corpo sem o campo — é
     // "não consegui", e não "não tem".
     .then((corpo) => {
-      if (corpo && typeof corpo.configurado === "boolean") return corpo.configurado;
+      if (corpo && typeof corpo.configurado === "boolean") { captacaoLigada = corpo.captacao === true; return corpo.configurado; }
       throw new Error("a ponte não disse se tem Vantoro");
     })
     .catch(() => {
@@ -145,6 +150,19 @@ export function useTemVantoro() {
 // página inteira, o que é o certo em uso real — mas uma prova que abre o painel
 // com Vantoro e depois sem ele leria a primeira resposta nas duas vezes, e
 // passaria falando de outro assunto.
+/** `null` enquanto a pergunta está no ar; depois `true` com sistema de alunos. */
+export function useTemCaptacao() {
+  const [tem, setTem] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    const ler = () => { if (vivo) setTem(captacaoLigada === true); };
+    perguntarSeTemVantoro().then(ler);
+    ouvintes.add(ler);
+    return () => { vivo = false; ouvintes.delete(ler); };
+  }, []);
+  return tem;
+}
+
 export function esquecerSeTemVantoro() {
   promessa = null;
   falhas = 0;

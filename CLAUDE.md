@@ -417,6 +417,33 @@ Prova: `a-equipe-sem-vantoro`. Ela endereça as linhas da equipe por
 conversas do escritório, cheia de gente com nome de gente — procurar por texto
 acaba clicando numa conversa.
 
+## O Zorvin Padrão sem Vantoro, e a Ficha do contato (09/12)
+
+Pedido do Rodrigo: *"Onde houver a palavra Vantoro, precisa remover para a UNG
+e os próximos clientes, no nosso 'Zorvin Padrão'. E para UNG, o que seria a
+'Ficha no Vantoro', crie uma 'Ficha do contato' que são os dados dos contatos
+mesmo, puxando da integração com o sistema da UNG."*
+
+| onde | sem Vantoro (`temVantoro !== true`) |
+|---|---|
+| a mensagem automática na bolha | "Mensagem automática", com um robô (`quem.generica`), e não a Vanda nem "Aviso automático do Vantoro" |
+| a Vanda no filtro "Quem participou" | some |
+| a cena de Natal | só o Quazar ("O Quazar deseja um feliz Natal") |
+| Configurações → Perfil | "É o nome do seu cadastro no Zorvin" |
+| a ficha (o botão, o ⋮ e a coluna) | com o sistema de alunos (`captacao: true` em `/vantoro/status`, `useTemCaptacao`), a **Ficha do contato** (`FichaDoContato.jsx`); sem ele, nenhuma ficha, como antes |
+
+- **A Ficha do contato** lê `GET /captacao/ficha?conversa_id=…` da ponte: o
+  nome, o WhatsApp, os cursos, o turno, a nota, a bolsa (com os valores), a
+  situação da mensagem, o status na UNG e o texto que o aluno recebeu.
+  Quatro estados (`data-ficha-do-contato-estado`): procurando, falhou (com
+  "Tentar de novo"), vazia (o contato não é aluno) e aluno. É remontada a cada
+  conversa (`key`), e usa a mesma largura e a mesma gaveta da ficha do Vantoro.
+- **Com Vantoro, tudo como antes** (o escritório). A falha da pergunta conta
+  como "tem Vantoro" (a régua de `temVantoro.js`), e a Ficha do contato não
+  aparece.
+
+Prova: `a-ficha-do-contato`, 17 conferências.
+
 ## O que é do Vantoro some quando não há Vantoro
 
 Seis lugares da tela só existem por causa da integração. Sem Vantoro eles
