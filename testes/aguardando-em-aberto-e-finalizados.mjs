@@ -262,20 +262,19 @@ console.log("\nAs três abas separam a lista, e o número de cada uma vem do ban
   const nFz = await numeroDaAba(page, "finalizado");
   ok("o de “Finalizadas” também é o do banco, e sem alerta",
      nFz && nFz.n === conta.finalizado && nFz.n > 0 && !nFz.alerta, JSON.stringify([nFz, conta.finalizado]));
-  // INVERTIDA EM 02/12, e não apagada: "Não lidas" virou um ícone da fileira
-  // que vale para AS TRÊS ABAS (antes a pílula filtrava a lista da aba, e
-  // contava só a aba). Escrita assim, ela impede o ícone de voltar a contar só
-  // uma aba, o que diria um número e mostraria outra lista.
-  const somaNl = conta.nl.aguardando + conta.nl.aberto + conta.nl.finalizado;
+  // INVERTIDA DE NOVO EM 09/12, e não apagada: "Não lidas" é só de Em
+  // Atendimento (pedido do Rodrigo: "as Não lidas devem ser apenas referente a
+  // conversas já em atendimento"). As de Novas não contam, nem as finalizadas.
+  const somaNl = conta.nl.aberto;
   const pilula = await naoLidasDoIcone(page);
-  ok("o ícone “Não lidas” conta as não lidas das três abas, e não só as da aba aberta",
-     pilula === String(somaNl) && somaNl !== conta.nl.aberto, `${pilula} / três abas: ${somaNl} / da aba: ${conta.nl.aberto}`);
+  ok("o ícone “Não lidas” conta só as de Em Atendimento, e não as de Novas",
+     pilula === String(somaNl) && conta.nl.aguardando > 0, `${pilula} / Em Atendimento: ${somaNl} / Novas: ${conta.nl.aguardando}`);
 
   await irParaAba(page, "aguardando");
   nomes = await nomesNaLista(page);
   ok("“Novas” mostra quem ninguém atendeu", nomes.includes(ALICE) && !nomes.includes(BRUNO), JSON.stringify(nomes.slice(0, 6)));
   const pilulaAg = await naoLidasDoIcone(page);
-  ok("e o ícone “Não lidas” não muda com a aba", pilulaAg === String(somaNl), `${pilulaAg} / ${somaNl}`);
+  ok("e o ícone “Não lidas” não muda com a aba (continua só Em Atendimento)", pilulaAg === String(somaNl), `${pilulaAg} / ${somaNl}`);
   await irParaAba(page, "finalizado");
   nomes = await nomesNaLista(page);
   ok("“Finalizadas” mostra a finalizada, e só ela", nomes.length === 1 && nomes[0] === FLAVIA, JSON.stringify(nomes));
@@ -317,8 +316,8 @@ console.log("\nMarcar como lida muda o número da pílula da aba, e quem avisa �
   await page.waitForTimeout(3500);
   const conta = await contaNoBanco(page, ADV);
   const depois = await naoLidasDoIcone(page);
-  const soma = conta.nl.aguardando + conta.nl.aberto + conta.nl.finalizado;
-  ok("o ícone “Não lidas” passa a dizer a conta de agora", depois !== antes
+  const soma = conta.nl.aberto;
+  ok("o ícone “Não lidas” passa a dizer a conta de agora (só Em Atendimento)", depois !== antes
      && depois === String(soma), `${antes} → ${depois} / ${soma}`);
   await ctx.close();
 }

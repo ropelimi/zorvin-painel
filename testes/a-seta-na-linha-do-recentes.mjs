@@ -110,7 +110,7 @@ for (const [largura, altura] of [[430, 932], [393, 852], [390, 844], [375, 812],
   ok(`a ${largura}: tudo dentro da coluna`, m.dentro);
   ok(`a ${largura}: tudo pintado`, m.pintados.length === 6 && m.pintados.every(Boolean), JSON.stringify(m.pintados));
   ok(`a ${largura}: nenhum número cortado`, m.cortados.length === 6 && m.cortados.every((v) => !v), JSON.stringify(m.cortados));
-  ok(`a ${largura}: as não lidas somam as três abas (104)`, m.numero === "104", String(m.numero));
+  ok(`a ${largura}: as não lidas são só as de Em Atendimento (103: a de Novas não conta, 09/12)`, m.numero === "103", String(m.numero));
   ok(`a ${largura}: a tela não rola de lado`, !m.rola);
   ok(`a ${largura}: sem erro de JavaScript`, estouros.length === 0, estouros.join(" | "));
   await ctx.close();
@@ -123,7 +123,7 @@ console.log("\n2. Quatro dígitos a 320: o número encurta, e não corta");
   ok("uma linha só, dentro", !!m && m.linhas === 1 && m.dentro, JSON.stringify(m));
   ok("o número encurta para 1,2k", !!m && m.numero === "1,2k", String(m?.numero));
   ok("nenhum número cortado", !!m && m.cortados.length === 6 && m.cortados.every((v) => !v), JSON.stringify(m?.cortados));
-  ok("o title diz o número inteiro", !!m && /Não lidas: 1235/.test(m.title), m?.title);
+  ok("o title diz o número inteiro (só Em Atendimento)", !!m && /Não lidas: 1234/.test(m.title), m?.title);
   ok("a tela não rola de lado", !!m && !m.rola);
   await ctx.close();
 }
@@ -201,7 +201,7 @@ console.log("\n6. No computador, a mesma fileira, e nenhuma fita");
   const m = await medir(page);
   ok("os seis ícones numa linha só, dentro", !!m && m.itens === 6 && m.linhas === 1 && m.dentro, JSON.stringify(m));
   ok("a fita de antes não volta", !!m && !m.fita);
-  ok("as não lidas dizem 104", !!m && m.numero === "104", String(m?.numero));
+  ok("as não lidas dizem 103 (só Em Atendimento)", !!m && m.numero === "103", String(m?.numero));
   await abrirQuem(page);
   await page.waitForTimeout(400);
   await clicar(page, '[data-quem="JENIFER ALMEIDA"]');
