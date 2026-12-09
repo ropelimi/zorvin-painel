@@ -115,7 +115,7 @@ const TITULO_DA_SUGESTAO = {
 };
 import { BolhaDoEnsaio, bolhaDoEnsaio } from "./EnsaioDoQuazar.jsx";
 import { mensagensDepoisDoResumo, textoDoResumo, textoParaOuvir as textoDoResumoParaOuvir } from "./resumoDaConversa.js";
-import { ABAS_DA_SITUACAO, NOME_DA_SITUACAO } from "./abasDaSituacao.js";
+import { ABAS_DA_SITUACAO, NOME_DA_SITUACAO, CORES_DAS_ETAPAS } from "./abasDaSituacao.js";
 import { SEM_RESPONSAVEL, chaveDosResponsaveis, daChave, passaNosResponsaveis, recortarPelosResponsaveis,
          argumentosDaContagem, rotuloDosResponsaveis, fraseDosResponsaveis } from "./responsaveisDaLista.js";
 import { pareceAcessoVencido, pedirConferenciaDaSessao, marcarSaidaPedida, foiSaidaPedida } from "./vigiaDaSessao.js";
@@ -18439,6 +18439,9 @@ export default function Painel({ sessao }) {
           background: color-mix(in srgb, currentColor 17%, transparent) !important; }
         [data-abrir-outra-conversa]:hover [data-seta-da-outra-conversa],
         [data-abrir-outra-conversa]:focus-visible [data-seta-da-outra-conversa] { opacity: 1; }
+        .cartao-do-quadro { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+        @media (hover: hover) { .cartao-do-quadro:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(11,20,26,.12) !important; } }
+        @media (prefers-reduced-motion: reduce) { .cartao-do-quadro, .cartao-do-quadro:hover { transition: none; transform: none; } }
         .sem-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
         .sem-scrollbar::-webkit-scrollbar { display: none; }
 
@@ -19363,9 +19366,7 @@ export default function Painel({ sessao }) {
             if (k !== "tudo") setAbaSituacao(k);
           };
           const escuro = modo === "escuro";
-          const COR = escuro
-            ? { aguardando: "#fb923c", naolidas: "#e3a72f", aberto: "#6ea8fe", finalizado: "#3ecf7a", falha: "#f87171", arquivadas: "#aebac1", tudo: "#3ecf7a" }
-            : { aguardando: "#c2410c", naolidas: "#a16207", aberto: "#2563eb", finalizado: "#15803d", falha: "#dc2626", arquivadas: "#54656f", tudo: "#15803d" };
+          const COR = CORES_DAS_ETAPAS[escuro ? "escuro" : "claro"];
           const ICONES = [
             ...(temSituacao === true ? [
               { k: "aguardando", Icone: Inbox, nome: NOME_DA_SITUACAO.aguardando, n: numeroDaAba("aguardando"),
@@ -19911,6 +19912,9 @@ export default function Painel({ sessao }) {
             contagem={contagemDasAbas && contagemDasAbas.de === advogadoId && contagemDasAbas.responsaveis === responsaveisDaLista ? contagemDasAbas : null}
             selectDaConversa={`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")}), mensagens(id)`}
             comArquivada={TEM_ARQUIVADA} Avatar={Avatar} horaDe={horaDe} nomeDaPessoa={nomeDaPessoa} meuId={meuId}
+            escuro={modo === "escuro"}
+            comFalha={conversasComFalha ? conversasComFalha.filter((c) => !c.arquivada && passaNosResponsaveis(c, escolhidosDaLista)) : null}
+            totalArquivadas={Number.isFinite(Number(arquivadasDaqui.total)) ? Number(arquivadasDaqui.total) : null}
             conversaAberta={conversaId}
             aoAbrir={(c) => verConversaDoHistorico({ advogadoId: c.advogado_id, conversaId: c.id })}
             aoVoltarALista={() => mudarVistaQuadro(false)} />

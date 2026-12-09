@@ -8,7 +8,7 @@
 // alterna entre a lista e o quadro).
 //
 // Esta prova confere:
-//   1. o quadro: as três colunas são as abas, cada conversa na coluna da
+//   1. o quadro: as seis colunas são os seis ícones da lista (09/12), cada conversa na coluna da
 //      situação dela, sem a arquivada e sem a conversa que nunca teve
 //      mensagem; o número de cada coluna é o da aba;
 //   2. o clique num cartão abre a conversa, levando a lista à aba dela, e o
@@ -45,6 +45,8 @@ const C = {
   arq: contato("arq", "CLIENTE QUADRO ARQUIVADO", "1004"),
   vazio: contato("vazio", "CLIENTE QUADRO SEM MENSAGEM", "1005"),
   outro: contato("outro", "CLIENTE QUADRO DA COLEGA", "1006"),
+  nlida: contato("nlida", "CLIENTE QUADRO NAO LIDA", "1007"),
+  falha: contato("falha", "CLIENTE QUADRO FALHA", "1008"),
 };
 const conversa = (k, situacao, extra = {}) => ({
   id: `cv-q-${k}`, advogado_id: TEL, contato_id: C[k].id, contato: C[k], ultima_mensagem: `mensagem de ${k}`,
@@ -62,8 +64,11 @@ const SEMENTE = {
     conversa("arq", "finalizado", { arquivada: true }),
     conversa("vazio", "aguardando"),
     conversa("outro", "aberto", { responsavel_id: "u-colega" }),
+    conversa("nlida", "aberto", { nao_lidas: 1 }),
+    conversa("falha", "aberto"),
   ],
-  mensagens: ["novo", "aberto", "fim", "arq", "outro"].map(msg),
+  mensagens: ["novo", "aberto", "fim", "arq", "outro", "nlida", "falha"].map(msg),
+  fila_envio: [{ id: "fq-1", conversa_id: "cv-q-falha", texto: "não saiu", status: "erro", erro_detalhe: "Uazapi respondeu 503", criado_em: em(10) }],
 };
 
 async function abrir({ largura = 1366, altura = 860, celular = false, quadro = true, endereco = ENDERECO } = {}) {
@@ -93,16 +98,34 @@ console.log("\n1. As colunas são as abas");
 {
   const { ctx, page, estouros } = await abrir();
   const colunas = await page.$$eval("[data-coluna-do-quadro]", (ns) => ns.map((n) => n.getAttribute("data-coluna-do-quadro")));
-  ok("três colunas, na ordem das abas", JSON.stringify(colunas) === JSON.stringify(["aguardando", "aberto", "finalizado"]), JSON.stringify(colunas));
-  const titulos = await page.$$eval("[data-coluna-do-quadro] header", (ns) => ns.map((n) => n.innerText.replace(/\s+\d+$/, "").trim()));
-  ok("com os nomes das abas", JSON.stringify(titulos) === JSON.stringify(["Novas", "Em Atendimento", "Finalizadas"]), JSON.stringify(titulos));
+  ok("seis colunas, na ordem dos ícones da lista", JSON.stringify(colunas) === JSON.stringify(["aguardando", "naolidas", "aberto", "finalizado", "falha", "arquivadas"]), JSON.stringify(colunas));
+  const titulos = await page.$$eval("[data-coluna-do-quadro] [data-titulo-da-coluna]", (ns) => ns.map((n) => n.innerText.trim()));
+  ok("com os nomes dos ícones", JSON.stringify(titulos) === JSON.stringify(["Novas", "Não lidas", "Em Atendimento", "Finalizadas", "Falha", "Arquivadas"]), JSON.stringify(titulos));
+  const faixa = await page.$$eval("[data-etapa-da-faixa]", (ns) => ns.map((n) => n.getAttribute("data-etapa-da-faixa")));
+  ok("a faixa do alto tem as seis etapas", faixa.length === 6, JSON.stringify(faixa));
   const novos = await naColuna(page, "aguardando"), abertos = await naColuna(page, "aberto"), fins = await naColuna(page, "finalizado");
   ok("o cliente novo está em Novas", novos.includes("cv-q-novo"), JSON.stringify(novos));
   ok("o em atendimento está em Em Atendimento", abertos.includes("cv-q-aberto"), JSON.stringify(abertos));
   ok("o finalizado está em Finalizadas", fins.includes("cv-q-fim"), JSON.stringify(fins));
-  ok("cada conversa numa coluna só", ![...novos, ...abertos].includes("cv-q-fim") && !novos.includes("cv-q-aberto"));
-  ok("a arquivada não aparece", ![...novos, ...abertos, ...fins].includes("cv-q-arq"));
+  ok("cada conversa numa aba só", ![...novos, ...abertos].includes("cv-q-fim") && !novos.includes("cv-q-aberto"));
+  const nlidas = await naColuna(page, "naolidas");
+  ok("Não lidas: a em atendimento com mensagem por ler", nlidas.includes("cv-q-nlida") && !nlidas.includes("cv-q-aberto"), JSON.stringify(nlidas));
+  ok("…e a nova não lida não entra (Não lidas é só de Em Atendimento)", !nlidas.includes("cv-q-novo"), JSON.stringify(nlidas));
+  const arqs = await naColuna(page, "arquivadas");
+  ok("a arquivada fica só em Arquivadas", arqs.includes("cv-q-arq") && ![...novos, ...abertos, ...fins, ...nlidas].includes("cv-q-arq"), JSON.stringify(arqs));
   ok("nem a conversa que nunca teve mensagem", !novos.includes("cv-q-vazio"));
+  await page.waitForSelector('[data-coluna-do-quadro="falha"] [data-cartao-do-quadro]', { timeout: 10000 }).catch(() => {});
+  const falhas = await naColuna(page, "falha");
+  ok("Falha: a conversa cuja mensagem não saiu", falhas.includes("cv-q-falha") && !falhas.includes("cv-q-aberto"), JSON.stringify(falhas));
+  ok("…com o selo de que não saiu", (await page.locator('[data-coluna-do-quadro="falha"] [data-cartao-do-quadro="cv-q-falha"] [data-falha-no-cartao]').count()) === 1);
+  for (const [coluna, icone] of [["naolidas", "naolidas"], ["falha", "falha"], ["arquivadas", "arquivadas"]]) {
+    const nc = await numeroDaColuna(page, coluna);
+    const ni = await page.$eval(`[data-icone-da-lista="${icone}"]`, (n) => (n.getAttribute("title") || "").match(/:\s*(\d+)/)?.[1] || null).catch(() => null);
+    ok(`o número de ${coluna} é o do ícone`, nc != null && nc === ni, `coluna ${nc}, ícone ${ni}`);
+  }
+  const nf = await page.$eval('[data-etapa-da-faixa="aberto"] [data-numero-da-etapa]', (n) => n.getAttribute("data-numero-da-etapa")).catch(() => null);
+  ok("a faixa diz o mesmo número da coluna", nf != null && nf === (await numeroDaColuna(page, "aberto")), String(nf));
+  ok("a barra das etapas mostra a parte de cada lugar", (await page.locator("[data-barra-das-etapas] [data-parte-da-etapa]").count()) >= 3);
   for (const k of ["aguardando", "aberto", "finalizado"]) {
     const nc = await numeroDaColuna(page, k), na = await numeroDaAba(page, k);
     ok(`o número de ${k} é o da aba`, nc != null && nc === na, `coluna ${nc}, aba ${na}`);
@@ -111,6 +134,10 @@ console.log("\n1. As colunas são as abas");
   ok("o cartão diz há quantos dias o cliente espera", espera === "3", String(espera));
   ok("e as não lidas", (await page.locator('[data-cartao-do-quadro="cv-q-novo"] [data-nao-lidas-no-cartao="2"]').count()) === 1);
   ok("o cartão diz quem é o responsável", /Você/.test(await page.locator('[data-cartao-do-quadro="cv-q-aberto"] [data-dono-no-cartao]').innerText().catch(() => "")));
+  await clicar(page, '[data-etapa-da-faixa="arquivadas"]');
+  await page.waitForTimeout(900);
+  const visivel = await page.$eval('[data-coluna-do-quadro="arquivadas"]', (el) => { const r = el.getBoundingClientRect(); const p = el.parentElement.getBoundingClientRect(); return r.left >= p.left - 2 && r.right <= p.right + 2; }).catch(() => false);
+  ok("o clique na etapa da faixa leva à coluna", visivel);
   ok("o quadro não rola a página de lado", !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
   ok("o quadro não tem como arrastar (é só para ver)", (await page.locator("[data-cartao-do-quadro][draggable='true']").count()) === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -148,7 +175,7 @@ console.log("\n2. O cartão abre a conversa, e o Esc volta ao quadro");
 console.log("\n3. O quadro segue os responsáveis escolhidos");
 {
   const { ctx, page } = await abrir();
-  ok("os dois em atendimento estão lá", (await naColuna(page, "aberto")).filter((id) => id.startsWith("cv-q-")).length === 2);
+  ok("os quatro em atendimento estão lá", (await naColuna(page, "aberto")).filter((id) => id.startsWith("cv-q-")).length === 4);
   // Desde 02/12 o seletor mora na seção Responsável do painel de Filtros.
   await abrirFiltros(page, "responsavel");
   await page.waitForTimeout(300);
