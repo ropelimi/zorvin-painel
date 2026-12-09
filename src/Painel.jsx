@@ -57,6 +57,7 @@ import { ZOOM_MIN, ZOOM_MAX, ZOOM_PARADO, ZOOM_DO_TOQUE_DUPLO, degrauSeguinte,
 import Departamentos from "./Departamentos";
 import PainelNumeros from "./PainelNumeros";
 import ConversasDoQuazar from "./ConversasDoQuazar.jsx";
+import ComparacaoDosModelos from "./ComparacaoDosModelos.jsx";
 import Esperando from "./Esperando.jsx";
 import Ligacoes from "./Ligacoes.jsx";
 import LigacaoNaConversa from "./LigacaoNaConversa.jsx";
@@ -4182,6 +4183,8 @@ export default function Painel({ sessao }) {
   // AS CONVERSAS DO QUAZAR (25/11), para toda a equipe: só lê, e a regra de
   // acesso decide o que cada pessoa vê.
   const telaQuazar = TELA_DA_GUIA === "quazar";
+  // A COMPARAÇÃO DOS MODELOS (09/12), só para quem administra.
+  const telaComparacao = TELA_DA_GUIA === "comparacao";
   const [temAvisoDeEspera, setTemAvisoDeEspera] = useState(null);
   const temAvisoDeEsperaRef = useRef(null);
   useEffect(() => { temAvisoDeEsperaRef.current = temAvisoDeEspera; }, [temAvisoDeEspera]);
@@ -18186,7 +18189,7 @@ export default function Painel({ sessao }) {
     if (!acessoConferido) return null;
     // AS LIGAÇÕES SÃO SÓ DE QUEM ADMINISTRA. Com o cadastro sem resposta, não
     // se sabe ainda: a guia diz que está abrindo, e o que não carregou.
-    if (TELA_DA_GUIA === "ligacoes") return erroDoAcesso ? null : souAdmin;
+    if (TELA_DA_GUIA === "ligacoes" || TELA_DA_GUIA === "comparacao") return erroDoAcesso ? null : souAdmin;
     if (TELA_DA_GUIA === "esperando") {
       // A tela sabe esperar as duas leituras (`abaDeComeco`), e as abas
       // aparecem conforme cada uma chega. Só não há tela quando NENHUMA das
@@ -19186,6 +19189,11 @@ export default function Painel({ sessao }) {
                   {souAdmin && (
                     <a data-abrir-ligacoes data-abre-guia href={enderecoDaTela("ligacoes")} target="_blank" rel="noopener"
                        onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><PhoneCall size={17} color={C.textSecondary} /> Ligações (teste)</a>
+                  )}
+                  {/* A COMPARAÇÃO DOS MODELOS (09/12): só quem administra. */}
+                  {souAdmin && (
+                    <a data-abrir-comparacao data-abre-guia href={enderecoDaTela("comparacao")} target="_blank" rel="noopener"
+                       onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><RostoDoAssistente tamanho={17} /> Comparação dos modelos</a>
                   )}
                   {/* Quem administra no Vantoro administra aqui. Esconder o botão
                       é cortesia, não segurança: quem não é admin esbarra nas
@@ -23383,7 +23391,7 @@ export default function Painel({ sessao }) {
           <Marca tamanho={20} cor={C.textPrimary} corFraca={C.textSecondary} />
           <div style={{ fontSize: 15, maxWidth: 420, lineHeight: 1.5 }}>
             {guiaPronta === false
-              ? (TELA_DA_GUIA === "ligacoes"
+              ? (TELA_DA_GUIA === "ligacoes" || TELA_DA_GUIA === "comparacao"
                   ? <>A tela <b>{nomeDaTelaDaGuia}</b> é só para quem administra.</>
                   : <>Este Zorvin não tem a tela <b>{nomeDaTelaDaGuia}</b>.</>)
               : <>Abrindo <b>{nomeDaTelaDaGuia}</b>…</>}
@@ -23417,6 +23425,7 @@ export default function Painel({ sessao }) {
           segunda lista que pode divergir da que está na tela. */}
       {/* AS LIGAÇÕES (TESTE), 11/11 — ver `Ligacoes.jsx`. */}
       {telaLigacoes && guiaPronta === true && <Ligacoes C={C} aoFechar={fecharAGuia} />}
+      {telaComparacao && guiaPronta === true && <ComparacaoDosModelos C={C} aoFechar={fecharAGuia} />}
       {podeLigar && (
         <LigacaoNaConversa ref={telefoneRef} C={C} Avatar={Avatar} estreito={estreito}
                            formatarNumero={numeroBonito} aoAvisar={mostrarAviso} aoMudar={setEstadoDaLigacao} />

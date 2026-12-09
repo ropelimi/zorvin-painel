@@ -1479,6 +1479,8 @@ const TABELAS = {
   // AS LIGAÇÕES (script 087 da ponte): começam VAZIAS. Quem grava é o
   // navegador de quem liga; cada prova planta as suas pela `__SEMENTE`.
   zorvin_ligacoes: [],
+  // A COMPARAÇÃO DOS MODELOS (script 089 da ponte, 09/12): vazia, cada prova planta.
+  zorvin_quazar_comparacao: [],
   // O ENSAIO DO QUAZAR À NOITE (script 055 da ponte): começa VAZIO. Quem
   // escreve é a ponte; cada prova planta as suas pela `__SEMENTE`.
   zorvin_quazar_noturno: [],
@@ -2125,6 +2127,8 @@ function consulta(tabela) {
         // e o Histórico de atendimento leem a tabela, e sem ela não há o que
         // mostrar (08/12).
         || (tabela === "zorvin_ligacoes" && globalThis.__SEM_LIGACOES)
+        // A COMPARAÇÃO DOS MODELOS (script 089) que ainda não rodou.
+        || (tabela === "zorvin_quazar_comparacao" && globalThis.__SEM_COMPARACAO)
         // O COPILOTO QUE APRENDE (script 050) que ainda não rodou: as duas
         // tabelas respondem "não existe", e as seções da aba somem.
         || (/^zorvin_copiloto_(licoes|aprendido)$/.test(tabela) && globalThis.__SEM_COPILOTO_QUE_APRENDE)

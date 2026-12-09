@@ -37,6 +37,9 @@ export const TELAS_DA_GUIA = {
   // AS CONVERSAS DO QUAZAR (25/11): o que o assistente escreveu aos clientes,
   // com quanto cada um esperava — ver `ConversasDoQuazar.jsx`.
   quazar: "Conversas do Quazar",
+  // A COMPARAÇÃO DOS MODELOS (09/12), só para quem administra — ver
+  // `ComparacaoDosModelos.jsx` e o script 089 da ponte.
+  comparacao: "Comparação dos modelos",
 };
 
 const parametros = (busca) => {

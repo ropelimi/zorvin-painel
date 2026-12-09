@@ -9483,6 +9483,28 @@ prova:**
   reprovar: a medida do negrito lia a frase da espera sem perguntar se ela
   existia. Hoje a medida é guardada, e as duas são pegas até a última cena.
 
+## A comparação dos modelos (09/12)
+
+Pedido do Rodrigo: *"Pode montar a comparação dos modelos."* Para decidir, por
+volta de 16/12, se o Quazar que responde quem espera pode ir para o Haiku (um
+vigésimo do preço do Sonnet), a ponte pede cada resposta aos dois modelos e
+guarda as duas (script 089 da ponte). Só a do modelo de sempre vai ao cliente.
+
+| | |
+|---|---|
+| abrir | menu ⋮ do topo → **Comparação dos modelos** (`data-abrir-comparacao`), só para quem administra, numa guia própria (`?tela=comparacao`, `ComparacaoDosModelos.jsx`) |
+| cada caso (`data-comparacao`) | "Resposta 1" e "Resposta 2" na ordem sorteada pela ponte (`ordem`), **sem o nome do modelo**; a que não responderia diz o porquê; "Abrir a conversa" noutra guia |
+| escolher (`data-escolher`) | "A 1 é melhor", "A 2 é melhor", "As duas servem igual", "Nenhuma serve". Grava `escolha` (o lado `a`/`b` de verdade, e não a posição); escolhida, a tela revela qual modelo escreveu cada uma, com o custo. Clicar de novo desfaz |
+| o placar (`data-placar-da-comparacao`) | por modelo: quantas vezes foi escolhido, o custo somado e quantas disse que resolveu; e quantas faltam escolher |
+| "Falta escolher" | tira as já escolhidas |
+
+- **Quem não administra** não vê o item, e a guia diz que é só de quem
+  administra (`guiaPronta`, a régua das Ligações);
+- **sem o 089**, a tela diz qual atualização falta; **a leitura que falha** é
+  dita com o código, e não vira "nenhuma resposta".
+
+Prova: `a-comparacao-dos-modelos`, 21 conferências em quatro cenas.
+
 ## O resumo da conversa — "Resumir" (01/11)
 
 Pedido do Rodrigo, da lista de recomendações de 31/10: *"…em seguida pode
