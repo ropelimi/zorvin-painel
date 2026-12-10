@@ -48,6 +48,9 @@ let FILA_SEM_A_MARCA_DA_SUGESTAO = false;
 // E O BANCO SEM O 063 tem a marca, mas recusa 'melhorada' (23514): só ela sai,
 // e as do "Sugerir resposta" continuam.
 let FILA_SEM_A_MARCA_MELHORADA = false;
+// O BANCO SEM O 093 da ponte não guarda quem a mensagem marca: a mensagem sai
+// sem as menções (o "@Nome" fica como texto), e a assinatura continua.
+let FILA_SEM_MENCOES = false;
 // E EM `contatos` (auditoria de 27/10): o nome que a agenda grava vai também
 // para `nome_zorvin`, e numa base sem essa coluna ela é tirada do pedido uma
 // vez só nesta sessão — ver `gravarNomeDaAgenda`.
@@ -4526,6 +4529,14 @@ export default function Painel({ sessao }) {
   const [buscandoProcessos, setBuscandoProcessos] = useState(false);
   const [rapidas, setRapidas] = useState([]); // mensagens rápidas (respostas prontas) da equipe
   const [slashIdx, setSlashIdx] = useState(0); // item destacado no menu do "/"
+  // O "@" DOS GRUPOS (10/12): onde está o cursor na caixa (para achar o "@"
+  // que se está escrevendo), quem está no grupo aberto e o item destacado.
+  const [cursorDaCaixa, setCursorDaCaixa] = useState(0);
+  const [participantesDoGrupo, setParticipantesDoGrupo] = useState({ contato: null, lista: [] });
+  const [mencaoIdx, setMencaoIdx] = useState(0);
+  // Quem foi escolhido no "@", por conversa: { nome: numero }. Vai na fila só
+  // o nome que ainda está no texto quando a mensagem sai.
+  const mencoesEscolhidasRef = useRef({});
   const [configAberta, setConfigAberta] = useState(false); // tela de Configurações aberta
   const [abaConfig, setAbaConfig] = useState("perfil"); // perfil | aparencia | rapidas
   // A PESQUISA DAS LISTAS DE CONFIGURAÇÕES (23/10): as mensagens rápidas e as
@@ -5062,6 +5073,24 @@ export default function Painel({ sessao }) {
   }
   const advogado = advogados.find((a) => a.id === advogadoId) || null;
   const conversa = conversas.find((c) => c.id === conversaId) || null;
+
+  // QUEM ESTÁ NO GRUPO ABERTO, para o "@" (10/12). A ponte anota quem escreve
+  // em cada grupo (`zorvin_participantes_do_grupo`, script 093). Sem a tabela,
+  // ou com a leitura falhando, a lista fica vazia e o "@" é só texto: o
+  // seletor é uma ajuda, e a mensagem sai do mesmo jeito.
+  const contatoDoGrupoAberto = conversa && String(conversa?.contato?.numero || "").startsWith("grupo:") ? conversa.contato_id : null;
+  useEffect(() => {
+    if (!contatoDoGrupoAberto) return undefined;
+    let vivo = true;
+    supabase.from("zorvin_participantes_do_grupo").select("numero, nome")
+      .eq("contato_id", contatoDoGrupoAberto).not("nome", "is", null).order("nome").limit(500)
+      .then(({ data, error }) => {
+        if (!vivo) return;
+        if (error) { console.warn("[Zorvin] não consegui ler quem está no grupo (para o @):", error.message); return; }
+        setParticipantesDoGrupo({ contato: contatoDoGrupoAberto, lista: data || [] });
+      }, () => {});
+    return () => { vivo = false; };
+  }, [contatoDoGrupoAberto]);
 
   // ------------------------------------------------------------
   //  TODAS AS CONVERSAS DESTE CLIENTE (01/12) — ver `conversasDoCliente.js`.
@@ -12275,6 +12304,10 @@ export default function Painel({ sessao }) {
   }
 
   async function gravarNaFila(payload) {
+    if (payload && "mencoes" in payload && FILA_SEM_MENCOES) {
+      payload = { ...payload };
+      delete payload.mencoes;
+    }
     if (payload && "sugestao_quazar" in payload
         && (FILA_SEM_A_MARCA_DA_SUGESTAO || (FILA_SEM_A_MARCA_MELHORADA && payload.sugestao_quazar === "melhorada"))) {
       payload = { ...payload };
@@ -12289,6 +12322,13 @@ export default function Painel({ sessao }) {
       FILA_SEM_A_MARCA_MELHORADA = true;
       payload = { ...payload };
       delete payload.sugestao_quazar;
+      ({ error } = await supabase.from("fila_envio").insert(payload));
+    }
+    // BANCO SEM O 093 da ponte: as menções saem, e a mensagem vai assim mesmo.
+    if (error && payload && "mencoes" in payload && /mencoes/i.test(error.message || "")) {
+      FILA_SEM_MENCOES = true;
+      payload = { ...payload };
+      delete payload.mencoes;
       ({ error } = await supabase.from("fila_envio").insert(payload));
     }
     // BANCO SEM O 060 da ponte: a marca da sugestão sai, e a mensagem vai
@@ -13365,6 +13405,12 @@ export default function Painel({ sessao }) {
     const payload = { conversa_id: conversaId, texto: t, status: "pendente",
                       enviado_por: meuNome, enviado_por_id: meuId, enviado_por_foto: minhaFoto };
     if (marcaDaSugestao) payload.sugestao_quazar = marcaDaSugestao;
+    // QUEM A MENSAGEM MARCA (10/12, só nos grupos): os escolhidos no "@" cujo
+    // "@Nome" ainda está no texto. A ponte troca o nome pelo número.
+    const escolhidos = mencoesEscolhidasRef.current[conversaId] || {};
+    const mencoes = Object.entries(escolhidos).filter(([nome]) => t.includes("@" + nome)).map(([nome, numero]) => ({ numero, nome }));
+    delete mencoesEscolhidasRef.current[conversaId];
+    if (mencoes.length && ehGrupo(conversa)) payload.mencoes = mencoes;
     if (alvo) {
       payload.responder_id_uazapi = alvo.id_uazapi;
       payload.resposta_previa = alvo.previa;
@@ -16669,6 +16715,32 @@ export default function Painel({ sessao }) {
     : [];
   const slashAberto = slashQuery !== null && slashLista.length > 0;
 
+  // O MENU DO "@", SÓ NOS GRUPOS (10/12): aparece quando o que vem logo antes
+  // do cursor é um "@" no começo de uma palavra, e o que se escreve depois dele
+  // filtra quem está no grupo. Os números dos nossos telefones não entram.
+  const nossosNumeros = new Set(advogados.map((a) => String(a.numero || "").replace(/\D/g, "")));
+  const antesDoCursor = rascunho.slice(0, Math.min(cursorDaCaixa, rascunho.length));
+  const pedacoDaMencao = (!modoNota && !editando && contatoDoGrupoAberto && !slashAberto)
+    ? (antesDoCursor.match(/(^|\s)@([^\s@]{0,30})$/) || null) : null;
+  const mencaoLista = pedacoDaMencao && participantesDoGrupo.contato === contatoDoGrupoAberto
+    ? participantesDoGrupo.lista.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencao[2], p.nome)).slice(0, 30)
+    : [];
+  const mencaoAberta = mencaoLista.length > 0;
+  function escolherMencao(p) {
+    if (!p || !pedacoDaMencao || !conversaId) return;
+    const inicio = antesDoCursor.length - pedacoDaMencao[2].length - 1;
+    const novo = rascunho.slice(0, inicio) + "@" + p.nome + " " + rascunho.slice(antesDoCursor.length);
+    const cursor = inicio + p.nome.length + 2;
+    mencoesEscolhidasRef.current[conversaId] = { ...(mencoesEscolhidasRef.current[conversaId] || {}), [p.nome]: String(p.numero) };
+    setRascunho(novo);
+    setCursorDaCaixa(cursor);
+    setMencaoIdx(0);
+    requestAnimationFrame(() => {
+      const el = inputRef.current;
+      if (el) { el.focus(); el.selectionStart = cursor; el.selectionEnd = cursor; }
+    });
+  }
+
   // Ocorrências da busca dentro da conversa aberta (ids das mensagens que casam).
   // AS OCORRÊNCIAS DA BUSCA NA CONVERSA, na ordem do tempo (26/10): o que o
   // banco achou em `mensagens`, mais o que só a tela tem — as notas, as
@@ -17723,6 +17795,19 @@ export default function Painel({ sessao }) {
         })}
       </div>
     )}
+    {/* Menu do "@" — só nos grupos, como no WhatsApp (10/12) */}
+    {mencaoAberta && (
+      <div data-menu-mencao style={{ position: "absolute", bottom: 60, left: 12, right: 12, maxWidth: 360, maxHeight: 240, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.25)", zIndex: 30 }}>
+        <div style={{ padding: "8px 12px", borderBottom: `1px solid ${C.divider}`, fontSize: 11.5, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3, position: "sticky", top: 0, background: C.panel }}>MARCAR NO GRUPO · ↑ ↓ e Enter</div>
+        {mencaoLista.map((p, idx) => (
+          <button key={p.numero} data-participante={p.numero} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setMencaoIdx(idx)} onClick={() => escolherMencao(p)}
+                  style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 10, border: "none", background: idx === Math.min(mencaoIdx, mencaoLista.length - 1) ? C.listActive : "transparent", cursor: "pointer", color: C.textPrimary, padding: "8px 12px", borderBottom: `1px solid ${C.divider}` }}>
+            <Avatar nome={p.nome} size={28} />
+            <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13.5, fontWeight: 600 }}>{p.nome}</span>
+          </button>
+        ))}
+      </div>
+    )}
     {/* Menu de mensagens rápidas — abre ao digitar "/" na caixa */}
     {slashAberto && (
       <div style={{ position: "absolute", bottom: 60, left: 12, right: 12, maxWidth: 420, maxHeight: 260, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.25)", zIndex: 30 }}>
@@ -17793,7 +17878,9 @@ export default function Painel({ sessao }) {
       ref={inputRef}
       data-campo={modoNota ? "nota" : "mensagem"}
       value={rascunho}
-      onChange={(e) => { setRascunho(e.target.value); setSlashIdx(0); }}
+      onChange={(e) => { setRascunho(e.target.value); setSlashIdx(0); setMencaoIdx(0); setCursorDaCaixa(e.target.selectionStart ?? e.target.value.length); }}
+      onKeyUp={(e) => setCursorDaCaixa(e.target.selectionStart ?? 0)}
+      onClick={(e) => setCursorDaCaixa(e.target.selectionStart ?? 0)}
       // TOCAR NO TEXTO FECHA O PAINEL DO "+": o teclado sobe no lugar dele,
       // como no WhatsApp (24/11).
       onFocus={() => setMaisAberto(false)}
@@ -17857,6 +17944,20 @@ export default function Painel({ sessao }) {
             });
           }
           return;
+        }
+        // Menu do "@" (só nos grupos): as setas, Enter ou Tab escolhem, e o
+        // Esc fecha só ele (apagando o "@" que se escrevia, como o do "/").
+        if (mencaoAberta) {
+          if (e.key === "ArrowDown") { e.preventDefault(); setMencaoIdx((i) => Math.min(mencaoLista.length - 1, i + 1)); return; }
+          if (e.key === "ArrowUp") { e.preventDefault(); setMencaoIdx((i) => Math.max(0, i - 1)); return; }
+          if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") { e.preventDefault(); escolherMencao(mencaoLista[Math.min(mencaoIdx, mencaoLista.length - 1)]); return; }
+          if (e.key === "Escape") {
+            e.preventDefault(); e.stopPropagation();
+            const inicio = antesDoCursor.length - pedacoDaMencao[2].length - 1;
+            setRascunho(rascunho.slice(0, inicio) + rascunho.slice(antesDoCursor.length));
+            setCursorDaCaixa(inicio);
+            return;
+          }
         }
         // Menu do "/": navega com as setas e escolhe com Enter.
         if (slashAberto) {

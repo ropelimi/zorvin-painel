@@ -1512,6 +1512,10 @@ const TABELAS = {
   // começa VAZIA, como o script a entrega (ninguém guardou ainda). Cada prova
   // planta a sua por `__SEMENTE`; `__SEM_LINHA_GUARDADA` é o banco sem o 082.
   zorvin_linha_de_ligacao: [],
+  // QUEM ESTÁ EM CADA GRUPO, para o "@" (script 093 da ponte, 10/12): quem
+  // anota é a ponte, a cada mensagem de grupo. Começa VAZIA; cada prova planta
+  // os seus por `__SEMENTE`.
+  zorvin_participantes_do_grupo: [],
   zorvin_copiloto_aprendido: [],
   zorvin_feriados: [
     ["2026-10-12", "Nossa Senhora Aparecida"], ["2026-11-02", "Finados"],

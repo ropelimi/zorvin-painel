@@ -2712,6 +2712,37 @@ pegas.
 depois de a conversa estar à vista, e no alto a empurrava 100 pontos para
 baixo. Foi esta prova que pegou, quando a busca passou a procurar em todos os
 telefones — ver "A busca procura em todos os telefones".
+## O "@" nos grupos, e a assinatura (10/12)
+
+Pedido do Rodrigo: nos grupos (de qualquer telefone) e em toda conversa do
+Acordos, a mensagem sai no WhatsApp com o nome de quem escreveu ("Rodrigo
+Sousa:" na primeira linha); e, só nos grupos, marcar alguém com "@", como no
+WhatsApp.
+
+- **A assinatura é da ponte** (script 093 e `textoQueSai`, ver o CLAUDE.md
+  dela): o painel não muda nada para ela, e a bolha da conversa continua com o
+  texto como foi escrito (ela já diz quem mandou).
+- **O "@" é do painel**: na caixa de um grupo (`grupo:` no número do contato),
+  o "@" no começo de uma palavra abre o menu "MARCAR NO GRUPO"
+  (`data-menu-mencao`, um botão por pessoa em `data-participante`), filtrado
+  pelo que se escreve depois dele (a conta dos menus, sem acento). Setas, Enter
+  ou Tab escolhem; o clique também; o Esc fecha só o menu e apaga o "@" que se
+  escrevia. Escolher põe "@Nome " no texto.
+- **Quem está no grupo** vem de `zorvin_participantes_do_grupo` (093), lida ao
+  abrir o grupo: quem a ponte viu escrever nele, com nome. Os números dos
+  nossos telefones não entram. Sem a tabela, ou com a leitura falhando, a lista
+  fica vazia e o "@" é só texto.
+- **Na fila vai `mencoes`** (`[{numero, nome}]`), só com quem ainda está no
+  texto quando a mensagem sai; a ponte troca "@Nome" pelo número e avisa o
+  WhatsApp. Num banco sem o 093, a fila recusa a coluna, e a mensagem sai sem
+  ela (`FILA_SEM_MENCOES`).
+- **Fora dos grupos, o "@" é só texto.** Na nota interna e na edição, também.
+
+**Fica de fora, e é decisão:** a menção na legenda de um anexo (a legenda
+assina, mas não marca ninguém).
+
+Prova: `a-mencao-nos-grupos`, 13 conferências.
+
 ## O campo de grupos — a setinha do fim da fita
 
 Pedido do Rodrigo em 16/09, com a tela do WhatsApp Web ao lado: lá a fita de
