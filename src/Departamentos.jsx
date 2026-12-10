@@ -18,6 +18,7 @@ import { ManualDoCopiloto } from "./ManualDoCopiloto.jsx";
 // A CHAVE SAIU DAQUI para `Chave.jsx`: a tela de Avisos passou a precisar da
 // mesma peça, e uma segunda cópia divergiria da primeira no primeiro conserto.
 import { Chave } from "./Chave.jsx";
+import { useFilaRestrita, comArtigo } from "./filaRestrita.js";
 import { casaComAPesquisa } from "./pesquisaNosMenus.js";
 import { X, Plus, Trash2, Loader2, Building2, Phone, ShieldCheck } from "lucide-react";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
@@ -538,6 +539,7 @@ function Cartao({ cx, C, titulo, detalhe, cor, ligada, aoTrocar, desligado }) {
 }
 
 function Atendentes({ cx, C, departamentos, telefones, aoAvisar }) {
+  const filaRestrita = useFilaRestrita();
   const [gente, setGente] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [busca, setBusca] = useState("");
@@ -777,6 +779,21 @@ function Atendentes({ cx, C, departamentos, telefones, aoAvisar }) {
               <Chave ligada={pessoa.ativo !== false} rotulo="Conta ativa"
                      aoTrocar={() => mudar({ ativo: pessoa.ativo === false })} />
             </div>
+            {/* A FILA RESTRITA (script 094 da ponte): só existe com o nome dela
+                no banco (na UNG, "núcleo"). Ligada, a pessoa vê só as conversas
+                passadas para a fila, e o recorte é do banco. */}
+            {filaRestrita.nome && (
+              <div data-so-a-fila style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 12 }}>
+                <span style={{ flex: 1 }}>
+                  <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Só vê as conversas d{comArtigo(filaRestrita.nome)}</span>
+                  <span style={{ display: "block", fontSize: 12, color: C.textSecondary }}>
+                    Ligada, ela enxerga só as conversas que a equipe passou para {comArtigo(filaRestrita.nome)}, com o histórico inteiro.
+                  </span>
+                </span>
+                <Chave ligada={pessoa.so_encaminhadas === true} rotulo={`Só vê as conversas d${comArtigo(filaRestrita.nome)}`}
+                       aoTrocar={() => mudar({ so_encaminhadas: pessoa.so_encaminhadas !== true })} />
+              </div>
+            )}
           </div>
         )}
 

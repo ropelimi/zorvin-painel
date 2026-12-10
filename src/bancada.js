@@ -1379,7 +1379,10 @@ const TABELAS = {
     // justamente o F5 que prova que a troca valeu para o histórico inteiro.
     { id: "u1", admin: (typeof globalThis !== "undefined" && globalThis.__SOU_ADMIN === false) ? false : true,
       nome: (typeof globalThis !== "undefined" && globalThis.__NOME_NOVO_U1) || "Rodrigo Sousa",
-      foto_url: FOTO_DE_HOJE },
+      foto_url: FOTO_DE_HOJE,
+      // A FILA RESTRITA (094): `__SO_ENCAMINHADAS` faz de quem entrou alguém
+      // que só vê a fila (o recorte de verdade é do banco).
+      ...((typeof globalThis !== "undefined" && globalThis.__SO_ENCAMINHADAS) ? { so_encaminhadas: true } : {}) },
     { id: "u-jenifer", admin: false, nome: "JENIFER ALMEIDA", foto_url: FOTO_JENIFER },
     { id: "u-isabela", admin: false, nome: "ISABELA GUEDES", foto_url: null },
   ],

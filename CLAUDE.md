@@ -2712,6 +2712,29 @@ pegas.
 depois de a conversa estar à vista, e no alto a empurrava 100 pontos para
 baixo. Foi esta prova que pegou, quando a busca passou a procurar em todos os
 telefones — ver "A busca procura em todos os telefones".
+## A fila restrita: o núcleo da UNG (10/12)
+
+Pedido da UNG: a captação qualifica o aluno e o passa para o **núcleo**, que só
+vê as conversas passadas (o recorte é do banco, script 094 da ponte; ver o
+CLAUDE.md dela). O recurso só existe com o nome da fila no banco
+(`zorvin_palavras.nome_da_fila_restrita`, lido com `*` em `src/filaRestrita.js`,
+uma vez por abertura); sem ele (o escritório), nada aparece.
+
+| onde | o quê |
+|---|---|
+| o menu do responsável | **Passar para o núcleo** / **Tirar do núcleo** (`data-passar-para-a-fila`), pela régua das marcas (`gravarMarcaDaConversa`). Quem é do núcleo não tem o gesto |
+| o alto da conversa | o selo **No núcleo** (`data-selo-da-fila`), com quem passou e quando no `title` |
+| Departamentos e acessos → Atendentes (sem Vantoro) | a chave **Só vê as conversas do núcleo** (`data-so-a-fila`) |
+
+- **O artigo sai do nome** (`comArtigo`: "o núcleo", "a célula");
+- **o tempo real traz a marca** pela presença da chave (tirar grava nulo);
+- **o aviso diz que o Quazar não responde mais nela**: a ponte pula as
+  conversas passadas nas três rodadas que falam com o cliente.
+
+Prova: `a-fila-restrita`, 15 conferências (sem o nome, nada; passar e tirar,
+com o banco e o selo; quem é da fila sem o gesto). A bancada aprendeu
+`__SO_ENCAMINHADAS`.
+
 ## O "@" nos grupos, e a assinatura (10/12)
 
 Pedido do Rodrigo: nos grupos (de qualquer telefone) e em toda conversa do
