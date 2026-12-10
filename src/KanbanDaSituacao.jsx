@@ -1,4 +1,21 @@
 // ============================================================
+//  UMA CONVERSA, UMA COLUNA (10/12). Pedido do Rodrigo, depois de ver o
+//  quadro das seis colunas: "Será que fica melhor se separarmos para ter uma
+//  conversa apenas em uma das etapas?" — e, pedida a recomendação, "pode
+//  fazer". As colunas são os LUGARES: Novas, Em Atendimento, Finalizadas e
+//  Arquivadas (cada conversa está em um só). Não lidas e Falha deixaram de
+//  ser colunas e viraram AVISOS:
+//    - no cartão: a marca "mensagem não saiu" e o número das não lidas;
+//    - na coluna: as com falha sobem para o alto, e depois delas, em Em
+//      Atendimento, as com mensagem por ler (a régua do ícone, 09/12);
+//    - na faixa do alto: os dois continuam com o número, e o clique DESTACA
+//      essas conversas no quadro (as outras esmaecem), sem tirá-las do lugar.
+//      O segundo clique desfaz.
+//  A lista não muda: lá os seis ícones continuam filtros.
+//
+//  O que segue é a história das seis colunas (09/12).
+// ============================================================
+// ============================================================
 //  AS SEIS ETAPAS (09/12). Pedido do Rodrigo, com a foto dos seis ícones da
 //  lista: "O funil (quadro Kanban) precisa ter essas 6 etapas. Crie uma tela
 //  premium para o Kanban." As colunas são os seis ícones, na mesma ordem e com
@@ -69,6 +86,9 @@ const VAZIA = {
 };
 /** As etapas que o quadro pergunta ao banco (a falha vem pronta do Painel). */
 const PERGUNTADAS = ["aguardando", "naolidas", "aberto", "finalizado", "arquivadas"];
+/** As colunas: os lugares. Não lidas e Falha são avisos (ver o alto). */
+const LUGARES = ["aguardando", "aberto", "finalizado", "arquivadas"];
+const AVISOS = ["naolidas", "falha"];
 
 /** A ordem de cada coluna. Em Novas, quem espera há mais tempo primeiro: é a
  *  fila de quem ninguém atendeu. Nas outras, a mais recente primeiro, como a
@@ -85,6 +105,9 @@ function ordenar(q, k) {
  *  VEIO e está vazia esconde; sem o campo, mostra. */
 const temMensagem = (c) => !Array.isArray(c.mensagens) || c.mensagens.length > 0;
 
+/** "a conversa", "as 3 conversas" ou "as conversas" (sem o número). */
+const quantas = (n) => n === 1 ? "a conversa" : n != null ? `as ${n} conversas` : "as conversas";
+
 /** O número curto da faixa (1,2k). */
 const curto = (n) => n >= 10000 ? `${Math.round(n / 1000)}k`
   : n >= 1000 ? `${(Math.floor(n / 100) / 10).toFixed(1).replace(".", ",")}k` : String(n);
@@ -96,6 +119,8 @@ export default function KanbanDaSituacao({
 }) {
   // { [etapa]: { linhas, carregando, erro, acabou } }
   const [colunas, setColunas] = useState({});
+  // O aviso destacado na faixa ("naolidas" | "falha" | null).
+  const [destaque, setDestaque] = useState(null);
   const geracaoRef = useRef(0);
   const colunasRef = useRef(null);
   const COR = CORES_DAS_ETAPAS[escuro ? "escuro" : "claro"];
@@ -171,19 +196,42 @@ export default function KanbanDaSituacao({
     return contagem && Number.isFinite(Number(contagem[k])) ? Number(contagem[k]) : null;
   };
   const etapas = ETAPAS_DO_QUADRO.filter(([k]) => k !== "arquivadas" || comArquivada);
+  const lugares = etapas.filter(([k]) => LUGARES.includes(k));
+  const idsDaFalha = new Set((comFalha || []).map((c) => String(c.id)));
+  const temFalha = (c) => idsDaFalha.has(String(c.id));
+  const naoLida = (c) => c.situacao === "aberto" && !c.arquivada && Number(c.nao_lidas) > 0;
+  const casaComODestaque = (c) => destaque === "falha" ? temFalha(c) : destaque === "naolidas" ? naoLida(c) : true;
+  // Cada coluna: as com falha no alto; em Em Atendimento, depois delas, as
+  // com mensagem por ler (lidas à parte, e por isso no alto mesmo fora da
+  // primeira página); depois o resto, na ordem do banco. Sem repetir.
   const linhasDe = (k) => {
-    if (k === "falha") {
-      return comFalha ? { linhas: [...comFalha].sort((a, b) => String(b.ultima_atividade || "").localeCompare(String(a.ultima_atividade || ""))),
-                          carregando: false, erro: "", acabou: true }
-        : { linhas: [], carregando: true };
+    const col = colunas[k] || { linhas: [], carregando: true };
+    if (k === "arquivadas") return col;
+    const daFalha = (comFalha || []).filter((c) => c.situacao === k && !c.arquivada);
+    const porLer = k === "aberto" ? (colunas.naolidas ? colunas.naolidas.linhas : []) : [];
+    const vistos = new Set();
+    const linhas = [];
+    for (const c of [...daFalha, ...porLer, ...(k === "aberto" ? col.linhas.filter(naoLida) : []), ...col.linhas]) {
+      const id = String(c.id);
+      if (vistos.has(id)) continue;
+      vistos.add(id); linhas.push(c);
     }
-    return colunas[k] || { linhas: [], carregando: true };
+    return { ...col, linhas };
   };
-  // A parte de cada etapa na faixa: das quatro que são lugares de verdade
-  // (Novas, Em Atendimento, Finalizadas, Arquivadas). Não lidas e Falha são
-  // recortes delas, e somadas contariam a mesma conversa duas vezes.
-  const LUGARES = ["aguardando", "aberto", "finalizado", "arquivadas"];
   const totalDosLugares = LUGARES.reduce((t, k) => t + (numero(k) || 0), 0);
+  const nDoDestaque = destaque ? numero(destaque) : null;
+
+  const alternarDestaque = (k) => {
+    const novo = destaque === k ? null : k;
+    setDestaque(novo);
+    if (!novo) return;
+    // Leva à primeira coluna que tem uma conversa destacada.
+    setTimeout(() => {
+      const el = colunasRef.current && colunasRef.current.querySelector("[data-destacado='sim']");
+      const coluna = el && el.closest("[data-coluna-do-quadro]");
+      if (coluna && coluna.scrollIntoView) coluna.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    }, 50);
+  };
 
   const irParaAColuna = (k) => {
     const el = colunasRef.current && colunasRef.current.querySelector(`[data-coluna-do-quadro="${k}"]`);
@@ -199,7 +247,7 @@ export default function KanbanDaSituacao({
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: 16, fontWeight: 600, color: C.textPrimary, letterSpacing: "-.01em" }}>Funil</div>
           <div style={{ fontSize: 12.5, color: C.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {nomeDoTelefone ? `As conversas de ${nomeDoTelefone}, nas seis etapas` : "As conversas, nas seis etapas"}
+            {nomeDoTelefone ? `As conversas de ${nomeDoTelefone}, cada uma na sua etapa` : "As conversas, cada uma na sua etapa"}
           </div>
         </div>
         <button type="button" data-voltar-a-lista onClick={aoVoltarALista} title="Voltar a ver as conversas em lista"
@@ -219,12 +267,20 @@ export default function KanbanDaSituacao({
             const Icone = ICONE[k];
             const n = numero(k);
             const alerta = (k === "falha" || k === "aguardando") && n > 0;
+            const aviso = AVISOS.includes(k);
+            const ativo = destaque === k;
             return (
-              <button key={k} type="button" data-etapa-da-faixa={k} onClick={() => irParaAColuna(k)}
-                      title={`${rotulo}${n != null ? `: ${n}` : ""} — ${EXPLICA[k]}`}
+              <button key={k} type="button" data-etapa-da-faixa={k} data-aviso-da-faixa={aviso ? "sim" : undefined}
+                      aria-pressed={aviso ? ativo : undefined}
+                      onClick={() => (aviso ? alternarDestaque(k) : irParaAColuna(k))}
+                      title={aviso
+                        ? `${rotulo}${n != null ? `: ${n}` : ""} — ${EXPLICA[k]}. ${ativo ? "Clique para ver todas" : "Clique para destacar no quadro"}`
+                        : `${rotulo}${n != null ? `: ${n}` : ""} — ${EXPLICA[k]}`}
                       style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0, textAlign: "left", cursor: "pointer",
                                padding: estreito ? "7px 8px" : "8px 10px", borderRadius: 12, font: "inherit", color: C.textPrimary,
-                               border: `1px solid ${alerta ? `${COR[k]}55` : C.divider}`, background: `${COR[k]}${escuro ? "12" : "0a"}` }}>
+                               border: ativo ? `2px solid ${COR[k]}` : `1px ${aviso ? "dashed" : "solid"} ${alerta || aviso ? `${COR[k]}66` : C.divider}`,
+                               margin: ativo ? 0 : 1, boxSizing: "border-box",
+                               background: ativo ? `${COR[k]}${escuro ? "2e" : "1a"}` : `${COR[k]}${escuro ? "12" : "0a"}` }}>
                 <span aria-hidden="true" style={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, display: "flex",
                                                   alignItems: "center", justifyContent: "center", background: `${COR[k]}${escuro ? "33" : "1f"}`, color: COR[k] }}>
                   <Icone size={14} strokeWidth={2} />
@@ -250,6 +306,20 @@ export default function KanbanDaSituacao({
             })}
           </div>
         )}
+        {destaque && (
+          <div data-destaque-ativo={destaque} role="status"
+               style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10, fontSize: 12.5, color: C.textSecondary, flexWrap: "wrap" }}>
+            <span style={{ minWidth: 0 }}>
+              {destaque === "falha"
+                ? `Destacando ${quantas(nDoDestaque)} cuja mensagem não saiu, cada uma na sua etapa.`
+                : `Destacando ${quantas(nDoDestaque)} em atendimento com mensagem por ler.`}
+            </span>
+            <button type="button" data-limpar-destaque onClick={() => setDestaque(null)}
+                    style={{ border: "none", background: "transparent", color: C.verdeTexto, fontWeight: 600, fontSize: 12.5, cursor: "pointer", padding: 0 }}>
+              Ver todas
+            </button>
+          </div>
+        )}
       </div>
 
       {/* AS COLUNAS: largura fixa, rolam de lado (no celular, uma por tela,
@@ -257,7 +327,7 @@ export default function KanbanDaSituacao({
       <div ref={colunasRef} data-colunas-do-quadro
            style={{ flex: 1, minHeight: 0, display: "flex", gap: estreito ? 10 : 14, padding: estreito ? "12px" : "16px 20px",
                     overflowX: "auto", overflowY: "hidden", scrollSnapType: "x proximity", scrollPaddingInline: estreito ? 12 : 20 }}>
-        {etapas.map(([k, rotulo]) => {
+        {lugares.map(([k, rotulo]) => {
           const col = linhasDe(k);
           const n = numero(k);
           const Icone = ICONE[k];
@@ -314,14 +384,20 @@ export default function KanbanDaSituacao({
                   const dias = c.esperando_desde ? diasDesde(c.esperando_desde) : 0;
                   const dono = c.responsavel_id ? (String(c.responsavel_id) === String(meuId) ? "Você" : nomeDaPessoa(c.responsavel_id)) : null;
                   const aberta = conversaAberta === c.id;
+                  const falhou = temFalha(c);
+                  const destacado = destaque ? casaComODestaque(c) : null;
                   return (
                     <button key={c.id} type="button" data-cartao-do-quadro={c.id} data-conversa-nome={nome}
+                            data-destacado={destacado == null ? undefined : destacado ? "sim" : "nao"}
                             onClick={() => aoAbrir(c)} title={`Abrir a conversa com ${nome}`} className="cartao-do-quadro"
                             style={{ display: "flex", flexDirection: "column", gap: 6, textAlign: "left", width: "100%", flexShrink: 0,
                                      boxSizing: "border-box", padding: "10px 12px", borderRadius: 12, cursor: "pointer", position: "relative",
-                                     border: `1px solid ${aberta ? COR[k] : C.divider}`,
-                                     background: aberta ? C.listActive : C.panel, opacity: k === "arquivadas" ? 0.85 : 1,
-                                     boxShadow: escuro ? "none" : "0 1px 2px rgba(11,20,26,.06)", color: C.textPrimary, font: "inherit" }}>
+                                     border: `1px solid ${aberta ? COR[k] : destacado ? COR[destaque] : C.divider}`,
+                                     background: aberta ? C.listActive : C.panel,
+                                     opacity: destacado === false ? 0.3 : k === "arquivadas" ? 0.85 : 1,
+                                     transition: "opacity .15s",
+                                     boxShadow: destacado ? `0 0 0 1px ${COR[destaque]}` : escuro ? "none" : "0 1px 2px rgba(11,20,26,.06)",
+                                     color: C.textPrimary, font: "inherit" }}>
                       <span style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
                         <Avatar nome={nome} size={32} foto={c.contato?.foto_url} />
                         <span style={{ flex: 1, minWidth: 0, fontSize: 14, fontWeight: 600, overflow: "hidden",
@@ -332,9 +408,12 @@ export default function KanbanDaSituacao({
                         <span style={{ fontSize: 13, color: C.textSecondary, overflow: "hidden", display: "-webkit-box",
                                        WebkitLineClamp: 2, WebkitBoxOrient: "vertical", lineHeight: 1.35, wordBreak: "break-word" }}>{previa}</span>
                       )}
-                      {(k === "falha" || dias >= 1 || dono || c.nao_lidas > 0) && (
+                      {falhou && (
+                        <span aria-hidden="true" style={{ position: "absolute", left: -1, top: 10, bottom: 10, width: 3, borderRadius: 2, background: C.erroTexto }} />
+                      )}
+                      {(falhou || dias >= 1 || dono || c.nao_lidas > 0) && (
                         <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", fontSize: 11.5 }}>
-                          {k === "falha" && (
+                          {falhou && (
                             <span data-falha-no-cartao style={{ display: "inline-flex", alignItems: "center", gap: 3, color: C.erroTexto, fontWeight: 600 }}>
                               <TriangleAlert size={12} /> mensagem não saiu
                             </span>

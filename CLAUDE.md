@@ -6718,6 +6718,28 @@ telefone, nenhuma regra de acompanhamento. O funil de etapas estava parado.
 
 As seções abaixo, do funil de etapas, são a história.
 
+### Uma conversa, uma coluna (10/12)
+
+Pedido do Rodrigo, logo depois das seis colunas: *"Será que fica melhor se
+separarmos para ter uma conversa apenas em uma das etapas?"* E, pedida a
+recomendação: *"Pode fazer a mudança sim."*
+
+| | agora |
+|---|---|
+| as colunas | **Novas, Em Atendimento, Finalizadas e Arquivadas** (os lugares): cada conversa em uma só |
+| Falha | a marca "mensagem não saiu" no cartão (`data-falha-no-cartao`), com um filete vermelho, e o cartão sobe para o alto da coluna dele |
+| Não lidas | o número verde no cartão, e em Em Atendimento as com mensagem por ler sobem logo depois das com falha (lidas à parte, então sobem mesmo fora da primeira página) |
+| a faixa do alto | continua com as seis etapas. Clicar num lugar leva à coluna; clicar em **Não lidas** ou **Falha** (`data-aviso-da-faixa`, `aria-pressed`) **destaca** essas conversas (`data-destacado="sim"`) e esmaece as outras, sem tirar ninguém do lugar, com a frase `data-destaque-ativo` e "Ver todas" (`data-limpar-destaque`). O segundo clique desfaz |
+| a lista | **não muda, e é decisão**: lá os seis ícones continuam filtros (uma conversa não lida aparece em Não lidas e em Em Atendimento, como no WhatsApp Web). Separar na lista esconderia as mais urgentes de Em Atendimento, e a conversa sumiria de Não lidas ao ser aberta |
+
+- **"Não lidas" é a régua do ícone**: só Em Atendimento. A nova com mensagem
+  por ler fica esmaecida no destaque.
+
+Prova: `o-funil-e-o-quadro-das-abas`, cena 1 (as quatro colunas, cada
+conversa numa só, a ordem no alto, as marcas, os números da faixa iguais aos
+dos ícones, e o destaque de Falha e de Não lidas, desfeito pelo segundo clique
+e pelo "Ver todas"). A sabotagem sem a falha no alto é pega.
+
 ### As seis etapas, numa tela premium (09/12)
 
 Pedido do Rodrigo, com a foto dos seis ícones da lista: *"O funil (quadro

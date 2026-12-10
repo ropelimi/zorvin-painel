@@ -8,8 +8,9 @@
 // alterna entre a lista e o quadro).
 //
 // Esta prova confere:
-//   1. o quadro: as seis colunas são os seis ícones da lista (09/12), cada conversa na coluna da
-//      situação dela, sem a arquivada e sem a conversa que nunca teve
+//   1. o quadro: quatro colunas, os lugares (10/12: uma conversa, uma coluna;
+//      Não lidas e Falha são avisos no cartão e destaques na faixa), cada
+//      conversa na coluna da situação dela, sem a arquivada e sem a conversa que nunca teve
 //      mensagem; o número de cada coluna é o da aba;
 //   2. o clique num cartão abre a conversa, levando a lista à aba dela, e o
 //      Esc volta ao quadro; "Lista" volta à lista, e a escolha fica guardada;
@@ -98,31 +99,52 @@ console.log("\n1. As colunas são as abas");
 {
   const { ctx, page, estouros } = await abrir();
   const colunas = await page.$$eval("[data-coluna-do-quadro]", (ns) => ns.map((n) => n.getAttribute("data-coluna-do-quadro")));
-  ok("seis colunas, na ordem dos ícones da lista", JSON.stringify(colunas) === JSON.stringify(["aguardando", "naolidas", "aberto", "finalizado", "falha", "arquivadas"]), JSON.stringify(colunas));
+  ok("quatro colunas, os lugares (10/12: uma conversa, uma coluna)", JSON.stringify(colunas) === JSON.stringify(["aguardando", "aberto", "finalizado", "arquivadas"]), JSON.stringify(colunas));
   const titulos = await page.$$eval("[data-coluna-do-quadro] [data-titulo-da-coluna]", (ns) => ns.map((n) => n.innerText.trim()));
-  ok("com os nomes dos ícones", JSON.stringify(titulos) === JSON.stringify(["Novas", "Não lidas", "Em Atendimento", "Finalizadas", "Falha", "Arquivadas"]), JSON.stringify(titulos));
+  ok("com os nomes das etapas", JSON.stringify(titulos) === JSON.stringify(["Novas", "Em Atendimento", "Finalizadas", "Arquivadas"]), JSON.stringify(titulos));
   const faixa = await page.$$eval("[data-etapa-da-faixa]", (ns) => ns.map((n) => n.getAttribute("data-etapa-da-faixa")));
-  ok("a faixa do alto tem as seis etapas", faixa.length === 6, JSON.stringify(faixa));
+  ok("a faixa do alto continua com as seis etapas", faixa.length === 6, JSON.stringify(faixa));
+  ok("…e Não lidas e Falha são avisos, e não colunas", (await page.locator("[data-aviso-da-faixa='sim']").count()) === 2);
+  await page.waitForSelector('[data-cartao-do-quadro="cv-q-falha"] [data-falha-no-cartao]', { timeout: 10000 }).catch(() => {});
   const novos = await naColuna(page, "aguardando"), abertos = await naColuna(page, "aberto"), fins = await naColuna(page, "finalizado");
+  const arqs = await naColuna(page, "arquivadas");
   ok("o cliente novo está em Novas", novos.includes("cv-q-novo"), JSON.stringify(novos));
   ok("o em atendimento está em Em Atendimento", abertos.includes("cv-q-aberto"), JSON.stringify(abertos));
   ok("o finalizado está em Finalizadas", fins.includes("cv-q-fim"), JSON.stringify(fins));
-  ok("cada conversa numa aba só", ![...novos, ...abertos].includes("cv-q-fim") && !novos.includes("cv-q-aberto"));
-  const nlidas = await naColuna(page, "naolidas");
-  ok("Não lidas: a em atendimento com mensagem por ler", nlidas.includes("cv-q-nlida") && !nlidas.includes("cv-q-aberto"), JSON.stringify(nlidas));
-  ok("…e a nova não lida não entra (Não lidas é só de Em Atendimento)", !nlidas.includes("cv-q-novo"), JSON.stringify(nlidas));
-  const arqs = await naColuna(page, "arquivadas");
-  ok("a arquivada fica só em Arquivadas", arqs.includes("cv-q-arq") && ![...novos, ...abertos, ...fins, ...nlidas].includes("cv-q-arq"), JSON.stringify(arqs));
-  ok("nem a conversa que nunca teve mensagem", !novos.includes("cv-q-vazio"));
-  await page.waitForSelector('[data-coluna-do-quadro="falha"] [data-cartao-do-quadro]', { timeout: 10000 }).catch(() => {});
-  const falhas = await naColuna(page, "falha");
-  ok("Falha: a conversa cuja mensagem não saiu", falhas.includes("cv-q-falha") && !falhas.includes("cv-q-aberto"), JSON.stringify(falhas));
-  ok("…com o selo de que não saiu", (await page.locator('[data-coluna-do-quadro="falha"] [data-cartao-do-quadro="cv-q-falha"] [data-falha-no-cartao]').count()) === 1);
-  for (const [coluna, icone] of [["naolidas", "naolidas"], ["falha", "falha"], ["arquivadas", "arquivadas"]]) {
-    const nc = await numeroDaColuna(page, coluna);
-    const ni = await page.$eval(`[data-icone-da-lista="${icone}"]`, (n) => (n.getAttribute("title") || "").match(/:\s*(\d+)/)?.[1] || null).catch(() => null);
-    ok(`o número de ${coluna} é o do ícone`, nc != null && nc === ni, `coluna ${nc}, ícone ${ni}`);
+  const todos = [...novos, ...abertos, ...fins, ...arqs];
+  ok("cada conversa em uma coluna só", todos.length === new Set(todos).size, JSON.stringify(todos));
+  ok("a não lida e a da falha moram em Em Atendimento", abertos.includes("cv-q-nlida") && abertos.includes("cv-q-falha"), JSON.stringify(abertos));
+  {
+    const i = (id) => abertos.indexOf(id);
+    ok("no alto: a da falha, depois a não lida, depois as outras", i("cv-q-falha") >= 0 && i("cv-q-falha") < i("cv-q-nlida") && i("cv-q-nlida") < i("cv-q-aberto"), JSON.stringify(abertos));
   }
+  ok("a da falha tem a marca de que não saiu", (await page.locator('[data-coluna-do-quadro="aberto"] [data-cartao-do-quadro="cv-q-falha"] [data-falha-no-cartao]').count()) === 1);
+  ok("a não lida tem o número das não lidas", (await page.locator('[data-cartao-do-quadro="cv-q-nlida"] [data-nao-lidas-no-cartao="1"]').count()) === 1);
+  ok("a arquivada fica só em Arquivadas", arqs.includes("cv-q-arq"), JSON.stringify(arqs));
+  ok("nem a conversa que nunca teve mensagem", !novos.includes("cv-q-vazio"));
+  for (const [etapa, icone] of [["naolidas", "naolidas"], ["falha", "falha"], ["arquivadas", "arquivadas"]]) {
+    const nc = await page.$eval(`[data-etapa-da-faixa="${etapa}"] [data-numero-da-etapa]`, (n) => n.getAttribute("data-numero-da-etapa")).catch(() => null);
+    const ni = await page.$eval(`[data-icone-da-lista="${icone}"]`, (n) => (n.getAttribute("title") || "").match(/:\s*(\d+)/)?.[1] || null).catch(() => null);
+    ok(`o número de ${etapa} na faixa é o do ícone`, nc != null && nc === ni, `faixa ${nc}, ícone ${ni}`);
+  }
+  // O destaque: o clique no aviso destaca, sem tirar do lugar.
+  ok("o clique em Falha destaca", await clicar(page, '[data-etapa-da-faixa="falha"]'));
+  await page.waitForTimeout(400);
+  ok("…o botão diz que está ligado", (await page.getAttribute('[data-etapa-da-faixa="falha"]', "aria-pressed")) === "true");
+  ok("…a da falha destacada", (await page.getAttribute('[data-cartao-do-quadro="cv-q-falha"]', "data-destacado")) === "sim");
+  ok("…as outras esmaecidas", (await page.getAttribute('[data-cartao-do-quadro="cv-q-fim"]', "data-destacado")) === "nao"
+     && (await page.$eval('[data-cartao-do-quadro="cv-q-fim"]', (n) => Number(getComputedStyle(n).opacity))) < 0.5);
+  ok("…e ninguém sai do lugar", JSON.stringify(await naColuna(page, "aberto")) === JSON.stringify(abertos));
+  ok("…com a frase do destaque", (await page.locator('[data-destaque-ativo="falha"]').count()) === 1);
+  await clicar(page, '[data-etapa-da-faixa="naolidas"]');
+  await page.waitForTimeout(400);
+  ok("trocar para Não lidas destaca a não lida", (await page.getAttribute('[data-cartao-do-quadro="cv-q-nlida"]', "data-destacado")) === "sim");
+  ok("…e não a nova com mensagem por ler (Não lidas é de Em Atendimento)", (await page.getAttribute('[data-cartao-do-quadro="cv-q-novo"]', "data-destacado")) === "nao");
+  await clicar(page, '[data-etapa-da-faixa="naolidas"]');
+  await page.waitForTimeout(400);
+  ok("o segundo clique desfaz", (await page.locator("[data-destacado]").count()) === 0 && (await page.locator("[data-destaque-ativo]").count()) === 0);
+  await clicar(page, '[data-etapa-da-faixa="falha"]');
+  ok("“Ver todas” também desfaz", (await clicar(page, "[data-limpar-destaque]")) && (await page.locator("[data-destacado]").count()) === 0);
   const nf = await page.$eval('[data-etapa-da-faixa="aberto"] [data-numero-da-etapa]', (n) => n.getAttribute("data-numero-da-etapa")).catch(() => null);
   ok("a faixa diz o mesmo número da coluna", nf != null && nf === (await numeroDaColuna(page, "aberto")), String(nf));
   ok("a barra das etapas mostra a parte de cada lugar", (await page.locator("[data-barra-das-etapas] [data-parte-da-etapa]").count()) >= 3);
