@@ -160,6 +160,12 @@ console.log("\n1. As colunas são as abas");
   await page.waitForTimeout(900);
   const visivel = await page.$eval('[data-coluna-do-quadro="arquivadas"]', (el) => { const r = el.getBoundingClientRect(); const p = el.parentElement.getBoundingClientRect(); return r.left >= p.left - 2 && r.right <= p.right + 2; }).catch(() => false);
   ok("o clique na etapa da faixa leva à coluna", visivel);
+  // A TELA PRÓPRIA (10/12): o quadro no lugar da lista e da conversa.
+  ok("a lista some: o quadro é uma tela própria", !(await page.locator("[data-coluna-da-lista]").isVisible().catch(() => true)));
+  ok("a barra dos telefones fica, para trocar de telefone", await page.locator("[data-barra-lateral]").isVisible().catch(() => false));
+  const larg = await page.$eval("[data-quadro-kanban]", (n) => Math.round(n.getBoundingClientRect().width)).catch(() => 0);
+  ok("o quadro ocupa a largura toda, menos a barra", larg >= 1366 - 70, String(larg));
+  ok("o botão de voltar diz “Ver em lista”", /Ver em lista/.test(await page.locator("[data-voltar-a-lista]").innerText().catch(() => "")));
   ok("o quadro não rola a página de lado", !(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)));
   ok("o quadro não tem como arrastar (é só para ver)", (await page.locator("[data-cartao-do-quadro][draggable='true']").count()) === 0);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
@@ -179,7 +185,8 @@ console.log("\n2. O cartão abre a conversa, e o Esc volta ao quadro");
   await page.keyboard.press("Escape");
   await page.waitForTimeout(800);
   ok("o Esc fecha a conversa e o quadro volta", (await page.locator("[data-quadro-kanban]").count()) === 1);
-  ok("“Lista” volta à lista", (await clicar(page, "[data-voltar-a-lista]")) && (await page.locator("[data-quadro-kanban]").count()) === 0);
+  ok("“Ver em lista” volta à lista", (await clicar(page, "[data-voltar-a-lista]")) && (await page.locator("[data-quadro-kanban]").count()) === 0
+     && (await page.locator("[data-coluna-da-lista]").isVisible().catch(() => false)));
   ok("e guarda a escolha", (await page.evaluate(() => localStorage.getItem("zorvin-vista-das-conversas"))) === "lista");
   ok("o ⋮ da lista oferece o Funil", (await clicar(page, '[aria-label="Menu"]')) && /Funil/.test(await page.locator("[data-abrir-funil]").innerText().catch(() => "")));
   ok("e ele volta ao quadro, nesta guia", (await clicar(page, "[data-abrir-funil]")) && (await page.waitForSelector("[data-quadro-kanban]", { timeout: 5000 }).catch(() => null)) != null);
@@ -198,14 +205,23 @@ console.log("\n3. O quadro segue os responsáveis escolhidos");
 {
   const { ctx, page } = await abrir();
   ok("os quatro em atendimento estão lá", (await naColuna(page, "aberto")).filter((id) => id.startsWith("cv-q-")).length === 4);
-  // Desde 02/12 o seletor mora na seção Responsável do painel de Filtros.
+  // Desde 10/12 o quadro é uma tela própria, sem a coluna da lista: o filtro
+  // se escolhe na lista, e o quadro o segue ao voltar.
+  await clicar(page, "[data-voltar-a-lista]");
+  await page.waitForTimeout(600);
   await abrirFiltros(page, "responsavel");
   await page.waitForTimeout(300);
   await clicar(page, '[data-menu-responsaveis] [data-responsavel-opcao="u1"]');
   // Desde 02/12 a escolha só vale com o "Pronto" (o Esc a descartaria).
   await aplicarFiltros(page);
+  await page.waitForTimeout(800);
+  await clicar(page, '[aria-label="Menu"]');
+  await clicar(page, "[data-abrir-funil]");
+  await page.waitForSelector("[data-quadro-kanban]", { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(2500);
   const ab = await naColuna(page, "aberto");
+  ok("o alto do quadro diz o filtro da lista", /só as conversas em que o responsável é você/.test(await page.locator("[data-subtitulo-do-funil]").innerText().catch(() => "")),
+     await page.locator("[data-subtitulo-do-funil]").innerText().catch(() => ""));
   ok("escolhido “Você”, só a minha fica", ab.includes("cv-q-aberto") && !ab.includes("cv-q-outro"), JSON.stringify(ab));
   ok("e o número da coluna continua o da aba", (await numeroDaColuna(page, "aberto")) === (await numeroDaAba(page, "aberto")));
   await ctx.close();

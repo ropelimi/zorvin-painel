@@ -13,6 +13,14 @@
 //      O segundo clique desfaz.
 //  A lista não muda: lá os seis ícones continuam filtros.
 //
+//  E A TELA PRÓPRIA (10/12): "O funil (quadro) não dá para ser uma tela
+//  própria igual temos a tela do painel? Com um botão para voltar para a visão
+//  de lista." O quadro ocupa a tela inteira, no lugar da lista e da conversa;
+//  só a barra dos telefones fica ao lado, para trocar de telefone. "Ver em
+//  lista" volta. O cartão abre a conversa na visão de lista, e fechar a
+//  conversa (Esc) volta ao quadro. O filtro de responsáveis da lista continua
+//  valendo, e o alto do quadro diz qual é.
+//
 //  O que segue é a história das seis colunas (09/12).
 // ============================================================
 // ============================================================
@@ -115,7 +123,7 @@ const curto = (n) => n >= 10000 ? `${Math.round(n / 1000)}k`
 export default function KanbanDaSituacao({
   C, estreito, advogadoId, nomeDoTelefone, responsaveis, contagem, selectDaConversa,
   comArquivada, Avatar, horaDe, nomeDaPessoa, meuId, conversaAberta, aoAbrir, aoVoltarALista,
-  escuro = false, comFalha = null, totalArquivadas = null,
+  escuro = false, comFalha = null, totalArquivadas = null, fraseDosResponsaveis = "",
 }) {
   // { [etapa]: { linhas, carregando, erro, acabou } }
   const [colunas, setColunas] = useState({});
@@ -245,15 +253,16 @@ export default function KanbanDaSituacao({
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: estreito ? "10px 12px" : "12px 20px",
                     background: C.headerBar, borderBottom: `1px solid ${C.divider}`, minHeight: 40 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: C.textPrimary, letterSpacing: "-.01em" }}>Funil</div>
-          <div style={{ fontSize: 12.5, color: C.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: estreito ? 16 : 19, fontWeight: 700, color: C.textPrimary, letterSpacing: "-.01em" }}>Funil</div>
+          <div data-subtitulo-do-funil style={{ fontSize: 12.5, color: C.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {nomeDoTelefone ? `As conversas de ${nomeDoTelefone}, cada uma na sua etapa` : "As conversas, cada uma na sua etapa"}
+            {fraseDosResponsaveis ? ` · só as conversas ${fraseDosResponsaveis}` : ""}
           </div>
         </div>
         <button type="button" data-voltar-a-lista onClick={aoVoltarALista} title="Voltar a ver as conversas em lista"
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, border: `1px solid ${C.divider}`, background: C.panel,
                          color: C.textPrimary, borderRadius: 18, padding: "7px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>
-          <List size={16} /> Lista
+          <List size={16} /> {estreito ? "Lista" : "Ver em lista"}
         </button>
       </div>
 

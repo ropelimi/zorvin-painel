@@ -18755,7 +18755,7 @@ export default function Painel({ sessao }) {
           rolagem lateral e a lista aparecia cortada, sem a hora nem o contador
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
-      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || (estreito && quadroAVista) || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
         {novaConversaAberta && (
@@ -19909,6 +19909,7 @@ export default function Painel({ sessao }) {
         {quadroAVista ? (
           <KanbanDaSituacao C={C} estreito={estreito} advogadoId={advogadoId} nomeDoTelefone={advogado?.nome}
             responsaveis={escolhidosDaLista}
+            fraseDosResponsaveis={fraseDosResponsaveis(escolhidosDaLista, nomeDaPessoa, meuId)}
             contagem={contagemDasAbas && contagemDasAbas.de === advogadoId && contagemDasAbas.responsaveis === responsaveisDaLista ? contagemDasAbas : null}
             selectDaConversa={`*, contato:contato_id (${colunasDoContato("nome, numero, foto_url")}), mensagens(id)`}
             comArquivada={TEM_ARQUIVADA} Avatar={Avatar} horaDe={horaDe} nomeDaPessoa={nomeDaPessoa} meuId={meuId}
