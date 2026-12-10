@@ -15,6 +15,9 @@
 /** Quantas mensagens das outras conversas vêm de uma vez (as mais recentes). */
 export const TETO_DAS_OUTRAS = 300;
 
+/** E quantas notas internas e quantas ligações delas (10/12), cada uma. */
+export const TETO_DAS_OUTRAS_NOTAS = 200;
+
 /** A preferência mora no navegador, como a ficha fixa. Padrão LIGADO: só o
  *  "nao" escrito desliga. */
 export const CHAVE_DAS_OUTRAS = "zorvin-todas-do-cliente";

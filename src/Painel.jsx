@@ -138,7 +138,7 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
-import { TETO_DAS_OUTRAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
+import { TETO_DAS_OUTRAS, TETO_DAS_OUTRAS_NOTAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
 import { ehDeOutroTelefone, aBuscaAlcanca, oTelefoneAbertoPrimeiro, conversaQueExiste } from "./buscaEmTodosOsTelefones.js";
 import { tamanhoDosTelefones, TELEFONE_MENOR, TELEFONE_MENOR_NO_CELULAR, ESMAECER, VAO_CSS } from "./barraLateral.js";
 import { TELAS_DA_GUIA, telaDaGuia, linhaDaGuia, conversaDaGuia, enderecoDaTela, enderecoDaConversa,
@@ -2915,6 +2915,48 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
 
   return mensagens.map((m, i) => {
     const saida = m.origem === "advogado";
+    // O SELO DE OUTRA CONVERSA DO CLIENTE (01/12; nas notas e nas ligações
+    // desde 10/12): por qual telefone, e por qual número quando é outro.
+    // Só para ler: sem menu.
+    const seloDaOutra = (m, saida) => {
+      if (!m.outraConversa) return null;
+              const oc = m.outraConversa;
+              const nome = `${oc.telefone}${oc.telefoneNumero ? ` ${oc.telefoneNumero}` : ""}`;
+              const podeAbrir = !!(aoAbrirOutraConversa && oc.conversa && oc.advogado);
+              // DISCRETO (09/12, pedido do Rodrigo: "mais discreto, menor…
+              // um visual harmônico, algo premium"): uma pílula baixa, na cor
+              // do texto da hora com um véu dela mesma por trás (color-mix
+              // com currentColor: vale nos dois temas e nas duas bolhas),
+              // letra de 10,5, sem sublinhado. A setinha de abrir fica clara
+              // e acende ao passar o mouse.
+              const estilo = { display: "inline-flex", alignItems: "center", gap: 4, maxWidth: "100%", boxSizing: "border-box",
+                               fontSize: 10.5, fontWeight: 500, lineHeight: "16px", letterSpacing: ".01em",
+                               color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 3,
+                               padding: "0 7px", borderRadius: 999, minHeight: 0,
+                               background: "color-mix(in srgb, currentColor 9%, transparent)" };
+              const conteudo = (<>
+                <Smartphone size={10} style={{ flexShrink: 0, opacity: 0.85 }} aria-hidden="true" />
+                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
+                  {nome}{oc.numero ? ` · cliente ${oc.numero}` : ""}
+                </span>
+                {podeAbrir && <ExternalLink size={9} aria-hidden="true" data-seta-da-outra-conversa style={{ flexShrink: 0 }} />}
+              </>);
+              return podeAbrir ? (
+                <button type="button" data-compacto data-selo-de-outra-conversa={oc.telefone} data-abrir-outra-conversa={oc.conversa}
+                        onClick={(e) => { e.stopPropagation(); aoAbrirOutraConversa(oc); }}
+                        aria-label={`Abrir esta conversa no telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}`}
+                        title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Clique para abrir essa conversa e responder por aquele número.`}
+                        style={{ ...estilo, border: 0, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+                  {conteudo}
+                </button>
+              ) : (
+                <div data-selo-de-outra-conversa={oc.telefone}
+                     title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
+                     style={estilo}>
+                  {conteudo}
+                </div>
+              );
+    };
     const anterior = mensagens[i - 1];
     const novoDia =
       !anterior || new Date(anterior.criado_em).toDateString() !== new Date(m.criado_em).toDateString();
@@ -3001,17 +3043,20 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
         ) : m.origem === "ligacao" ? (
           // A LIGAÇÃO (script 087) — no meio da conversa, como no WhatsApp
           // Web: não é mensagem de ninguém, não tem menu e não foi ao cliente.
+          <div style={{ alignSelf: "center", display: "flex", flexDirection: "column", alignItems: "center", maxWidth: "92%" }}>
+          {m.outraConversa && <div style={{ marginTop: 8, marginBottom: -6 }}>{seloDaOutra(m, false)}</div>}
           <div data-ligacao-na-conversa={m._desfecho} data-ligacao-direcao={m._direcao}
                title={m._desfecho === "atendida" ? "Ligação pelo Zorvin. A duração conta do atendimento ao fim."
                  : "Ligação pelo Zorvin que não chegou a ser atendida."}
                style={{ alignSelf: "center", display: "inline-flex", alignItems: "center", gap: 6,
-                        maxWidth: "92%", boxSizing: "border-box", background: C.bubbleIn,
+                        maxWidth: "100%", boxSizing: "border-box", background: C.bubbleIn,
                         color: m._desfecho === "atendida" || m._desfecho === "em_andamento" ? C.textSecondary : C.erroTexto,
                         fontSize: 12, fontWeight: 500, padding: "5px 12px",
                         borderRadius: 8, boxShadow: "0 1px 0.5px rgba(0,0,0,.15)", margin: "8px 0" }}>
             <Phone size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
             <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{textoDaLigacao(m, nomeDeHoje)}</span>
             <span style={{ flexShrink: 0, opacity: 0.85 }}>· {horaCurta(m.criado_em)}</span>
+          </div>
           </div>
         ) : m.origem === "ensaio" ? (
           // O ENSAIO DO QUAZAR À NOITE (script 055): o que ele teria
@@ -3064,6 +3109,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 <span style={{ fontSize: 12.5, fontWeight: 700, color: corNome(quem.nome, modo) }}>{quem.nome || "equipe"}</span>
                 <span style={{ fontSize: 11, color: C.textSecondary }}>• {horaCurta(m.criado_em)}</span>
               </div>
+              {seloDaOutra(m, false)}
               {/* A NOTA APAGADA VIRA LÁPIDE, e não some da conversa.
                   Nota interna é onde fica registrado o que se
                   combinou com o cliente; uma que desaparece sem
@@ -3091,7 +3137,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                   <div style={{ fontSize: 13.5, fontWeight: 700, minWidth: 0, overflowWrap: "anywhere" }}>{quem.nome || "equipe"}:</div>
                   {/* Só para quem pode mexer — oferecer e depois recusar é
                       pior do que não oferecer. */}
-                  {podeMexerNaNota(m) && !m._status && (
+                  {podeMexerNaNota(m) && !m._status && !m.outraConversa && (
                     <span data-acoes-da-nota style={{ display: "flex", gap: 2, flexShrink: 0, margin: estreito ? "-10px -8px -10px 0" : "-4px -6px -4px 0" }}>
                       {/* EDITAR A NOTA É ESCREVER A NOTA.
                           Aqui estava `setModoNota(false)`: a caixa voltava ao
@@ -3272,44 +3318,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                 mensagem saiu daqui, mas não por aqui. */}
             {/* DE OUTRA CONVERSA DO CLIENTE (01/12): por qual telefone, e
                 por qual número quando é outro. Só para ler: sem menu. */}
-            {m.outraConversa && (() => {
-              const oc = m.outraConversa;
-              const nome = `${oc.telefone}${oc.telefoneNumero ? ` ${oc.telefoneNumero}` : ""}`;
-              const podeAbrir = !!(aoAbrirOutraConversa && oc.conversa && oc.advogado);
-              // DISCRETO (09/12, pedido do Rodrigo: "mais discreto, menor…
-              // um visual harmônico, algo premium"): uma pílula baixa, na cor
-              // do texto da hora com um véu dela mesma por trás (color-mix
-              // com currentColor: vale nos dois temas e nas duas bolhas),
-              // letra de 10,5, sem sublinhado. A setinha de abrir fica clara
-              // e acende ao passar o mouse.
-              const estilo = { display: "inline-flex", alignItems: "center", gap: 4, maxWidth: "100%", boxSizing: "border-box",
-                               fontSize: 10.5, fontWeight: 500, lineHeight: "16px", letterSpacing: ".01em",
-                               color: saida ? C.horaNaSaida : C.textSecondary, marginBottom: 3,
-                               padding: "0 7px", borderRadius: 999, minHeight: 0,
-                               background: "color-mix(in srgb, currentColor 9%, transparent)" };
-              const conteudo = (<>
-                <Smartphone size={10} style={{ flexShrink: 0, opacity: 0.85 }} aria-hidden="true" />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>
-                  {nome}{oc.numero ? ` · cliente ${oc.numero}` : ""}
-                </span>
-                {podeAbrir && <ExternalLink size={9} aria-hidden="true" data-seta-da-outra-conversa style={{ flexShrink: 0 }} />}
-              </>);
-              return podeAbrir ? (
-                <button type="button" data-compacto data-selo-de-outra-conversa={oc.telefone} data-abrir-outra-conversa={oc.conversa}
-                        onClick={(e) => { e.stopPropagation(); aoAbrirOutraConversa(oc); }}
-                        aria-label={`Abrir esta conversa no telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}`}
-                        title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Clique para abrir essa conversa e responder por aquele número.`}
-                        style={{ ...estilo, border: 0, cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
-                  {conteudo}
-                </button>
-              ) : (
-                <div data-selo-de-outra-conversa={oc.telefone}
-                     title={`Mensagem da conversa do telefone ${nome}${oc.numero ? `, com o cliente pelo número ${oc.numero}` : ""}. Só para ler: a resposta sai pelo telefone desta conversa.`}
-                     style={estilo}>
-                  {conteudo}
-                </div>
-              );
-            })()}
+            {seloDaOutra(m, saida)}
             {mostrarAutor && (
               quem.aparelho || quem.rotulo || quem.automatica ? (
                 <div data-autor-automatico={quem.automatica ? "" : undefined}
@@ -11092,13 +11101,42 @@ export default function Painel({ sessao }) {
                        contato: { numero: numeros[c.contato_id] || "" } }))
         .filter((c) => !grupoDaTela(c) && aBuscaAlcanca(c, alcance));
       if (!alcancadas.length) { setOutrasDoCliente({ convId: conversaId, conversas: [], mensagens: [], cortou: false }); return; }
-      const { data: msgs, error: erroMsgs } = await supabase.from("mensagens").select("*")
-        .in("conversa_id", alcancadas.map((c) => c.id))
-        .order("criado_em", { ascending: false }).limit(TETO_DAS_OUTRAS);
+      const idsDasOutras = alcancadas.map((c) => c.id);
+      // AS NOTAS E AS LIGAÇÕES DAS OUTRAS CONVERSAS (10/12), ao mesmo tempo
+      // que as mensagens. Pedido do Rodrigo: "Não está constando nota e
+      // ligação realizada no Zorvin, no histórico referente a outros
+      // telefones". A nota apagada não vem (a lápide é da conversa dela), e a
+      // falha de uma das duas não esconde as mensagens: vai para a faixa âmbar.
+      const [rMsgs, rNotas, rLigs] = await Promise.all([
+        supabase.from("mensagens").select("*").in("conversa_id", idsDasOutras)
+          .order("criado_em", { ascending: false }).limit(TETO_DAS_OUTRAS),
+        supabase.from("notas").select("*").in("conversa_id", idsDasOutras)
+          .order("criado_em", { ascending: false }).limit(TETO_DAS_OUTRAS_NOTAS),
+        SEM_LIGACOES ? Promise.resolve({ data: [], error: null })
+          : supabase.from("zorvin_ligacoes").select("*").in("conversa_id", idsDasOutras)
+              .order("iniciada_em", { ascending: false }).limit(TETO_DAS_OUTRAS_NOTAS),
+      ]);
       if (!vivo) return;
+      const { data: msgs, error: erroMsgs } = rMsgs;
       if (erroMsgs) { anotarFalhaDeLeitura("outras-do-cliente", "as conversas deste cliente nos outros telefones", erroMsgs); return; }
+      let notasDeLa = [], ligacoesDeLa = [];
+      if (rNotas.error) anotarFalhaDeLeitura("outras-do-cliente-notas", "as notas internas deste cliente nos outros telefones", rNotas.error);
+      else {
+        limparFalhaDeLeitura("outras-do-cliente-notas");
+        notasDeLa = (rNotas.data || []).filter((n) => !n.apagada_em)
+          .map((n) => ({ ...n, id: "nota-" + n.id, origem: "nota" }));
+      }
+      if (rLigs.error) {
+        // Sem a tabela do 087, calado: o recurso só não existe ali.
+        if (!semATabela(rLigs.error)) anotarFalhaDeLeitura("outras-do-cliente-ligacoes", "as ligações deste cliente nos outros telefones", rLigs.error);
+      } else {
+        limparFalhaDeLeitura("outras-do-cliente-ligacoes");
+        ligacoesDeLa = (rLigs.data || []).map((r) => bolhaDaLigacao(r, r.conversa_id));
+      }
+      const hora = (m) => { const t = Date.parse(m && m.criado_em); return Number.isNaN(t) ? 0 : t; };
       setOutrasDoCliente({ convId: conversaId, conversas: alcancadas,
-                           mensagens: (msgs || []).slice().reverse(), cortou: (msgs || []).length >= TETO_DAS_OUTRAS });
+                           mensagens: [...(msgs || []), ...notasDeLa, ...ligacoesDeLa].sort((a, b) => hora(a) - hora(b)),
+                           cortou: (msgs || []).length >= TETO_DAS_OUTRAS });
     })();
     return () => { vivo = false; };
   }, [conversaId, contatoDaConversa, conversaEhGrupo, anotarFalhaDeLeitura, limparFalhaDeLeitura]);

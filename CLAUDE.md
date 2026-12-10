@@ -4240,9 +4240,25 @@ sempre"*.
   nos outros telefones"), e a conversa daqui continua como sempre.
 - **A guia de uma tela não lê nada disto** (`TELA_DA_GUIA`).
 
-**Fica de fora, e é decisão:** as notas, a fila e os protocolos das outras
-conversas (são de cada conversa), a lupa da conversa (procura só nesta) e
-"Carregar anteriores" das outras (vêm as 300 mais recentes de uma vez).
+**Fica de fora, e é decisão:** a fila e os protocolos das outras conversas
+(são de cada conversa), a lupa da conversa (procura só nesta) e "Carregar
+anteriores" das outras (vêm as 300 mais recentes de uma vez).
+
+**As notas internas e as ligações das outras conversas entram (10/12).**
+Pedido do Rodrigo: *"Não está constando nota e ligação realizada no Zorvin,
+no histórico referente a outros telefones, sabe? Corrija isso."* Até aqui
+elas estavam no "fica de fora" acima.
+
+- **Lidas junto com as mensagens das outras** (`notas` e `zorvin_ligacoes`
+  pelos ids das outras conversas, como quem pede), até 200 de cada
+  (`TETO_DAS_OUTRAS_NOTAS`), e misturadas na ordem do tempo;
+- **cada uma com o selo do telefone** (`seloDaOutra`, a mesma escrita do selo
+  das mensagens): a nota, logo abaixo do nome e da hora; a ligação, logo
+  acima da pílula;
+- **só para ler**: a nota de outra conversa não oferece editar nem apagar;
+- **a nota apagada não vem** (a lápide é da conversa dela);
+- **a falha de uma das duas não esconde as mensagens**: vai para a faixa
+  âmbar, com o que não veio; sem a tabela das ligações (087), calada.
 
 **O selo leva até a outra conversa (09/12).** Pedido do Rodrigo: *"quero que
 de alguma forma eu possa clicar e ir para o outro número, para facilitar quando
@@ -4259,7 +4275,7 @@ vale nos dois temas e nas duas bolhas); a setinha de abrir fica clara e acende
 ao passar o mouse. No celular, `data-compacto` o livra dos 40 pontos de dedo.
 confere a conversa trocada.
 
-Prova: `todas-as-conversas-do-cliente`, 20 conferências em três cenas: a
+Prova: `todas-as-conversas-do-cliente`, 43 conferências em cinco cenas (a cena 5, as notas e as ligações, desde 10/12): a
 conversa com o cliente em outro telefone e com outro número da mesma ficha (a
 ordem, os selos, sem menu, a faixa, o tempo real, desligar e guardar); a
 escolha guardada; e o cliente sem outra conversa.

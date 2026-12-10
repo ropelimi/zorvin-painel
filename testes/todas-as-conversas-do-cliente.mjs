@@ -13,7 +13,9 @@
 //     religa; desligado fica guardado no navegador;
 //   - a mensagem nova de outra conversa do cliente entra pelo tempo real;
 //   - o cliente sem outra conversa não ganha faixa nem selo;
-//   - clicar no selo abre a conversa de onde a mensagem veio, no telefone dela.
+//   - clicar no selo abre a conversa de onde a mensagem veio, no telefone dela;
+//   - as notas internas e as ligações das outras conversas também entram
+//     (10/12), com o selo, sem editar nem apagar, e a nota apagada não vem.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -49,6 +51,18 @@ const SEMENTE = {
     { id: "m-outro-1", conversa_id: "cv-outro-numero", origem: "contato", tipo: "texto", texto: "MENSAGEM-OUTRO-NUMERO troquei de celular", criado_em: em(20), id_uazapi: "outro-1" },
     { id: "m-aqui-2", conversa_id: "cv-aqui", origem: "contato", tipo: "texto", texto: "MENSAGEM-AQUI-2 e então?", criado_em: em(1), id_uazapi: "aqui-2" },
     { id: "m-so-1", conversa_id: "cv-so", origem: "contato", tipo: "texto", texto: "MENSAGEM-SO oi", criado_em: em(2), id_uazapi: "so-1" },
+  ],
+  // AS NOTAS E AS LIGAÇÕES DAS OUTRAS CONVERSAS (10/12).
+  notas: [
+    { id: "n-la-1", conversa_id: "cv-la", texto: "NOTA-DE-LA cliente vai mandar o comprovante", autor: "Rodrigo Sousa",
+      autor_id: null, criado_em: em(38) },
+    { id: "n-la-apagada", conversa_id: "cv-la", texto: "NOTA-APAGADA", autor: "Rodrigo Sousa", autor_id: null,
+      criado_em: em(37), apagada_em: em(36), apagada_por: "Rodrigo Sousa" },
+  ],
+  zorvin_ligacoes: [
+    { id: "lg-la-1", direcao: "saida", numero: "5571988881111", conversa_id: "cv-la", contato_id: "ct-um", advogado_id: "a1",
+      quem: null, iniciada_em: em(25), atendida_em: em(25), terminada_em: em(21), duracao_s: 240, desfecho: "atendida",
+      codigo_sip: null, motivo: null },
   ],
 };
 
@@ -174,6 +188,47 @@ const seloDe = (page, texto) => page.evaluate((t) => {
   ok("a mensagem de lá agora é desta conversa (sem selo, com o menu)", Boolean(agora && !agora.selo && agora.menu), JSON.stringify(agora));
   const antes = await seloDe(page, "MENSAGEM-AQUI-1");
   ok("e a da conversa de antes ganhou o selo", Boolean(antes && antes.selo), JSON.stringify(antes));
+  ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
+
+// ── Cena 5: as notas e as ligações das outras conversas (10/12) ─────────
+// Pedido do Rodrigo: "Não está constando nota e ligação realizada no Zorvin,
+// no histórico referente a outros telefones".
+{
+  console.log("\n5) as notas e as ligações das outras conversas do cliente");
+  const { ctx, page, estouros } = await abrir();
+  await abrirConversa(page, "cv-aqui");
+  await page.waitForSelector("[data-todas-do-cliente]", { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(500);
+  const nota = await page.evaluate(() => {
+    const el = [...document.querySelectorAll("[data-msg-id]")].find((x) => x.innerText.includes("NOTA-DE-LA"));
+    if (!el) return null;
+    const s = el.querySelector("[data-selo-de-outra-conversa]");
+    return { selo: s ? s.innerText.trim() : "", editar: Boolean(el.querySelector("[data-acoes-da-nota]")),
+             interna: /Mensagem interna/.test(el.innerText) };
+  });
+  ok("a nota interna da outra conversa aparece", Boolean(nota && nota.interna), JSON.stringify(nota));
+  ok("com o selo do telefone dela", Boolean(nota && nota.selo.startsWith("Dr. Jorge Mesquita")), JSON.stringify(nota));
+  ok("e sem editar nem apagar (só para ler)", Boolean(nota && !nota.editar), JSON.stringify(nota));
+  ok("a nota apagada da outra conversa não vem", !(await page.evaluate(() => document.body.innerText.includes("NOTA-APAGADA"))));
+  const lig = await page.evaluate(() => {
+    const el = document.querySelector('[data-ligacao-na-conversa="atendida"]');
+    if (!el) return null;
+    const caixa = el.parentElement;
+    const s = caixa.querySelector("[data-selo-de-outra-conversa]");
+    return { texto: el.innerText, selo: s ? s.innerText.trim() : "" };
+  });
+  ok("a ligação da outra conversa aparece", Boolean(lig && /4 min/.test(lig.texto)), JSON.stringify(lig));
+  ok("com o selo do telefone dela", Boolean(lig && lig.selo.startsWith("Dr. Jorge Mesquita")), JSON.stringify(lig));
+  const ordem = await page.evaluate(() => [...document.querySelectorAll("[data-msg-id], [data-ligacao-na-conversa]")]
+    .map((el) => el.hasAttribute("data-ligacao-na-conversa") ? "LIGACAO" : (el.innerText.match(/MENSAGEM-[A-Z-]+\d?|NOTA-DE-LA/) || [""])[0]).filter(Boolean));
+  ok("na ordem do tempo, entre as mensagens", JSON.stringify(ordem) === JSON.stringify(
+    ["MENSAGEM-LA", "NOTA-DE-LA", "MENSAGEM-AQUI-1", "LIGACAO", "MENSAGEM-OUTRO-NUMERO", "MENSAGEM-AQUI-2"]), JSON.stringify(ordem));
+  await page.locator("[data-alternar-todas-do-cliente]").first().click().catch(() => {});
+  await page.waitForTimeout(500);
+  ok("desligado, a nota e a ligação de lá saem", (await page.locator('[data-ligacao-na-conversa]').count()) === 0
+    && !(await page.evaluate(() => document.body.innerText.includes("NOTA-DE-LA"))));
   ok("nenhum erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
