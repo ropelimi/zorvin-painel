@@ -6718,6 +6718,27 @@ telefone, nenhuma regra de acompanhamento. O funil de etapas estava parado.
 
 As seções abaixo, do funil de etapas, são a história.
 
+### O quadro é uma tela própria (10/12)
+
+Pedido do Rodrigo: *"O funil (quadro) não dá para ser uma tela própria igual
+temos a tela do painel? Com um botão para voltar para a visão de lista."*
+
+- **O quadro ocupa a tela inteira**, no lugar da lista e da conversa
+  (`data-coluna-da-lista` some também no computador). **Só a barra dos
+  telefones fica ao lado**, para trocar de telefone;
+- **"Ver em lista"** (`data-voltar-a-lista`, "Lista" no celular) volta, e a
+  escolha continua guardada no navegador;
+- **o cartão abre a conversa na visão de lista**, e fechar a conversa (Esc)
+  volta ao quadro, como antes;
+- **o filtro de responsáveis da lista continua valendo**, e o alto do quadro
+  diz qual é (`data-subtitulo-do-funil`: "· só as conversas em que o
+  responsável é você"). Para mudá-lo, "Ver em lista".
+- **Nesta guia, e não numa guia nova**, e é decisão: o quadro depende do
+  telefone e dos responsáveis escolhidos aqui, e o clique no cartão abre a
+  conversa nesta mesma guia.
+
+Prova: `o-funil-e-o-quadro-das-abas`, cenas 1 a 3.
+
 ### Uma conversa, uma coluna (10/12)
 
 Pedido do Rodrigo, logo depois das seis colunas: *"Será que fica melhor se
