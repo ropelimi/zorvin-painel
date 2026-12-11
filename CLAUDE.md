@@ -2730,6 +2730,10 @@ uma vez por abertura); sem ele (o escritório), nada aparece.
 - **o tempo real traz a marca** pela presença da chave (tirar grava nulo);
 - **o aviso diz que o Quazar não responde mais nela**: a ponte pula as
   conversas passadas nas três rodadas que falam com o cliente.
+- **quem é do núcleo não tem o Quazar (11/12)**, pedido do Rodrigo: para quem
+  só vê a fila, o estado do Quazar vale "desligado" (`QUAZAR_FORA_DA_FILA`), e
+  somem o "Sugerir resposta", o "Melhorar o texto", o "Resumir", a voz e
+  "Conversas do Quazar" no ⋮. A ponte também recusa (a segunda guarda).
 
 Prova: `a-fila-restrita`, 15 conferências (sem o nome, nada; passar e tirar,
 com o banco e o selo; quem é da fila sem o gesto). A bancada aprendeu

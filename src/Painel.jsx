@@ -403,6 +403,8 @@ let SEM_ENSAIO_DO_QUAZAR = false;
 // sessão (`QUAZAR_NAS_MENSAGENS` vira falso): é ausência do recurso, e não
 // falha.
 const QUAZAR_NO_FILTRO = "quazar";
+// O QUAZAR DESLIGADO para quem só vê a fila restrita (11/12).
+const QUAZAR_FORA_DA_FILA = { ligado: false };
 let QUAZAR_NAS_MENSAGENS = true;
 // No máximo quantas mensagens do Quazar a pergunta do filtro lê (as mais
 // recentes). Medido em 25/11: ~237 no banco inteiro.
@@ -4412,7 +4414,12 @@ export default function Painel({ sessao }) {
   //  conversa nesse meio — a sugestão de A não pode ir parar na caixa de B, e
   //  voltando para A ela tem de ver que o pedido ainda está andando.
   // ============================================================
-  const estadoDoCopiloto = useEstadoDoCopiloto();
+  // QUEM É DA FILA RESTRITA (o núcleo da UNG, 11/12) NÃO TEM O QUAZAR: o
+  // pedido foi que o núcleo só finaliza a matrícula, sem o assistente. Para
+  // a tela, é como a ponte dizer que o Quazar não está ligado: somem o
+  // "Sugerir resposta", o "Melhorar o texto", o "Resumir" e a voz.
+  const estadoDoCopilotoDaPonte = useEstadoDoCopiloto();
+  const estadoDoCopiloto = filaRestrita.soAFila ? QUAZAR_FORA_DA_FILA : estadoDoCopilotoDaPonte;
   // O PEDIDO FALADO AO QUAZAR (24/11): a gravação mora aqui, e o espelho deixa
   // a escada do Esc e o que segura a atualização perguntarem sem depender do
   // desenho.
@@ -19396,8 +19403,9 @@ export default function Painel({ sessao }) {
                      onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><BarChart3 size={17} color={C.textSecondary} /> Painel</a>
                   {/* AS CONVERSAS DO QUAZAR (25/11): o que o assistente
                       escreveu aos clientes, com quanto cada um esperava. */}
-                  <a data-abrir-quazar data-abre-guia href={enderecoDaTela("quazar")} target="_blank" rel="noopener"
-                     onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><RostoDoAssistente tamanho={17} /> Conversas do {NOME_DO_ASSISTENTE}</a>
+                  {!filaRestrita.soAFila && (
+                    <a data-abrir-quazar data-abre-guia href={enderecoDaTela("quazar")} target="_blank" rel="noopener"
+                     onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><RostoDoAssistente tamanho={17} /> Conversas do {NOME_DO_ASSISTENTE}</a>)}
                   {/* AS LIGAÇÕES (TESTE), 11/11: só quem administra, numa guia
                       própria. É o teste da Nvoip, e não a versão da equipe. */}
                   {souAdmin && (
