@@ -3806,6 +3806,42 @@ antes de o pdf.js começar a buscar o resto. Quem pega é a cena da fila, com o
 depósito lento: três downloads ficam no ar ao mesmo tempo, quando a fila deixa
 dois.
 
+## Conectar o WhatsApp sem sair do Zorvin — o QR Code (11/12)
+
+Pedido do Rodrigo: *"Para a leitura do QRCode, da Uazapi, dá para colocar essa
+opção dentro do Zorvin, para não precisarmos sair do Zorvin para fazer a
+conexão."* Quem fala com a Uazapi é a ponte (`/linha/:id/conexao` e
+`/linha/:id/conectar`, ver o CLAUDE.md dela): a chave de cada telefone não
+chega ao painel.
+
+| onde | o quê |
+|---|---|
+| Departamentos e acessos → **Conexão do WhatsApp** (`data-aba-conexao`, `ConexaoDoWhatsApp.jsx`) | cada telefone ativo com o estado (Conectado, Esperando a leitura, Desconectado, Pausado na Uazapi), perguntado à ponte três de cada vez, e o botão de conferir de novo |
+| o que não está conectado | **Conectar** (`data-conectar-linha`): o QR Code (`data-qr-code-da-linha`) com o passo a passo do celular (Dispositivos conectados → Conectar dispositivo) |
+| sem câmera | **Conectar com código** (`data-usar-codigo`): o telefone da linha já escrito, e o código de pareamento (`data-codigo-de-pareamento`) |
+| a faixa vermelha da linha caída | **Reconectar** (`data-reconectar-a-linha`), **só para quem administra**, que abre a administração já nesta aba. Quem atende vê a frase como antes |
+
+- **O QR vence**: a tela pergunta o estado de 4 em 4 segundos (é o que traz o
+  "Conectado!", `data-linha-conectou`), pede um código novo de 40 em 40, e
+  desiste em 3 minutos (`data-codigo-venceu`, com "Gerar outro"): um código
+  esquecido na tela não pode pedir à Uazapi para sempre;
+- **o QR que vem como texto** (o "2@…" do WhatsApp) vira imagem aqui, pelo
+  pacote `qrcode` (1.5.4, sem `^`), buscado só quando precisa (`import()`);
+- **o QR é pedido UMA vez ao abrir**: quem chama a tela de conectar é a lista, e
+  cada resposta de estado das outras linhas a redesenha. Pelas dependências,
+  cada uma pediria um QR novo e apagaria o "Conectado!" (a prova pegou, na
+  primeira escrita); por isso `aoConectar` entra por um espelho, e o pedido do
+  começo tem uma guarda contra o React de desenvolvimento, que monta duas vezes;
+- **a falha da ponte é dita com a frase dela**, e não vira "desconectado";
+- **o formato da Uazapi não foi conferido** (a documentação não abre desta
+  sessão). Se ela responder sem QR nem código, a tela diz isso, e o conserto é
+  na ponte.
+
+Prova: `a-conexao-do-whatsapp`, 26 conferências (a lista e os estados, a falha
+dita, conectar e o "Conectado!", um pedido só, o QR em texto, o código sem
+câmera, e o "Reconectar" só para quem administra). As sabotagens do
+`aoConectar` nas dependências e do botão para todo mundo são pegas.
+
 ## As ligações pelo Zorvin: a tela de teste (11/11)
 
 Pedido do Rodrigo: fazer ligações pelo Zorvin, sem pegar o aparelho. Ele

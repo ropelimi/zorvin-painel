@@ -11,6 +11,7 @@ import { useTemVantoro } from "./temVantoro.js";
 import { PalavrasDaCasa } from "./PalavrasDaCasa.jsx";
 import { AssuntosDoJaTratei } from "./AssuntosDoJaTratei.jsx";
 import { AtualizacoesDoBanco } from "./AtualizacoesDoBanco.jsx";
+import ConexaoDoWhatsApp from "./ConexaoDoWhatsApp.jsx";
 import { ForaDoHorario } from "./ForaDoHorario.jsx";
 import { Distribuicao } from "./Distribuicao.jsx";
 import { AvisoDeEspera } from "./AvisoDeEspera.jsx";
@@ -59,7 +60,7 @@ function paraSlug(nome) {
   return semAcento(nome).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 }
 
-export default function Departamentos({ C, aoFechar, abaInicial, aoSaberDosScripts, meuNome = "" }) {
+export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, aoSaberDosScripts, meuNome = "" }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [departamentos, setDepartamentos] = useState([]);
@@ -318,6 +319,10 @@ export default function Departamentos({ C, aoFechar, abaInicial, aoSaberDosScrip
               acha com pressa. Ver `AtualizacoesDoBanco.jsx`. */}
           <button style={cx.aba(aba === "banco")} onClick={() => setAba("banco")}
                   data-aba-banco>Atualizações do banco</button>
+          {/* CONECTAR O WHATSAPP sem sair do Zorvin (11/12): o QR Code da
+              Uazapi, pedido pela ponte. Ver `ConexaoDoWhatsApp.jsx`. */}
+          <button style={cx.aba(aba === "conexao")} onClick={() => setAba("conexao")}
+                  data-aba-conexao>Conexão do WhatsApp</button>
         </div>
 
         <div style={cx.corpo}>
@@ -408,6 +413,7 @@ export default function Departamentos({ C, aoFechar, abaInicial, aoSaberDosScrip
           {/* Fora do `carregando` de propósito: o que esta aba mostra vem da
               PONTE, e não espera os departamentos do banco. */}
           {aba === "banco" && <AtualizacoesDoBanco cx={cx} C={C} aoSaber={aoSaberDosScripts} />}
+          {aba === "conexao" && <ConexaoDoWhatsApp cx={cx} C={C} telefones={telefones} abrirLinha={linhaInicial} />}
         </div>
       </div>
     </div>
