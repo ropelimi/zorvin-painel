@@ -18488,9 +18488,10 @@ export default function Painel({ sessao }) {
           é sobre ESTA tela: o que você está vendo pode estar incompleto. Esta é
           sobre o SISTEMA: alguma coisa parou de andar, e o que está na tela
           está certo — é o mundo que não está.
-          Sem botão de "tentar de novo". Não há gesto daqui que conserte uma
-          linha desconectada ou uma ponte fora do ar, e oferecer um botão que
-          não resolve é pior do que não oferecer nenhum. Ela some sozinha quando
+          Sem botão de "tentar de novo": oferecer um botão que não resolve é
+          pior do que não oferecer nenhum. A exceção é a linha desconectada,
+          que desde 11/12 se reconecta daqui (o QR Code), e só para quem
+          administra. Ela some sozinha quando
           o problema passar, na pergunta seguinte. */}
       {(() => {
         const frases = frasesDaSaude(saude, souAdmin);
@@ -18509,7 +18510,24 @@ export default function Painel({ sessao }) {
                 Dr. X caiu" e "12 mensagens não saíram" viram um parágrafo que
                 ninguém lê no meio de um atendimento. */}
             <span style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-              {frases.map((f, i) => <span key={i} data-frase-de-saude>{f}</span>)}
+              {frases.map((f, i) => (
+                <span key={i} data-frase-de-saude>
+                  {f}
+                  {/* RECONECTAR, SÓ PARA QUEM ADMINISTRA (11/12): a linha caída
+                      tem, desde a aba "Conexão do WhatsApp", um gesto que a
+                      conserta daqui — o QR Code da Uazapi. Quem atende não tem
+                      como, e para ela a frase fica como era. */}
+                  {souAdmin && f.startsWith("A linha de ") && f.includes("desconectada do WhatsApp") && (
+                    <button data-reconectar-a-linha
+                            onClick={() => { setAbaDaAdmin("conexao"); setTelaAdmin(true); }}
+                            style={{ border: "1px solid rgba(255,255,255,.6)", background: "transparent",
+                                     color: "#fff", borderRadius: 8, padding: "2px 10px", marginLeft: 8,
+                                     fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+                      Reconectar
+                    </button>
+                  )}
+                </span>
+              ))}
               {fraseDosScripts && (
                 /* COM UM BOTÃO, e é a única linha desta faixa que tem: as
                    outras não têm gesto que conserte, e esta tem um lugar
