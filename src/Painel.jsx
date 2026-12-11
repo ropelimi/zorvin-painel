@@ -4549,6 +4549,10 @@ export default function Painel({ sessao }) {
   // Quem foi escolhido no "@", por conversa: { nome: numero }. Vai na fila só
   // o nome que ainda está no texto quando a mensagem sai.
   const mencoesEscolhidasRef = useRef({});
+  // A MENÇÃO NA LEGENDA DE UM ANEXO (11/12): o mesmo "@", na legenda da
+  // prévia. Onde está o cursor nela, e o item destacado no menu dela.
+  const [cursorDaLegenda, setCursorDaLegenda] = useState(0);
+  const [mencaoLegIdx, setMencaoLegIdx] = useState(0);
   const [configAberta, setConfigAberta] = useState(false); // tela de Configurações aberta
   const [abaConfig, setAbaConfig] = useState("perfil"); // perfil | aparencia | rapidas
   // A PESQUISA DAS LISTAS DE CONFIGURAÇÕES (23/10): as mensagens rápidas e as
@@ -14346,12 +14350,20 @@ export default function Painel({ sessao }) {
     // anexos numa ordem que ninguém escolheu. Agora os arquivos sobem juntos
     // (ninguém espera um pelo outro para subir) e entram na fila um atrás do
     // outro, na ordem da prévia — `vez` é a vez do anterior.
-    const lote = anexosPendentes.map((a) => ({ file: a.file, legenda: (a.legenda || "").trim() }));
+    // QUEM A LEGENDA MARCA (11/12, só nos grupos): os escolhidos no "@"
+    // cujo "@Nome" está na legenda daquele arquivo.
+    const escolhidos = Object.entries(mencoesEscolhidasRef.current[conversaId] || {});
+    const doGrupo = ehGrupo(conversa);
+    const lote = anexosPendentes.map((a) => {
+      const legenda = (a.legenda || "").trim();
+      const mencoes = doGrupo ? escolhidos.filter(([nome]) => legenda.includes("@" + nome)).map(([nome, numero]) => ({ numero, nome })) : [];
+      return { file: a.file, legenda, mencoes };
+    });
     setAnexosPendentes([]);          // sem revogar: as prévias locais das
     setAnexoAtivo(0);                // mensagens ainda apontam para os blobs
     let vez = Promise.resolve();
-    for (const { file, legenda } of lote) {
-      vez = enviarArquivo(file, legenda, conversaId, null, null, vez).catch(() => {});
+    for (const { file, legenda, mencoes } of lote) {
+      vez = enviarArquivo(file, legenda, conversaId, null, null, vez, mencoes).catch(() => {});
     }
   }
 
@@ -14524,7 +14536,7 @@ export default function Painel({ sessao }) {
     carregarAgendadas(convId);
   }
 
-  async function enviarArquivo(file, legenda = "", convId = conversaId, tipoForcado = null, quando = null, vez = null) {
+  async function enviarArquivo(file, legenda = "", convId = conversaId, tipoForcado = null, quando = null, vez = null, mencoes = null) {
     if (!convId || !file) return false;
     if (quando) return agendarArquivo(file, legenda, convId, quando);
     setPertoDoFim(true);
@@ -14583,6 +14595,7 @@ export default function Painel({ sessao }) {
       const { error: filaErr } = await inserirNaFila({
         conversa_id: convId, texto: legenda || "", tipo, status: "pendente",
         midia_url: url, midia_mime: file.type, midia_nome: file.name || nome, enviado_por: meuNome, enviado_por_id: meuId, enviado_por_foto: minhaFoto,
+        ...(mencoes && mencoes.length ? { mencoes } : {}),
       });
       if (filaErr) throw new Error("Falha ao colocar na fila (banco): " + (filaErr.message || filaErr));
       // Anexo também é resposta ao contato: a conversa deixa de estar pendente.
@@ -16804,6 +16817,32 @@ export default function Painel({ sessao }) {
     setMencaoIdx(0);
     requestAnimationFrame(() => {
       const el = inputRef.current;
+      if (el) { el.focus(); el.selectionStart = cursor; el.selectionEnd = cursor; }
+    });
+  }
+
+  // O "@" NA LEGENDA DO ANEXO (11/12): a mesma conta, sobre a legenda da
+  // prévia. Pedido da equipe: quem mandava uma foto num grupo escrevia
+  // "@Fulano" na legenda e o menu não aparecia. Na nota interna, não.
+  const legendaDaPrevia = (anexosPendentes[Math.min(anexoAtivo, anexosPendentes.length - 1)] || {}).legenda || "";
+  const antesDoCursorLeg = legendaDaPrevia.slice(0, Math.min(cursorDaLegenda, legendaDaPrevia.length));
+  const pedacoDaMencaoLeg = (anexosPendentes.length && !anexosPendentes[0].nota && contatoDoGrupoAberto)
+    ? (antesDoCursorLeg.match(/(^|\s)@([^\s@]{0,30})$/) || null) : null;
+  const mencaoLegLista = pedacoDaMencaoLeg && participantesDoGrupo.contato === contatoDoGrupoAberto
+    ? participantesDoGrupo.lista.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencaoLeg[2], p.nome)).slice(0, 30)
+    : [];
+  const mencaoLegAberta = mencaoLegLista.length > 0;
+  function escolherMencaoLeg(p) {
+    if (!p || !pedacoDaMencaoLeg || !conversaId) return;
+    const inicio = antesDoCursorLeg.length - pedacoDaMencaoLeg[2].length - 1;
+    const novo = legendaDaPrevia.slice(0, inicio) + "@" + p.nome + " " + legendaDaPrevia.slice(antesDoCursorLeg.length);
+    const cursor = inicio + p.nome.length + 2;
+    mencoesEscolhidasRef.current[conversaId] = { ...(mencoesEscolhidasRef.current[conversaId] || {}), [p.nome]: String(p.numero) };
+    setAnexosPendentes((antes) => antes.map((a, i) => (i === Math.min(anexoAtivo, antes.length - 1) ? { ...a, legenda: novo } : a)));
+    setCursorDaLegenda(cursor);
+    setMencaoLegIdx(0);
+    requestAnimationFrame(() => {
+      const el = legendaRef.current;
       if (el) { el.focus(); el.selectionStart = cursor; el.selectionEnd = cursor; }
     });
   }
@@ -23010,7 +23049,7 @@ export default function Painel({ sessao }) {
                 ))}
               </div>
             )}
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 10, width: "100%", background: C.headerBar, borderRadius: 10, padding: "8px 12px",
+            <div style={{ position: "relative", display: "flex", alignItems: "flex-end", gap: 10, width: "100%", background: C.headerBar, borderRadius: 10, padding: "8px 12px",
                           ...(daNota ? { boxShadow: `inset 0 0 0 2px ${AMBAR}` } : null) }}>
               {/* A LEGENDA TEM VÁRIAS LINHAS (23/10). Era um campo de uma
                   linha só, e o navegador TIRA as quebras de linha de um campo
@@ -23018,9 +23057,37 @@ export default function Painel({ sessao }) {
                   no banco), e a do vídeo chegaria ao cliente num bloco só.
                   Enter envia, como antes; Shift+Enter quebra a linha, como na
                   caixa de escrever. */}
+              {/* O menu do "@" na legenda — só nos grupos (11/12) */}
+              {mencaoLegAberta && (
+                <div data-menu-mencao="legenda" onClick={(e) => e.stopPropagation()} style={{ position: "absolute", bottom: "100%", marginBottom: 8, left: 0, right: 0, maxWidth: 360, maxHeight: 240, overflowY: "auto", background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 10, boxShadow: "0 6px 20px rgba(0,0,0,.35)", zIndex: 6 }}>
+                  <div style={{ padding: "8px 12px", borderBottom: `1px solid ${C.divider}`, fontSize: 11.5, fontWeight: 700, color: C.textSecondary, letterSpacing: 0.3, position: "sticky", top: 0, background: C.panel }}>MARCAR NO GRUPO · ↑ ↓ e Enter</div>
+                  {mencaoLegLista.map((p, idx) => (
+                    <button key={p.numero} data-participante={p.numero} onMouseDown={(e) => e.preventDefault()} onMouseEnter={() => setMencaoLegIdx(idx)} onClick={() => escolherMencaoLeg(p)}
+                            style={{ width: "100%", textAlign: "left", display: "flex", alignItems: "center", gap: 10, border: "none", background: idx === Math.min(mencaoLegIdx, mencaoLegLista.length - 1) ? C.listActive : "transparent", cursor: "pointer", color: C.textPrimary, padding: "8px 12px", borderBottom: `1px solid ${C.divider}` }}>
+                      <Avatar nome={p.nome} size={28} />
+                      <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 13.5, fontWeight: 600 }}>{p.nome}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <textarea data-legenda-do-anexo ref={legendaRef} autoFocus rows={1} value={atual.legenda || ""}
-                onChange={(e) => trocarLegenda(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); confirmarEnviarAnexo(); } }}
+                onChange={(e) => { trocarLegenda(e.target.value); setCursorDaLegenda(e.target.selectionStart ?? e.target.value.length); }}
+                onSelect={(e) => setCursorDaLegenda(e.target.selectionStart ?? 0)}
+                onKeyDown={(e) => {
+                  if (mencaoLegAberta) {
+                    if (e.key === "ArrowDown") { e.preventDefault(); setMencaoLegIdx((i) => Math.min(mencaoLegLista.length - 1, i + 1)); return; }
+                    if (e.key === "ArrowUp") { e.preventDefault(); setMencaoLegIdx((i) => Math.max(0, i - 1)); return; }
+                    if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab") { e.preventDefault(); escolherMencaoLeg(mencaoLegLista[Math.min(mencaoLegIdx, mencaoLegLista.length - 1)]); return; }
+                    if (e.key === "Escape") {
+                      e.preventDefault(); e.stopPropagation();
+                      const inicio = antesDoCursorLeg.length - pedacoDaMencaoLeg[2].length - 1;
+                      trocarLegenda(legendaDaPrevia.slice(0, inicio) + legendaDaPrevia.slice(antesDoCursorLeg.length));
+                      setCursorDaLegenda(inicio);
+                      return;
+                    }
+                  }
+                  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); confirmarEnviarAnexo(); }
+                }}
                 placeholder={daNota
                   ? (qtd > 1 ? `O que anotar sobre ${atual.nome} (opcional)…` : "O que anotar sobre o arquivo (opcional)…")
                   : (qtd > 1 ? `Legenda de ${atual.nome}…` : "Adicione uma legenda…")}

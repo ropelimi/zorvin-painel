@@ -2761,10 +2761,16 @@ WhatsApp.
   ela (`FILA_SEM_MENCOES`).
 - **Fora dos grupos, o "@" é só texto.** Na nota interna e na edição, também.
 
-**Fica de fora, e é decisão:** a menção na legenda de um anexo (a legenda
-assina, mas não marca ninguém).
+~~**Fica de fora, e é decisão:** a menção na legenda de um anexo (a legenda
+assina, mas não marca ninguém).~~ **Feito em 11/12**, pelo relato da equipe
+(Isabelle: *"como faz pra funcionar? não tô conseguindo mencionar"*, escrevendo
+"@G" na legenda de uma foto): a legenda da prévia (`data-legenda-do-anexo`)
+abre o mesmo menu (`data-menu-mencao="legenda"`), com as setas, Enter, Tab, o
+clique e o Esc; cada arquivo vai à fila com `mencoes` de quem está na legenda
+dele. Só nos grupos, e nunca na nota. A ponte troca o nome pelo número na
+legenda e manda `mentions` no `/send/media`.
 
-Prova: `a-mencao-nos-grupos`, 13 conferências.
+Prova: `a-mencao-nos-grupos`, 19 conferências (a cena da legenda: o painel de antes reprova 3).
 
 ## O campo de grupos — a setinha do fim da fita
 
