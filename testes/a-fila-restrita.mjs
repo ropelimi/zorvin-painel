@@ -37,11 +37,24 @@ const abrirMenu = async (page) => {
   await page.locator("button[data-responsavel-da-conversa]").first().click().catch(() => {});
   await page.waitForTimeout(300);
 };
+const quazarAVista = async (page) => {
+  const r = {
+    resumir: await page.locator("[data-resumo-botao]").count(),
+    sugerir: await page.locator("[data-copiloto-botao]").count(),
+  };
+  await page.getByRole("button", { name: "Menu" }).first().click({ timeout: 3000 }).catch(() => {});
+  await page.waitForTimeout(400);
+  r.menu = await page.locator("[data-abrir-quazar]").count();
+  await page.keyboard.press("Escape").catch(() => {});
+  return r;
+};
 const linha = (page, id) => page.evaluate((c) => (globalThis.__TABELAS.conversas.find((x) => String(x.id) === c) || {}), id);
 
 console.log("\nSem o nome da fila no banco (o escritório), nada aparece");
 {
   const { ctx, page, erros } = await abrir();
+  const q = await quazarAVista(page);
+  ok("quem não é da fila tem o Quazar (o contraste)", q.sugerir === 1 && q.resumir === 1 && q.menu === 1, JSON.stringify(q));
   await abrirMenu(page);
   ok("o menu do responsável abre", await page.locator("[data-menu-responsavel]").count() === 1);
   ok("e não oferece passar para fila nenhuma", await page.locator("[data-passar-para-a-fila]").count() === 0);
@@ -83,6 +96,13 @@ console.log("\nQuem é da fila não passa nem tira");
   await abrirMenu(page);
   ok("o menu abre", await page.locator("[data-menu-responsavel]").count() === 1);
   ok("e não tem o gesto da fila", await page.locator("[data-passar-para-a-fila]").count() === 0);
+  // E SEM O QUAZAR (11/12): o núcleo só finaliza a matrícula.
+  await page.keyboard.press("Escape").catch(() => {});
+  await page.waitForTimeout(300);
+  const q = await quazarAVista(page);
+  ok("sem o \"Sugerir resposta\" do Quazar", q.sugerir === 0, JSON.stringify(q));
+  ok("sem o \"Resumir\" do Quazar", q.resumir === 0, JSON.stringify(q));
+  ok("e sem \"Conversas do Quazar\" no menu", q.menu === 0, JSON.stringify(q));
   ok("sem erro na página", erros.length === 0, erros.join(" | "));
   await ctx.close();
 }
