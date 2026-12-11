@@ -137,6 +137,7 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
          CACHE_DO_ANEXO_DA_RAPIDA } from "./rapidasComAnexo.js";
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
+import { useFilaRestrita, comArtigo } from "./filaRestrita.js";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
 import { TETO_DAS_OUTRAS, TETO_DAS_OUTRAS_NOTAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
 import { ehDeOutroTelefone, aBuscaAlcanca, oTelefoneAbertoPrimeiro, conversaQueExiste } from "./buscaEmTodosOsTelefones.js";
@@ -3910,6 +3911,8 @@ export default function Painel({ sessao }) {
   // COMO ESTA INSTALAÇÃO CHAMA QUEM É DONO DE UM TELEFONE. No escritório é
   // "advogado", e sem a tabela continua sendo — ver `vocabulario.js`.
   const voc = useVocabulario();
+  // A FILA RESTRITA (script 094 da ponte): nulo, o recurso não existe aqui.
+  const filaRestrita = useFilaRestrita();
   // Ficha do cliente no Vantoro (abre ao lado da conversa).
   // ============================================================
   //  A FICHA É UMA TERCEIRA COLUNA FIXA — pedido do Rodrigo em 28/09
@@ -10593,6 +10596,10 @@ export default function Painel({ sessao }) {
             // finalizada por um colega, reaberta pelo cliente.
             ...(Object.prototype.hasOwnProperty.call(cv, "situacao")
               ? { situacao: cv.situacao, protocolo: cv.protocolo } : {}),
+            // A FILA RESTRITA (094), pela presença da chave: tirada da fila
+            // grava nulo de propósito.
+            ...(Object.prototype.hasOwnProperty.call(cv, "encaminhada_em")
+              ? { encaminhada_em: cv.encaminhada_em, encaminhada_por: cv.encaminhada_por } : {}),
           } : c);
           // Fixadas no alto; entre iguais, a ordem que a pessoa escolheu —
           // INCLUSIVE a da espera. Era aqui que a fila virava "Recentes" a
@@ -12970,6 +12977,28 @@ export default function Painel({ sessao }) {
              : `Esta conversa agora é de ${nome}.`,
         recusado: "O banco não deixou trocar o responsável. Nada mudou.",
         erro: "Não consegui trocar o responsável.",
+      });
+  }
+
+  // ------------------------------------------------------------------
+  //  A FILA RESTRITA (10/12, script 094 da ponte; na UNG, "o núcleo")
+  //
+  //  Passar põe a conversa na fila que as pessoas de `so_encaminhadas` veem,
+  //  e o Quazar para de responder nela sozinho (a ponte pula as passadas).
+  //  Tirar devolve. Quem é da fila não tem o gesto, e o banco recusa tirar.
+  // ------------------------------------------------------------------
+  function passarParaAFila(conv, passar) {
+    if (!filaRestrita.nome) return;
+    setMenuResponsavel(false);
+    const nome = comArtigo(filaRestrita.nome);
+    gravarMarcaDaConversa(conv,
+      passar ? { encaminhada_em: new Date().toISOString(), encaminhada_por: meuId }
+             : { encaminhada_em: null, encaminhada_por: null },
+      {
+        certo: passar ? `Conversa passada para ${nome}. O Quazar não responde mais nela sozinho.`
+                      : `Conversa tirada d${nome}.`,
+        recusado: "O banco não deixou mudar a fila desta conversa. Nada mudou.",
+        erro: passar ? `Não consegui passar a conversa para ${nome}.` : `Não consegui tirar a conversa d${nome}.`,
       });
   }
 
@@ -17053,6 +17082,13 @@ export default function Painel({ sessao }) {
             {dono === String(p.id) && <Check size={16} color={C.green} />}
           </button>
         ))}
+        {filaRestrita.nome && !filaRestrita.soAFila && (
+          <button data-passar-para-a-fila={conversa.encaminhada_em ? "tirar" : "passar"}
+                  onClick={() => passarParaAFila(conversa, !conversa.encaminhada_em)}
+                  style={{ ...ITEM, borderTop: `1px solid ${C.divider}`, color: conversa.encaminhada_em ? C.textSecondary : C.verdeTexto, fontWeight: 600 }}>
+            <Send size={16} /> {conversa.encaminhada_em ? `Tirar d${comArtigo(filaRestrita.nome)}` : `Passar para ${comArtigo(filaRestrita.nome)}`}
+          </button>
+        )}
         {dono && (
           <button data-tirar-responsavel onClick={() => mudarResponsavel(conversa, null)}
                   style={{ ...ITEM, color: C.textSecondary, borderTop: `1px solid ${C.divider}` }}>
@@ -20692,7 +20728,8 @@ export default function Painel({ sessao }) {
                     versão mobile não está aparecendo as etiquetas na
                     conversa"): elas cabem na largura que há, cortadas com
                     reticências, e o nome inteiro fica no `title`. */}
-                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id) || temOutrasDoCliente) && (
+                {(tagsDaConversa(conversa.id).length > 0 || atendidoPorOutro(conversa.id) || temOutrasDoCliente
+                  || (filaRestrita.nome && conversa.encaminhada_em)) && (
                   <div data-linha-das-etiquetas
                        style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", rowGap: 4, flexBasis: "100%", minWidth: 0,
                                 marginTop: 2, marginLeft: estreito ? 95 : 52 }}>
@@ -20715,6 +20752,15 @@ export default function Painel({ sessao }) {
                         <Layers size={11} style={{ flexShrink: 0 }} />
                         {verTodasDoCliente ? "Todas as conversas" : "Só esta conversa"}
                       </button>
+                    )}
+                    {filaRestrita.nome && conversa.encaminhada_em && (
+                      <span data-selo-da-fila
+                            title={`Passada para ${comArtigo(filaRestrita.nome)}${conversa.encaminhada_por ? ` por ${nomeDaPessoa(conversa.encaminhada_por)}` : ""} em ${new Date(conversa.encaminhada_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}`}
+                            style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0, whiteSpace: "nowrap",
+                                     fontSize: 10.5, fontWeight: 600, lineHeight: "16px", borderRadius: 4, padding: "1px 6px",
+                                     border: `1px solid ${C.verdeTexto}`, color: C.verdeTexto }}>
+                        <Send size={11} style={{ flexShrink: 0 }} /> {`N${comArtigo(filaRestrita.nome)}`}
+                      </span>
                     )}
                     {tagsDaConversa(conversa.id).length > 0 && (
                       <div data-etiquetas-do-alto style={{ display: "flex", flexWrap: "wrap", gap: 4, minWidth: 0, flexShrink: 1 }}>
