@@ -3816,6 +3816,37 @@ antes de o pdf.js começar a buscar o resto. Quem pega é a cena da fila, com o
 depósito lento: três downloads ficam no ar ao mesmo tempo, quando a fila deixa
 dois.
 
+## A prévia de cada tipo de arquivo (15/12)
+
+Relato do Rodrigo: *"Arquivos em .png não está dando para ter a
+pré-visualização, está pedindo para salvar direto. Preciso da
+pré-visualização, igual acontece com .pdf. Aproveita e revisa se todos os
+tipos de arquivo estão funcionando com a pré-visualização."*
+
+A imagem mandada **como documento** pelo WhatsApp chegava como cartão, com uma
+faixa de 150px cortada DENTRO do link que baixa: o clique salvava o arquivo, e
+não havia como vê-la.
+
+| o arquivo (como documento) | na bolha |
+|---|---|
+| imagem (.png, .jpg, .webp…) | a imagem do tamanho da da conversa (até 260×320), num botão **fora do link** (`data-previa-da-imagem`); o clique abre a **tela cheia** da foto, com zoom e a galeria da conversa, e o "Baixar" de lá leva o nome do arquivo. A linha do nome continua baixando |
+| a imagem que não carrega | some, e fica o cartão de sempre |
+| PDF | como antes: a primeira página, que abre em tela cheia |
+| texto e CSV | como antes: o começo do texto, lido (nunca um iframe) |
+| vídeo (.mp4, .webm, .mov, .3gp) e áudio (.mp3, .ogg, .opus, .wav, .m4a, .aac) | **o tocador** (`data-tocador-do-documento`), em cima da linha do nome (`tocadorDoArquivo`, em `src/arquivos.js`) |
+| Word, Excel, PowerPoint, zip, .avi | só o cartão, por decisão: o navegador não desenha nem toca, e mandar a um conversor de fora levaria o documento do cliente para fora do escritório |
+
+- **A imagem-documento entra na galeria da conversa** (`imagensDaConversa`),
+  ao lado das fotos;
+- **na seleção de mensagens, o clique não abre nada** (a régua do cartão);
+- **Mídias → Documentos**: a imagem e o PDF ganham um botão "ver" à esquerda
+  (`data-ver-do-acervo`), fora do link que baixa, que abre a tela cheia.
+
+**Fica de fora, e é decisão:** a imagem quebrada aparece quebrada na galeria e
+na miniatura das Mídias (a galeria só tem o endereço, e não sabe se carrega).
+
+Prova: `a-previa-de-todo-tipo-de-arquivo`, 27 conferências.
+
 ## Conectar o WhatsApp sem sair do Zorvin — o QR Code (11/12)
 
 Pedido do Rodrigo: *"Para a leitura do QRCode, da Uazapi, dá para colocar essa
