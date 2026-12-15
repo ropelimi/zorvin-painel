@@ -17,6 +17,7 @@ import {
   Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown,
   Bot,
+  Eye,
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -34,7 +35,7 @@ import { Chave } from "./Chave.jsx";
 import { useVelocidadeDoAudio, proximaVelocidade, rotuloDaVelocidade } from "./velocidadeDoAudio.js";
 import { PRAZO_DA_BUSCA, foiAbortada, funcaoNaoExiste,
          condicoesDeNome, recadoDaBusca } from "./busca.js";
-import { comoPrever, nomeDoTipo, tamanhoLegivel, tipoServido, oQuadroDesenha,
+import { comoPrever, tocadorDoArquivo, nomeDoTipo, tamanhoLegivel, tipoServido, oQuadroDesenha,
          comecoDoTexto, nomeParaBaixar, enderecoParaBaixar, baixarComONome } from "./arquivos.js";
 import { gravarSemAsQueFaltam, naoGravouNada, comOCodigo, semATabela, semAFuncao } from "./gravar.js";
 import { miniaturaDoPdf } from "./previaDoPdf.js";
@@ -2461,13 +2462,31 @@ function MenuMensagem({ C, saida, tudo, paraCima, aoVerTudo, aoReagir, aoRespond
 // continua sendo o link que baixa: são dois gestos, e cada um mora no seu
 // lugar (um botão dentro de um link não seria nem um nem outro). Os outros
 // documentos ficam como estavam. Ver `src/previaDoPdf.js`.
-function CartaoDoDocumento({ C, m, saida, emSelecao, aoBaixar, aoAbrirPdf, aoMudarDeTamanho }) {
+//
+// A IMAGEM QUE CHEGA COMO DOCUMENTO (15/12). O .png mandado "como documento"
+// pelo WhatsApp tinha só uma faixa de 150px DENTRO do link que baixa: o
+// clique salvava o arquivo, e não havia como ver. Hoje ela é desenhada do
+// tamanho da imagem da conversa, FORA do link, e o clique a abre em tela
+// cheia (a mesma tela da foto, com o "Baixar" que leva o nome do arquivo). A
+// linha do nome continua baixando, como no PDF. A imagem que não carrega
+// (arquivo quebrado, formato que o navegador não desenha) some, e fica o
+// cartão de sempre.
+//
+// O VÍDEO E O ÁUDIO que chegam como documento ganham o tocador, em cima da
+// linha do nome: tocar é a prévia deles. Word, Excel, zip e o resto continuam
+// só cartão, por decisão (ver `comoPrever`, em `src/arquivos.js`).
+function CartaoDoDocumento({ C, m, saida, emSelecao, aoBaixar, aoAbrirPdf, aoAbrirImagem, aoMudarDeTamanho }) {
   const [baixando, setBaixando] = useState(false);
   const [paginas, setPaginas] = useState(null);
+  const [imagemFalhou, setImagemFalhou] = useState(false);
   const nome = nomeParaBaixar({ nome: m.midia_nome, mime: m.midia_mime, url: m.midia_url,
                                 quando: m.criado_em });
   const tipo = nomeDoTipo(m.midia_mime, m.midia_nome);
-  const ehPdf = comoPrever(m.midia_mime, m.midia_nome) === "pdf";
+  const como = comoPrever(m.midia_mime, m.midia_nome);
+  const ehPdf = como === "pdf";
+  const ehImagem = como === "imagem" && !imagemFalhou && Boolean(aoAbrirImagem);
+  const tocador = tocadorDoArquivo(m.midia_mime, m.midia_nome);
+  const emCaixa = ehPdf || ehImagem || Boolean(tocador);
   async function clicar(e) {
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
@@ -2481,14 +2500,14 @@ function CartaoDoDocumento({ C, m, saida, emSelecao, aoBaixar, aoAbrirPdf, aoMud
        onClick={clicar} title={`Baixar “${nome}”`} aria-busy={baixando || undefined}
        data-documento-da-conversa={baixando ? "baixando" : "pronto"} data-nome-ao-baixar={nome}
        style={{ display: "block", textDecoration: "none", color: C.textPrimary,
-                ...(ehPdf ? {} : { background: fundo, borderRadius: 6, overflow: "hidden", minWidth: 180 }) }}>
+                ...(emCaixa ? {} : { background: fundo, borderRadius: 6, overflow: "hidden", minWidth: 180 }) }}>
       {/* A PRIMEIRA PÁGINA, quando o navegador sabe desenhar o arquivo.
           Numa banca o que chega o dia inteiro é PDF — procuração,
           contrato, extrato, intimação — e "Documento" não distingue a
           procuração que se esperava do panfleto que alguém encaminhou.
           Ver `src/arquivos.js` para o que dá e o que não dá para prever,
           e por quê. (O PDF tem a dele, fora deste link: ver acima.) */}
-      {!ehPdf && <PreviaDeArquivo C={C} url={m.midia_url} mime={m.midia_mime} nome={m.midia_nome} />}
+      {!emCaixa && como !== "imagem" && <PreviaDeArquivo C={C} url={m.midia_url} mime={m.midia_mime} nome={m.midia_nome} />}
       <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
         <FileText size={22} color={C.textSecondary} />
         <span style={{ flex: 1, minWidth: 0 }}>
@@ -2510,6 +2529,34 @@ function CartaoDoDocumento({ C, m, saida, emSelecao, aoBaixar, aoAbrirPdf, aoMud
       </div>
     </a>
   );
+  if (ehImagem) {
+    return (
+      <div data-cartao-da-imagem style={{ background: fundo, borderRadius: 6, overflow: "hidden", minWidth: 180 }}>
+        <button type="button" data-previa-da-imagem
+                onClick={() => { if (!emSelecao) aoAbrirImagem(m); }}
+                title={`Ver “${nome}” em tela cheia`} aria-label={`Ver a imagem “${nome}” em tela cheia`}
+                style={{ display: "flex", justifyContent: "center", width: "100%", padding: 0, border: "none",
+                         background: "transparent", cursor: emSelecao ? "default" : "zoom-in" }}>
+          <img src={m.midia_url} alt="" loading="lazy" decoding="async"
+               onError={() => setImagemFalhou(true)} onLoad={() => aoMudarDeTamanho?.()}
+               style={{ maxWidth: "min(260px, 62vw)", maxHeight: 320, width: "auto", height: "auto", display: "block" }} />
+        </button>
+        {linha}
+      </div>
+    );
+  }
+  if (tocador) {
+    return (
+      <div data-cartao-do-tocador={tocador} style={{ background: fundo, borderRadius: 6, overflow: "hidden", minWidth: 180 }}>
+        {tocador === "video"
+          ? <video controls preload="metadata" src={m.midia_url} data-tocador-do-documento="video"
+                   style={{ maxWidth: "min(260px, 62vw)", maxHeight: 320, display: "block", background: "#000" }} />
+          : <audio controls preload="none" src={m.midia_url} data-tocador-do-documento="audio"
+                   style={{ width: 240, maxWidth: "62vw", display: "block", margin: "8px 8px 0" }} />}
+        {linha}
+      </div>
+    );
+  }
   if (!ehPdf) return linha;
   return (
     <div data-cartao-do-pdf style={{ background: fundo, borderRadius: 6, overflow: "hidden", minWidth: 180 }}>
@@ -3191,7 +3238,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                       <BolhaAudio C={C} saida={false} url={m.midia_url} m={m} semTranscricao />
                     ) : (
                       <CartaoDoDocumento C={C} m={m} saida={false} emSelecao={false}
-                                         aoBaixar={baixarDocumento} aoAbrirPdf={setPdfAberto}
+                                         aoBaixar={baixarDocumento} aoAbrirPdf={setPdfAberto} aoAbrirImagem={(x) => { setRetratoAberto(false); setImagemAberta(x.midia_url); }}
                                          aoMudarDeTamanho={() => { if (pertoDoFim) fimRef.current?.scrollIntoView(); }} />
                     )}
                   </div>
@@ -3538,7 +3585,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
             {m.tipo === "documento" && (
               m.midia_url ? (
                 <CartaoDoDocumento C={C} m={m} saida={saida} emSelecao={Boolean(selecao)}
-                                   aoBaixar={baixarDocumento} aoAbrirPdf={setPdfAberto}
+                                   aoBaixar={baixarDocumento} aoAbrirPdf={setPdfAberto} aoAbrirImagem={(x) => { setRetratoAberto(false); setImagemAberta(x.midia_url); }}
                                    aoMudarDeTamanho={() => { if (pertoDoFim) fimRef.current?.scrollIntoView(); }} />
               ) : (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.textPrimary, background: saida ? "rgba(0,0,0,.06)" : C.searchBg, borderRadius: 6, padding: "8px 10px", minWidth: 180 }}>
@@ -11561,7 +11608,8 @@ export default function Painel({ sessao }) {
   // mensagens que já estão na tela: não há consulta nova, e a fita de baixo
   // acompanha sozinha quando chega imagem nova.
   const imagensDaConversa = mensagens
-    .filter((m) => m.tipo === "imagem" && m.midia_url)
+    .filter((m) => m.midia_url && (m.tipo === "imagem"
+      || (m.tipo === "documento" && comoPrever(m.midia_mime, m.midia_nome) === "imagem")))
     .map((m) => m.midia_url);
   // Onde a imagem aberta está na lista. -1 quer dizer "não é da conversa" — é o
   // caso da FOTO DE PERFIL, que se amplia pelo cabeçalho. Ali não há próxima nem
@@ -23634,8 +23682,23 @@ export default function Painel({ sessao }) {
                     const nome = ehLink ? null
                       : nomeParaBaixar({ nome: m.midia_nome, mime: m.midia_mime, url: m.midia_url, quando: m.criado_em });
                     const baixando = !ehLink && baixandoDoAcervo === m.id;
+                    // A IMAGEM E O PDF SE VEEM DAQUI (15/12): um botão à esquerda,
+                    // fora do link que baixa, abre a tela cheia — como na conversa.
+                    const comoVer = ehLink ? null : comoPrever(m.midia_mime, m.midia_nome);
+                    const verAqui = comoVer === "imagem" || comoVer === "pdf";
                     return (
-                      <a key={m.id} href={ehLink ? m._link : enderecoParaBaixar(m.midia_url, nome)} target="_blank" rel="noopener noreferrer"
+                      <div key={m.id} style={{ display: "flex", alignItems: "center", gap: 8, borderBottom: `1px solid ${C.divider}` }}>
+                      {verAqui && (
+                        <button type="button" data-ver-do-acervo={comoVer}
+                                onClick={() => { setMidiasAberta(false); if (comoVer === "pdf") setPdfAberto(m); else { setRetratoAberto(false); setImagemAberta(m.midia_url); } }}
+                                title={`Ver “${nome}”`} aria-label={`Ver “${nome}” em tela cheia`}
+                                style={{ flexShrink: 0, width: 40, height: 40, marginLeft: 6, padding: 0, border: `1px solid ${C.divider}`, borderRadius: 6, overflow: "hidden", cursor: "zoom-in", background: C.inputBg, display: "flex", alignItems: "center", justifyContent: "center", color: C.textSecondary }}>
+                          {comoVer === "imagem"
+                            ? <img src={m.midia_url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                            : <Eye size={18} />}
+                        </button>
+                      )}
+                      <a href={ehLink ? m._link : enderecoParaBaixar(m.midia_url, nome)} target="_blank" rel="noopener noreferrer"
                          onClick={ehLink ? undefined : async (e) => {
                            if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
                            e.preventDefault();
@@ -23647,7 +23710,7 @@ export default function Painel({ sessao }) {
                          title={ehLink ? undefined : `Baixar “${nome}”`}
                          data-documento-do-acervo={ehLink ? undefined : (baixando ? "baixando" : "pronto")}
                          data-nome-ao-baixar={nome || undefined}
-                         style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 8px", borderBottom: `1px solid ${C.divider}`, color: C.textPrimary, textDecoration: "none" }}>
+                         style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, padding: "10px 8px", color: C.textPrimary, textDecoration: "none" }}>
                         {ehLink ? <ExternalLink size={17} color={C.textSecondary} /> : <FileText size={17} color={C.textSecondary} />}
                         <span style={{ flex: 1, minWidth: 0 }}>
                           <span style={{ display: "block", fontSize: 13.5, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -23659,6 +23722,7 @@ export default function Painel({ sessao }) {
                         </span>
                         {!ehLink && <Download size={16} color={C.textSecondary} style={{ flexShrink: 0 }} />}
                       </a>
+                      </div>
                     );
                   })}
                 </div>

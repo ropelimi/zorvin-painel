@@ -182,6 +182,20 @@ export function comoPrever(mime, nome) {
   return null;
 }
 
+// O VÍDEO E O ÁUDIO MANDADOS COMO DOCUMENTO (15/12): o tocador do navegador
+// é a prévia deles. Só os formatos que os navegadores tocam; o .avi e o .wmv
+// ficam cartão, porque um tocador que não toca se leria como arquivo quebrado.
+const VIDEOS_QUE_TOCAM = new Set(["mp4", "m4v", "webm", "mov", "3gp"]);
+const AUDIOS_QUE_TOCAM = new Set(["mp3", "ogg", "oga", "opus", "wav", "m4a", "aac", "weba"]);
+/** "video", "audio" ou null. */
+export function tocadorDoArquivo(mime, nome) {
+  const m = String(mime || "").toLowerCase();
+  const ext = extensaoDe(nome);
+  if (/^video\/(mp4|webm|quicktime|3gpp)/.test(m) || (!m.startsWith("audio/") && VIDEOS_QUE_TOCAM.has(ext))) return "video";
+  if (/^audio\/(mpeg|mp3|ogg|opus|wav|x-wav|mp4|aac|x-m4a|webm)/.test(m) || AUDIOS_QUE_TOCAM.has(ext)) return "audio";
+  return null;
+}
+
 // O nome do tipo, na língua de quem lê. Sem sigla: "Planilha do Excel" diz
 // alguma coisa a quem nunca ouviu falar em xlsx.
 const NOMES = {
