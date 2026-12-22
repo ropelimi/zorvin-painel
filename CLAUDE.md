@@ -5639,6 +5639,24 @@ o número mandado sem conferir o nono dígito; o número antigo no lugar do
 desta conversa; a conversa que não é ligada; o número mandado antes da ficha
 inteira).
 
+## A ficha abre pelo vínculo, quando o telefone não está nela (22/12)
+
+Relato do Rodrigo, com a foto: a conversa estava ligada à ficha do Vantoro
+(`contatos.vantoro_cliente_id`; as etiquetas e a faixa das tarefas da OS
+vinham dela), e a coluna dizia "Este número ainda não tem cadastro". A coluna
+procura pelo telefone (`/vantoro/cliente?telefone=`), e o telefone da
+conversa não estava na ficha.
+
+- **Com o vínculo e sem o cadastro dele na busca pelo telefone**, a ficha lê
+  o cadastro pelo id (`/vantoro/cliente/:id`, por `lerFichaInteira`, a mesma
+  pergunta da faixa do repasse) e o abre;
+- **falhando, vale o de antes** ("não tem cadastro", com a procura);
+- **sem vínculo, nada muda.**
+
+A bancada aprendeu `__AJUSTAR_CONTATOS` (muda um contato que ela já tem: a
+semente só acrescenta). Prova: `a-ficha-pelo-vinculo`, 9 conferências; o
+painel de antes reprova 2.
+
 ## A ficha procura o cliente como o Vantoro procura (24/11)
 
 Pedido do Rodrigo, com a foto do campo de CPF da ficha sem cadastro:

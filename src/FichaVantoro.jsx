@@ -890,7 +890,19 @@ export default function FichaVantoro({ numero, nomeContato, C, estreito, sobrepo
       //   3. havendo vários e nenhum escolhido, NÃO SE ESCOLHE. A ficha
       //      pergunta.
       const jaEscolhido = await clienteJaLigado();
-      const casa = todos.find((c) => String(c.id) === String(jaEscolhido));
+      let casa = todos.find((c) => String(c.id) === String(jaEscolhido));
+      // A CONVERSA LIGADA A UM CADASTRO QUE NÃO TEM ESTE NÚMERO (22/12).
+      // Relato do Rodrigo: a conversa estava ligada à ficha (pelo CPF, pela
+      // "Acrescentar", pelo Quazar), as etiquetas e a faixa da OS vinham dela,
+      // e a coluna dizia "não tem cadastro" — porque a busca é pelo telefone,
+      // e o telefone não está na ficha. O vínculo gravado vale: a ficha
+      // inteira é lida pelo id. Falhando, segue a busca pelo telefone.
+      if (!casa && jaEscolhido) {
+        try {
+          const f = await lerFichaInteira(jaEscolhido, (id) => chamarPonte(`/vantoro/cliente/${encodeURIComponent(id)}`));
+          if (f && f.cliente) { casa = f.cliente; setCandidatos([...todos, f.cliente]); }
+        } catch (_) { /* sem a ficha pelo vínculo, vale o que o telefone achou */ }
+      }
       const achado = casa || (todos.length === 1 ? todos[0] : null);
 
       setCliente(achado);

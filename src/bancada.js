@@ -1603,6 +1603,16 @@ if (typeof globalThis !== "undefined" && globalThis.__SEMENTE) {
   }
 }
 
+// MUDAR UM CONTATO QUE A BANCADA JÁ TEM: `__AJUSTAR_CONTATOS = { "ct-apelido":
+// { vantoro_cliente_id: 2516 } }`. A semente só ACRESCENTA linhas, e um
+// segundo contato com o mesmo número faria a leitura por número falhar.
+if (typeof globalThis !== "undefined" && globalThis.__AJUSTAR_CONTATOS) {
+  for (const [id, campos] of Object.entries(globalThis.__AJUSTAR_CONTATOS)) {
+    const c = (TABELAS.contatos || []).find((x) => String(x.id) === String(id));
+    if (c) Object.assign(c, campos);
+  }
+}
+
 // TODA CONVERSA TEM A COLUNA DA ESPERA, nem que seja nula.
 //
 // O painel descobre se o SQL foi rodado olhando UMA linha da lista — no banco
