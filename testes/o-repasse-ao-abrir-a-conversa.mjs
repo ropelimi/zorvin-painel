@@ -86,7 +86,10 @@ async function abrir({ adv = null, largura = 1500, celular = false, comVantoro =
     if (m) {
       const id = decodeURIComponent(m[1]);
       fichas.push(id);
-      return json({ ok: true, cliente: { id, nome: "X", processos: [], repasse: REPASSES[id] ?? null } });
+      // O NOME É O DO CADASTRO LIGADO: desde 22/12 a ficha abre pelo vínculo, e
+      // um nome diferente renomearia a conversa no meio da prova.
+      const nome = { "v-aberto": "CLIENTE COM REPASSE", "v-pago": "CLIENTE COM REPASSE PAGO" }[id] || "X";
+      return json({ ok: true, cliente: { id, nome, processos: [], repasse: REPASSES[id] ?? null } });
     }
     return json({ ok: true });
   });

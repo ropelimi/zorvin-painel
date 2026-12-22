@@ -49,7 +49,8 @@ await page.route("**/ponte-de-mentira/**", async (rota) => {
   // A ficha do cliente, com os processos que o seletor vai listar.
   if (/\/vantoro\/cliente\/[^/]+$/.test(url.pathname)) {
     return rota.fulfill({ status: 200, contentType: "application/json",
-      body: JSON.stringify({ ok: true, cliente: { id: "v-900", nome: "ZZ Cliente",
+      body: JSON.stringify({ ok: true, cliente: { id: "v-900", nome: "ZZ Com Cadastro", // o nome da conversa ligada (a ficha abre pelo vínculo, 22/12)
+       
         // O MESMO TIPO DE AÇÃO NAS DUAS, e réus diferentes. É o caso real: o
         // cliente que tem oito ações costuma ter oito da MESMA espécie, e por
         // isso o tipo não distingue nenhuma delas. O réu, sim.
