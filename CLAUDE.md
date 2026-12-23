@@ -5657,6 +5657,28 @@ A bancada aprendeu `__AJUSTAR_CONTATOS` (muda um contato que ela já tem: a
 semente só acrescenta). Prova: `a-ficha-pelo-vinculo`, 9 conferências; o
 painel de antes reprova 2.
 
+## O número da conversa fora do cadastro (23/12)
+
+Pergunta do Rodrigo: *"Se não tiver o telefone salvo no cadastro, é bom de
+alguma forma o usuário ser avisado, ou o próprio Quazar … já atualizar no
+cadastro automaticamente."* E: *"Pode fazer as duas partes"*.
+
+- **A ficha avisa** (`data-numero-fora-do-cadastro`), logo abaixo de "WhatsApp
+  desta conversa": *"Este número não está no cadastro de NOME."*, quando a
+  conversa abriu o cadastro (pelo telefone ou pelo vínculo) e o número dela não
+  está na lista de telefones (a comparação por `chaveDoNumero`: com e sem o nono
+  dígito são o mesmo). Grupo nunca;
+- **"Acrescentar este número"** (`data-acrescentar-numero-da-conversa`) manda o
+  número pela mesma rota do "+ Acrescentar" (`mexerNosTelefones`), como mais um
+  telefone: o WhatsApp principal não muda. A lista volta da ponte, e o aviso
+  some;
+- **não acrescenta sozinho**: quem escreve pode ser um parente. Quem acrescenta
+  sozinho é o Quazar, e só quando o cliente diz que é o número novo dele (ver
+  "O cliente que diz "este é o meu número novo" (23/12)" no CLAUDE.md da ponte).
+
+Prova: `a-ficha-pelo-vinculo`, as duas cenas novas (o aviso, o botão que
+acrescenta e o aviso que some; e o número já na ficha, sem aviso).
+
 ## A ficha procura o cliente como o Vantoro procura (24/11)
 
 Pedido do Rodrigo, com a foto do campo de CPF da ficha sem cadastro:
