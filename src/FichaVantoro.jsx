@@ -2076,6 +2076,29 @@ export default function FichaVantoro({ numero, nomeContato, C, estreito, sobrepo
               </div>
             </div>
 
+            {/* O NÚMERO DESTA CONVERSA FORA DO CADASTRO (23/12). A conversa
+                abriu a ficha pelo vínculo, e o telefone dela não está na lista
+                de telefones do cadastro: o aviso diz, e o botão acrescenta como
+                mais um telefone (o WhatsApp principal não muda). Não
+                acrescenta sozinho: quem escreve pode ser um parente. */}
+            {cliente.id != null && numero && !String(numero).startsWith("grupo:")
+              && !telefones.some((t) => chaveDoNumero(t.digitos || t.numero) === chaveDoNumero(numero)) && (
+              <div data-numero-fora-do-cadastro style={{
+                marginBottom: 12, padding: "8px 10px", borderRadius: 8,
+                border: `1px solid ${C.ambarTexto}`, color: C.ambarTexto, fontSize: 12.5, lineHeight: 1.4,
+              }}>
+                Este número não está no cadastro de {cliente.nome || "este cliente"}.
+                <button type="button" data-acrescentar-numero-da-conversa disabled={mexendoTel}
+                  onClick={() => mexerNosTelefones("", { method: "POST", body: JSON.stringify({ numero: telefoneLegivel(numero) }) },
+                    `Acrescentei ${telefoneLegivel(numero)} ao cadastro, como mais um telefone.`)}
+                  style={{ display: "block", marginTop: 6, background: "none", border: `1px solid ${C.ambarTexto}`,
+                           borderRadius: 6, padding: "4px 10px", color: C.ambarTexto, fontSize: 12.5,
+                           cursor: mexendoTel ? "default" : "pointer" }}>
+                  {mexendoTel ? "Acrescentando…" : "Acrescentar este número"}
+                </button>
+              </div>
+            )}
+
             {SECOES.map((secao) => {
               const aberta = abertas.has(secao.id);
               // Quantos campos da seção já têm conteúdo — dá para saber o que
