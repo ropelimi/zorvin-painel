@@ -4418,7 +4418,7 @@ Vanda precisam entrar no espírito natalino também"*. As contas moram em
 
 - **Ligado por padrão** (`!== "nao"`, a régua da tarja e da ficha fixa), e a
   escolha é **do navegador**, como o som do aviso;
-- **só na época, de 01/12 a 06/01 (Dia de Reis)**: fora dela o tema some
+- **só na época, de 01/12 a 25/12** (até 27/12 era até 06/01; ver "O tema de Ano-Novo (27/12)"): fora dela o tema some
   sozinho, e a chave some da tela. A escolha de quem desligou fica guardada
   para o ano seguinte;
 - **um lugar só, com quem ouve** (`useTemaNatal`, `useSyncExternalStore`): a
@@ -4477,6 +4477,40 @@ Natal; e os pontinhos no alto. **Duas vazaram na primeira rodada, e as duas
 eram da prova**: ela lia a marca do fundo, e não o desenho; e media a caixa do
 pontinho, que o flex estica, e não onde o caractere está desenhado (hoje, por
 um `Range`).
+
+## O tema de Ano-Novo (27/12)
+
+Pedido do Rodrigo: *"O tema de Natal já pode ser descontinuado. No lugar,
+quero um tema de "Feliz 2027", para celebrar o novo ano."*
+
+- **O Natal termina em 25/12** (`epocaDeNatal`), e volta sozinho em 01/12 do
+  ano seguinte. A escolha de quem o desligou continua guardada;
+- **o Ano-Novo vai de 26/12 a 15/01** (`epocaDeAnoNovo`, em `src/natal.js`),
+  ligado por padrão (`!== "nao"`), com a chave própria
+  (`zorvin-tema-ano-novo`) em Configurações > Aparência
+  (`data-chave-tema-ano-novo`), que só aparece na época dele;
+- **nunca os dois juntos**: com o Natal ligado, o Ano-Novo não vale
+  (`temaAnoNovoLigado` pergunta antes pelo Natal);
+- **o ano é contado, e não escrito** (`anoQueChega`): em dezembro, o
+  seguinte; em janeiro, o de agora. "Feliz 2027" agora, "Feliz 2028" no fim
+  de 2027.
+
+| onde | no Ano-Novo |
+|---|---|
+| o fundo da conversa | estrelas, taças e confetes em traço fino (`data-papel-de-parede="ano-novo"`) |
+| a tela inicial | a cena (`data-cena-de-ano-novo`, `src/EnfeitesDeAnoNovo.jsx`): fogos, duas taças brindando, o relógio na meia-noite, confetes no chão, com o Quazar de corpo inteiro e a Vanda (só com Vantoro); "Feliz 2027! 🥂" em dourado (`data-feliz-ano-novo-frase`) e confetes caindo atrás do texto (`data-confete-de-ano-novo`, parados para quem pediu menos movimento) |
+| o rosto do Quazar e da Vanda | de chapéu de festa dourado com listras verdes (`data-chapeu-de-ano-novo`, `public/vanda-ano-novo.svg`); a moldura cresce como a do gorro, e o tamanho na tela não muda |
+| as luzinhas do alto | douradas, brancas e verdes (`CORES_DO_ANO_NOVO`), sem vermelho |
+| a sua foto e o ícone escolhido | um chapeuzinho (`data-chapeu-na-foto`) e o risco dourado listrado (`data-faixa-de-ano-novo`) |
+
+**A régua dos enfeites é a do Natal**: não pegam clique, não cobrem texto nem
+mudam o tamanho de nada. **A bancada desliga** (`__ANO_NOVO = "nunca"`), e a
+prova que quer o tema pede `"sempre"`.
+
+Prova: `o-tema-de-ano-novo`, 56 conferências em oito cenas (as datas direto na
+função; ligado por padrão; a chave; o Natal vencendo; fora da época; a bancada
+sem a bandeira; o celular a 390; menos movimento). `o-tema-natalino` passou sem
+mudança.
 
 ## O aviso automático do Vantoro tem o rosto dele (05/11)
 

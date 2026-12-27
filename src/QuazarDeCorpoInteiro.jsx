@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { GorroDoQuazar } from "./RostoDoAssistente.jsx";
-import { useTemaNatal } from "./natal.js";
+import { GorroDoQuazar, ChapeuDeFestaDoQuazar } from "./RostoDoAssistente.jsx";
+import { useTemaNatal, useTemaAnoNovo } from "./natal.js";
 
 // O QUAZAR DE CORPO INTEIRO (01/12), na cena de Natal da tela inicial. Pedidos
 // do Rodrigo: "Deixa o Quazar inteiro, corpo inteiro", e "O Quazar precisa ser
@@ -17,13 +17,14 @@ import { useTemaNatal } from "./natal.js";
 export function QuazarDeCorpoInteiro({ altura = 120, titulo = null }) {
   const p = "qc" + useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const natal = useTemaNatal();
-  // no Natal a moldura cresce para cima, para o gorro caber sem ser cortado
-  const [y0, h] = natal ? [-50, 610] : [0, 560];
+  const anoNovo = useTemaAnoNovo();
+  // no Natal (e no Ano-Novo) a moldura cresce para cima, para o gorro (ou o chapéu) caber sem ser cortado
+  const [y0, h] = natal || anoNovo ? [-50, 610] : [0, 560];
   const largura = Math.round(altura * 480 / h);
   const u = (n) => `url(#${p}${n})`;
   const traco = { strokeLinejoin: "round", strokeLinecap: "round" };
   return (
-    <svg data-quazar-corpo-inteiro data-natal={natal ? "" : undefined} viewBox={`0 ${y0} 480 ${h}`} width={largura} height={altura}
+    <svg data-quazar-corpo-inteiro data-natal={natal ? "" : undefined} data-ano-novo={anoNovo ? "" : undefined} viewBox={`0 ${y0} 480 ${h}`} width={largura} height={altura}
          role={titulo ? "img" : undefined} aria-label={titulo || undefined} aria-hidden={titulo ? undefined : true}
          focusable="false" style={{ display: "block", flexShrink: 0 }}>
       <defs>
@@ -78,6 +79,7 @@ export function QuazarDeCorpoInteiro({ altura = 120, titulo = null }) {
         <path d="M86 180 C104 187 130 187 150 179 C156 176 160 172 162 166" fill="none" stroke="#9C620C" strokeWidth="5" {...traco}/>
         <path d="M94 192 C108 201 132 201 146 192 C144 204 132 210 120 210 C108 210 96 204 94 192 Z" fill="#E38E14" stroke="#9C620C" strokeWidth="5" {...traco}/>
         {natal && <GorroDoQuazar />}
+        {anoNovo && <ChapeuDeFestaDoQuazar />}
       </g>
     </svg>
   );

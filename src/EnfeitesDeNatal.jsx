@@ -23,7 +23,7 @@ export const DOURADO_NATAL = "#f2b632";
 // piscam devagar. Ficam no alto de uma coluna, por cima do respiro de cima,
 // e não pegam clique. Quem pede menos movimento vê as lâmpadas acesas, paradas.
 const CORES_DAS_LUZES = ["#2ecc71", "#f2b632", "#eaf7ff", "#1f9d55", "#f2b632", "#7be3a6"];
-export function Luzinhas({ quantas = 14, altura = 12 }) {
+export function Luzinhas({ quantas = 14, altura = 12, cores = CORES_DAS_LUZES }) {
   return (
     <div data-luzinhas aria-hidden="true"
          style={{ position: "absolute", top: 0, left: 0, right: 0, height: altura, pointerEvents: "none", zIndex: 2, overflow: "hidden" }}>
@@ -37,8 +37,8 @@ export function Luzinhas({ quantas = 14, altura = 12 }) {
       {Array.from({ length: quantas }, (_, i) => (
         <span key={i} data-lampada
               style={{ position: "absolute", top: 4, left: `calc(${((i + 0.5) / quantas) * 100}% - 3px)`, width: 6, height: 8,
-                       borderRadius: "50% 50% 50% 50% / 40% 40% 60% 60%", background: CORES_DAS_LUZES[i % CORES_DAS_LUZES.length],
-                       boxShadow: `0 0 5px ${CORES_DAS_LUZES[i % CORES_DAS_LUZES.length]}`, animationDelay: `${(i % 4) * 0.6}s` }} />
+                       borderRadius: "50% 50% 50% 50% / 40% 40% 60% 60%", background: cores[i % cores.length],
+                       boxShadow: `0 0 5px ${cores[i % cores.length]}`, animationDelay: `${(i % 4) * 0.6}s` }} />
       ))}
     </div>
   );
