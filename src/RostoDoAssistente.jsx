@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { useTemaNatal } from "./natal.js";
+import { useTemaNatal, useTemaAnoNovo } from "./natal.js";
 
 // O ROSTO DO QUAZAR (05/11), o assistente oficial do Zorvin: um pato malandro,
 // de óculos escuros e topete, de frente. Ver "O Quazar" no CLAUDE.md.
@@ -24,9 +24,12 @@ export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null })
   // NO NATAL (01/12), O GORRO: a moldura cresce para cima e para os lados, e o
   // rosto encolhe um pouco dentro dela (86%), para o gorro caber sem ser
   // cortado. O tamanho na tela continua o mesmo: nada em volta se mexe.
+  // NO ANO-NOVO (27/12), O CHAPÉU DE FESTA, com a mesma moldura do gorro.
   const natal = useTemaNatal();
+  const anoNovo = useTemaAnoNovo();
+  const chapeu = natal || anoNovo;
   return (
-    <svg data-rosto-do-assistente data-natal={natal ? "" : undefined} viewBox={natal ? "-20 -36 280 280" : "0 0 240 240"} width={tamanho} height={tamanho}
+    <svg data-rosto-do-assistente data-natal={natal ? "" : undefined} data-ano-novo={anoNovo ? "" : undefined} viewBox={chapeu ? "-20 -36 280 280" : "0 0 240 240"} width={tamanho} height={tamanho}
          role={titulo ? "img" : undefined} aria-label={titulo || undefined} aria-hidden={titulo ? undefined : true}
          focusable="false" style={{ flexShrink: 0, display: "block", ...(style || {}) }}>
       <defs>
@@ -67,6 +70,7 @@ export function RostoDoAssistente({ tamanho = 24, titulo = null, style = null })
       <path d="M86 180 C104 187 130 187 150 179 C156 176 160 172 162 166" fill="none" stroke="#9C620C" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round"/>
       <path d="M94 192 C108 201 132 201 146 192 C144 204 132 210 120 210 C108 210 96 204 94 192 Z" fill="#E38E14" stroke="#9C620C" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round"/>
       {natal && <GorroDoQuazar />}
+      {anoNovo && <ChapeuDeFestaDoQuazar />}
     </svg>
   );
 }
@@ -79,6 +83,22 @@ export function GorroDoQuazar() {
       <path d="M96 -2 C120 -18 150 -22 176 -16" fill="none" stroke="#6FE3A0" strokeWidth="6" strokeLinecap="round" opacity="0.6"/>
       <rect x="38" y="32" width="164" height="34" rx="17" transform="rotate(-6 120 49)" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
       <circle cx="236" cy="30" r="18" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="5"/>
+    </g>
+  );
+}
+
+// O chapéu de festa de Ano-Novo (27/12): um cone dourado com duas listras
+// verdes (o verde do escritório), pendendo um pouco para a direita, e um
+// pompom branco na ponta. Cabe na moldura do gorro (-20 -36 280 280).
+export function ChapeuDeFestaDoQuazar() {
+  return (
+    <g data-chapeu-de-ano-novo>
+      <path d="M80 48 L140 -18 L164 44 Z" fill="#F2B632" stroke="#A8780A" strokeWidth="5" strokeLinejoin="round"/>
+      <path d="M122 1.8 L147.2 0.6 L150.8 9.9 L113 11.7 Z" fill="#1F9D55"/>
+      <path d="M101 24.9 L155.6 22.3 L159.2 31.6 L92 34.8 Z" fill="#1F9D55"/>
+      <path d="M80 48 L140 -18 L164 44 Z" fill="none" stroke="#A8780A" strokeWidth="5" strokeLinejoin="round"/>
+      <path d="M74 44 Q122 58 170 40 L172 50 Q122 68 72 54 Z" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="4" strokeLinejoin="round"/>
+      <circle cx="140" cy="-20" r="12" fill="#FFFFFF" stroke="#B8C0C6" strokeWidth="4"/>
     </g>
   );
 }

@@ -47,6 +47,8 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 // ("sempre"). Sem isso, toda prova rodada em dezembro veria o gorro do
 // Quazar e o fundo de Natal, e mediria outra tela que a de janeiro.
 if (typeof globalThis !== "undefined" && globalThis.__NATAL === undefined) globalThis.__NATAL = "nunca";
+// O TEMA DE ANO-NOVO (27/12), pela mesma razão.
+if (typeof globalThis !== "undefined" && globalThis.__ANO_NOVO === undefined) globalThis.__ANO_NOVO = "nunca";
 /** A resposta que o `postgrest-js` devolve quando a consulta é ABORTADA.
  *
  *  Copiada da forma dele, e não inventada: sem CÓDIGO nenhum (`code: ""`) e com

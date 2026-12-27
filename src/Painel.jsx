@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from "react";
 import { supabase } from "./supabase.js";
 import { aplicarAparencia } from "./aparencia.js";
-import { useTemaNatal, temaNatalEscolhido, guardarTemaNatal, epocaDeNatal, PADRAO_NATAL_CLARO, PADRAO_NATAL_ESCURO } from "./natal.js";
+import { useTemaNatal, temaNatalEscolhido, guardarTemaNatal, epocaDeNatal, PADRAO_NATAL_CLARO, PADRAO_NATAL_ESCURO,
+         useTemaAnoNovo, temaAnoNovoEscolhido, guardarTemaAnoNovo, epocaDeAnoNovo, anoQueChega, PADRAO_ANO_NOVO_CLARO, PADRAO_ANO_NOVO_ESCURO } from "./natal.js";
 import {
   ZoomIn, ZoomOut,
   Search, Send, Paperclip, Smile, ChevronDown, MoreVertical,
@@ -88,6 +89,7 @@ import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import { semAColunaDoQuazar } from "./conversasDoQuazar.js";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 import { Luzinhas, GorroNaFoto, CenaDeNatal } from "./EnfeitesDeNatal.jsx";
+import { ChapeuNaFoto, CenaDeAnoNovo, CORES_DO_ANO_NOVO, DOURADO_ESCURO } from "./EnfeitesDeAnoNovo.jsx";
 import { QuazarDeCorpoInteiro } from "./QuazarDeCorpoInteiro.jsx";
 /** A nota interna que o Quazar deixa (script 068 da ponte): assinada com o nome dele, sem conta. */
 const ehNotaDoQuazar = (m, quem) => m?.origem === "nota" && !quem?.id && !m?.autor_id
@@ -105,8 +107,11 @@ const TITULO_DA_AUTOMATICA_NA_BOLHA = "Mensagem automática, enviada sozinha pel
 function RostoDaVanda({ tamanho }) {
   // No Natal (01/12), a Vanda de gorro: o mesmo desenho, com o gorro por cima
   // (public/vanda-natal.svg). Mudou o vanda.svg, muda o de Natal junto.
+  // No Ano-Novo (27/12), de chapéu de festa (public/vanda-ano-novo.svg).
   const natal = useTemaNatal();
-  return <img data-rosto-da-vanda data-natal={natal ? "" : undefined} src={`${import.meta.env.BASE_URL}${natal ? "vanda-natal.svg" : "vanda.svg"}`} alt="" aria-hidden="true"
+  const anoNovo = useTemaAnoNovo();
+  return <img data-rosto-da-vanda data-natal={natal ? "" : undefined} data-ano-novo={anoNovo ? "" : undefined}
+              src={`${import.meta.env.BASE_URL}${natal ? "vanda-natal.svg" : anoNovo ? "vanda-ano-novo.svg" : "vanda.svg"}`} alt="" aria-hidden="true"
               width={tamanho} height={tamanho} style={{ display: "block", flexShrink: 0, width: tamanho, height: tamanho }} />;
 }
 // A MENSAGEM QUE SAIU DO "SUGERIR RESPOSTA" (18/11): um rosto pequeno do
@@ -2900,6 +2905,30 @@ function NeveDeNatal() {
   );
 }
 
+// OS CONFETES DO ANO-NOVO (27/12): o lugar da neve, com as mesmas regras (só
+// na tela inicial, atrás do texto, sem pegar clique, parados para quem pediu
+// menos movimento). Papeizinhos dourados, verdes e prateados que caem girando.
+const CORES_DOS_CONFETES = ["#f2b632", "#1f9d55", "#9fb7c8", "#ffd96a"];
+const CONFETES = Array.from({ length: 30 }, (_, i) => ({
+  x: (i * 41) % 100, atraso: -((i * 47) % 100) / 10, duracao: 8 + ((i * 31) % 7),
+  larg: 4 + (i % 3), alt: 7 + ((i * 3) % 4), deriva: ((i % 5) - 2) * 14, giro: i % 2 ? 540 : -540,
+  cor: CORES_DOS_CONFETES[i % CORES_DOS_CONFETES.length],
+}));
+function ConfeteDeAnoNovo() {
+  return (
+    <div data-confete-de-ano-novo aria-hidden="true" style={{ position: "absolute", inset: 0, zIndex: -1, pointerEvents: "none", overflow: "hidden" }}>
+      <style>{`@keyframes zorvinConfete{0%{transform:translate(0,-14px) rotate(0)}100%{transform:translate(var(--deriva),calc(100vh + 14px)) rotate(var(--giro))}}
+        [data-confete]{animation:zorvinConfete linear infinite}
+        @media (prefers-reduced-motion: reduce){[data-confete]{animation:none}}`}</style>
+      {CONFETES.map((f, i) => (
+        <span key={i} data-confete style={{ position: "absolute", top: 0, left: `${f.x}%`, width: f.larg, height: f.alt,
+                                           borderRadius: 1.5, background: f.cor, opacity: 0.6,
+                                           "--deriva": `${f.deriva}px`, "--giro": `${f.giro}deg`, animationDuration: `${f.duracao}s`, animationDelay: `${f.atraso}s` }} />
+      ))}
+    </div>
+  );
+}
+
 // Padrão sutil de "papel de parede" do chat (pontinhos discretos), como o WhatsApp.
 const PADRAO_CHAT_CLARO = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23000000' fill-opacity='0.022'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='36' cy='22' r='2.5'/%3E%3Ccircle cx='18' cy='44' r='2.5'/%3E%3Ccircle cx='48' cy='50' r='2.5'/%3E%3C/g%3E%3C/svg%3E\")";
 const PADRAO_CHAT_ESCURO = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Ccircle cx='8' cy='8' r='2.5'/%3E%3Ccircle cx='36' cy='22' r='2.5'/%3E%3Ccircle cx='18' cy='44' r='2.5'/%3E%3Ccircle cx='48' cy='50' r='2.5'/%3E%3C/g%3E%3C/svg%3E\")";
@@ -3746,6 +3775,7 @@ function janelaPorCima() {
 
 export default function Painel({ sessao }) {
   const natal = useTemaNatal();
+  const anoNovo = useTemaAnoNovo();
   // A FOTO DA RECARGA (05/11) — ver `atualizacao.js`. A recarga que o Zorvin
   // faz sozinho guarda como a tela estava (a aba da lista, os filtros, a
   // busca, os responsáveis), e a página nova nasce com ela: quem volta acha
@@ -19029,6 +19059,7 @@ export default function Painel({ sessao }) {
                       boxShadow: configAberta ? `0 0 0 2px ${C.green}` : "none", position: "relative" }}>
           <Avatar nome={meuNome} foto={minhaFoto} size={36} />
           {natal && <GorroNaFoto tamanho={36} />}
+          {anoNovo && <ChapeuNaFoto tamanho={36} />}
         </div>
       </div>
 
@@ -19044,6 +19075,7 @@ export default function Painel({ sessao }) {
           rola é só a fita de filtros, que já foi feita para isso. */}
       <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
+        {anoNovo && <Luzinhas quantas={14} cores={CORES_DO_ANO_NOVO} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
         {novaConversaAberta && (
           <div style={{ position: "absolute", inset: 0, zIndex: 40, background: C.panel, display: "flex", flexDirection: "column" }}>
@@ -19726,6 +19758,13 @@ export default function Painel({ sessao }) {
                             style={{ position: "absolute", left: 6, right: 6, bottom: 1, height: 3, borderRadius: 2, pointerEvents: "none",
                                      backgroundImage: `repeating-linear-gradient(90deg, ${C.green} 0 6px, ${modo === "escuro" ? "#e9edef" : "#a7e3bf"} 6px 10px)` }} />
                     )}
+                    {/* NO ANO-NOVO (27/12), o risco do ícone escolhido é
+                        listrado de dourado, como uma fita de festa. */}
+                    {ativo && anoNovo && (
+                      <span aria-hidden="true" data-faixa-de-ano-novo
+                            style={{ position: "absolute", left: 6, right: 6, bottom: 1, height: 3, borderRadius: 2, pointerEvents: "none",
+                                     backgroundImage: `repeating-linear-gradient(90deg, ${modo === "escuro" ? "#f2b632" : DOURADO_ESCURO} 0 6px, ${modo === "escuro" ? "#e9edef" : "#f6dc8e"} 6px 10px)` }} />
+                    )}
                   </button>
                 );
               })}
@@ -20192,8 +20231,9 @@ export default function Painel({ sessao }) {
       {/* Mesmo motivo da coluna da lista: sem `minWidth: 0` a conversa aberta
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
-      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : "sempre"}>
+      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : anoNovo ? (modo === "escuro" ? PADRAO_ANO_NOVO_ESCURO : PADRAO_ANO_NOVO_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : anoNovo ? "ano-novo" : "sempre"}>
         {natal && <Luzinhas quantas={22} />}
+        {anoNovo && <Luzinhas quantas={22} cores={CORES_DO_ANO_NOVO} />}
         {quadroAVista ? (
           <KanbanDaSituacao C={C} estreito={estreito} advogadoId={advogadoId} nomeDoTelefone={advogado?.nome}
             responsaveis={escolhidosDaLista}
@@ -20210,7 +20250,15 @@ export default function Painel({ sessao }) {
         ) : !conversa ? (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: C.textSecondary, gap: 16, position: "relative", overflow: "hidden", isolation: "isolate" }}>
             {natal && <NeveDeNatal />}
-            {natal ? (
+            {anoNovo && <ConfeteDeAnoNovo />}
+            {anoNovo ? (
+              <div data-feliz-ano-novo style={{ position: "relative", display: "flex", justifyContent: "center", width: "100%" }}>
+                <CenaDeAnoNovo meio={<>
+                  <QuazarDeCorpoInteiro altura={118} titulo={`${NOME_DO_ASSISTENTE}, de chapéu de festa`} />
+                  {temVantoro === true && <RostoDaVanda tamanho={54} />}
+                </>} />
+              </div>
+            ) : natal ? (
               <div data-boas-festas style={{ position: "relative", display: "flex", justifyContent: "center", width: "100%" }}>
                 <CenaDeNatal meio={<>
                   <QuazarDeCorpoInteiro altura={118} titulo={`${NOME_DO_ASSISTENTE}, de gorro de Natal e com um presente`} />
@@ -20223,6 +20271,14 @@ export default function Painel({ sessao }) {
               </div>
             )}
             <Marca tamanho={22} cor={C.textPrimary} corFraca={C.textSecondary} />
+            {anoNovo && (
+              <div data-feliz-ano-novo-frase style={{ position: "relative", textAlign: "center", padding: "0 16px" }}>
+                <div style={{ fontSize: 26, fontWeight: 800, letterSpacing: "-.02em", color: modo === "escuro" ? "#f2b632" : DOURADO_ESCURO }}>Feliz {anoQueChega()}! 🥂</div>
+                <div style={{ fontSize: 14.5, fontWeight: 600, color: C.verdeTexto, marginTop: 4 }}>
+                  {temVantoro === true ? <>O {NOME_DO_ASSISTENTE} e a Vanda desejam</> : <>O {NOME_DO_ASSISTENTE} deseja</>} um ano novo de muitas conquistas.
+                </div>
+              </div>
+            )}
             {natal && (
               <div data-boas-festas-frase style={{ position: "relative", fontSize: 15, fontWeight: 600, color: C.verdeTexto, textAlign: "center", padding: "0 16px" }}>
                 Boas festas! 🎄 {temVantoro === true ? <>O {NOME_DO_ASSISTENTE} e a Vanda desejam</> : <>O {NOME_DO_ASSISTENTE} deseja</>} um feliz Natal.
@@ -22201,7 +22257,7 @@ export default function Painel({ sessao }) {
               {abaConfig === "aparencia" && (
                 <div style={{ maxWidth: 440 }}>
                   <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Aparência</div>
-                  <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 20 }}>{epocaDeNatal() ? "Escolha entre o tema claro e o escuro, e se quer o tema natalino." : "Escolha entre o tema claro e o escuro."}</div>
+                  <div style={{ fontSize: 13, color: C.textSecondary, marginBottom: 20 }}>{epocaDeNatal() ? "Escolha entre o tema claro e o escuro, e se quer o tema natalino." : epocaDeAnoNovo() ? "Escolha entre o tema claro e o escuro, e se quer o tema de Ano-Novo." : "Escolha entre o tema claro e o escuro."}</div>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", background: C.searchBg, borderRadius: 10 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       {modo === "claro" ? <Sun size={20} color={C.textSecondary} /> : <Moon size={20} color={C.textSecondary} />}
@@ -22224,11 +22280,27 @@ export default function Painel({ sessao }) {
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: 14.5, fontWeight: 600 }}>Tema natalino</div>
                           <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.4 }}>
-                            {natal ? "Ativado" : "Desativado"} · o fundo das conversas, a neve na tela inicial e o gorro do {NOME_DO_ASSISTENTE} e da Vanda. Sai sozinho depois do Dia de Reis (06/01).
+                            {natal ? "Ativado" : "Desativado"} · o fundo das conversas, a neve na tela inicial e o gorro do {NOME_DO_ASSISTENTE} e da Vanda. Sai sozinho depois do Natal (25/12).
                           </div>
                         </div>
                       </div>
                       <Chave ligada={natal} rotulo="Tema natalino" aoTrocar={() => guardarTemaNatal(!temaNatalEscolhido())} />
+                    </div>
+                  )}
+                  {/* O TEMA DE ANO-NOVO (27/12): o lugar do natalino, de 26/12 a
+                      15/01, ligado para todos e desligado aqui por quem não quiser. */}
+                  {!epocaDeNatal() && epocaDeAnoNovo() && (
+                    <div data-chave-tema-ano-novo style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 16px", background: C.searchBg, borderRadius: 10, marginTop: 10 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                        <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>🥂</span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 600 }}>Tema de Ano-Novo</div>
+                          <div style={{ fontSize: 12.5, color: C.textSecondary, lineHeight: 1.4 }}>
+                            {anoNovo ? "Ativado" : "Desativado"} · o fundo das conversas, os confetes na tela inicial e o chapéu de festa do {NOME_DO_ASSISTENTE} e da Vanda. Sai sozinho depois de 15/01.
+                          </div>
+                        </div>
+                      </div>
+                      <Chave ligada={anoNovo} rotulo="Tema de Ano-Novo" aoTrocar={() => guardarTemaAnoNovo(!temaAnoNovoEscolhido())} />
                     </div>
                   )}
                 </div>
