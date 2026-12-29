@@ -444,6 +444,15 @@ mesmo, puxando da integração com o sistema da UNG."*
 
 Prova: `a-ficha-do-contato`, 17 conferências.
 
+**Sem Vantoro na montagem, a falha não mostra o Vantoro (29/12).** Relato do
+Rodrigo, com a foto da UNG: a ponte não respondia, e a coluna dizia "Ficha no
+Vantoro". A régua dos três estados (a falha MOSTRA) é a do escritório; com
+`VITE_VANTORO=desligado` (a entrada pelo Auth do Supabase) não há Vantoro
+nenhum, e a falha vale "não tem" (`SEM_VANTORO_NA_MONTAGEM`, em
+`temVantoro.js`). Sem a variável, tudo como antes. Prova:
+`sem-vantoro-a-falha-nao-mostra-o-vantoro` (servidor próprio, `SEM_VANTORO`
+em `rodar.mjs`), 13 conferências; o painel de antes reprova 6.
+
 ## O que é do Vantoro some quando não há Vantoro
 
 Seis lugares da tela só existem por causa da integração. Sem Vantoro eles

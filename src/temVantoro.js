@@ -79,6 +79,16 @@ const DE_NOVO_EM_MS =
 const VEZES_DE_NOVO = 4;
 
 let promessa = null;
+
+// SEM VANTORO NESTA INSTALAÇÃO, ESCRITO NA MONTAGEM (29/12). Pedido do Rodrigo,
+// com a foto da UNG: a ponte estava fora do ar, a pergunta falhou, e a tela
+// mostrou "Ficha no Vantoro" num cliente que nunca teve Vantoro. A régua acima
+// ("não consegui" mostra) é a certa para o escritório, onde o Vantoro existe;
+// numa instalação montada com `VITE_VANTORO=desligado` (a entrada pelo Auth do
+// Supabase) não há Vantoro nenhum para mostrar, e a falha vale "não tem". Sem a
+// variável, tudo como antes.
+const SEM_VANTORO_NA_MONTAGEM = import.meta.env.VITE_VANTORO === "desligado";
+
 // O SISTEMA DE ALUNOS (09/12): a mesma resposta diz `captacao: true` quando a
 // ponte está ligada a um (a UNG). É por ela que a Ficha do contato aparece.
 // `null` enquanto não se sabe; a pergunta que falha deixa `false` (sem a
@@ -106,7 +116,7 @@ export function perguntarSeTemVantoro() {
     // Sem endereço da ponte não há o que perguntar, e não há como saber. Isto é
     // "não consegui", e não "não tem": o painel sem `VITE_BRIDGE_URL` está
     // quebrado de outro jeito, e já diz isso em outro lugar.
-    promessa = Promise.resolve(true);
+    promessa = Promise.resolve(!SEM_VANTORO_NA_MONTAGEM);
     return promessa;
   }
   const relogio = new AbortController();
@@ -119,14 +129,14 @@ export function perguntarSeTemVantoro() {
     // outra coisa — erro de rede, resposta estranha, corpo sem o campo — é
     // "não consegui", e não "não tem".
     .then((corpo) => {
-      if (corpo && typeof corpo.configurado === "boolean") { captacaoLigada = corpo.captacao === true; return corpo.configurado; }
+      if (corpo && typeof corpo.configurado === "boolean") { captacaoLigada = corpo.captacao === true; return corpo.configurado && !SEM_VANTORO_NA_MONTAGEM; }
       throw new Error("a ponte não disse se tem Vantoro");
     })
     .catch(() => {
       // "NÃO CONSEGUI" MOSTRA, e não fica guardado (28/10).
       if (promessa === esta) promessa = null;
       perguntarDeNovoDepois();
-      return true;
+      return !SEM_VANTORO_NA_MONTAGEM;
     })
     .finally(() => clearTimeout(estourou));
   promessa = esta;
