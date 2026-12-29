@@ -55,7 +55,7 @@ const NO_BUILD_DE_PRODUCAO = new Set(["desempenho", "digitar", "selos-em-rajada"
 // Poderia ser mais barato pôr uma bandeira no navegador e o painel olhar para
 // ela. Seria outra coisa: provaria a bandeira, e o caminho de verdade — o que
 // a variável liga — continuaria sem ninguém nunca ter visto funcionar.
-const SEM_VANTORO = new Set(["entrar-sem-vantoro"]);
+const SEM_VANTORO = new Set(["entrar-sem-vantoro", "sem-vantoro-a-falha-nao-mostra-o-vantoro"]);
 
 // A ORDEM É A DO ALFABETO, e é de propósito: qualquer outra seria uma opinião
 // que envelhece. Cada prova sobe o seu próprio navegador e limpa o que sujou,
