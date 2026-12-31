@@ -74,6 +74,7 @@ import { Titulo, Grafico } from "./blocosDoPainel.jsx";
 import TendenciasDoPainel from "./TendenciasDoPainel.jsx";
 import JornadaDaEquipe from "./JornadaDaEquipe.jsx";
 import LigacoesDaEquipe from "./LigacoesDaEquipe.jsx";
+import { TEM_LIGACOES } from "./temLigacoes.js";
 import { RostoDoAssistente } from "./RostoDoAssistente.jsx";
 import { NOME_DO_ASSISTENTE } from "./assistente.js";
 import {
@@ -300,7 +301,8 @@ const SECOES_DO_PAINEL = [
   { id: "jatratei", curto: "Já tratei", rotulo: "Já tratei" },
   // O "SUGERIR RESPOSTA" (18/11): quem usou o Quazar para escrever.
   { id: "sugestoes", curto: "Sugerir resposta", rotulo: "Sugerir resposta do Quazar" },
-];
+  // Sem as ligações na montagem (30/12), a seção não existe, nem no papel.
+].filter((s) => s.id !== "ligacoes" || TEM_LIGACOES);
 
 export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaTela = "claro", advogados = [], departamentos = [],
                                         souAdmin = false, meuId = null, meuNome = "", aoFechar }) {
@@ -759,12 +761,13 @@ export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaT
         </section>
 
         {/* AS LIGAÇÕES (07/12): as ligações feitas e recebidas pelo telefone
-            das conversas, por pessoa e por dia (script 087 da ponte). */}
-        <section id="secao-do-painel-ligacoes" data-secao-do-painel="ligacoes" data-nao-imprime={fora("ligacoes")}>
+            das conversas, por pessoa e por dia (script 087 da ponte). Sem as
+            ligações na montagem (30/12, `temLigacoes.js`), não aparece. */}
+        {TEM_LIGACOES && <section id="secao-do-painel-ligacoes" data-secao-do-painel="ligacoes" data-nao-imprime={fora("ligacoes")}>
           <LigacoesDaEquipe C={C} estilos={estilos} modo={modo} deIso={deIso} ateIso={ateIso}
                             quem={quem} fuso={fuso} telefone={telefone} departamento={departamento}
                             souAdmin={souAdmin} aoEscolherPessoa={escolherPessoa} />
-        </section>
+        </section>}
 
         {/* OS PROTOCOLOS VÊM PRIMEIRO: é a contabilização do DataCrazy, que o
             Rodrigo pediu, e o resumo de mensagens de baixo é uma conta mais
