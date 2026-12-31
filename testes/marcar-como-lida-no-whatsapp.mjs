@@ -52,8 +52,15 @@ async function abrir({ status = { lida_no_whatsapp: true }, falha = false, largu
     await page.waitForSelector("[data-topo-conversa]");
     await page.waitForTimeout(500);
   };
+  // A CHAMADA SAI DEPOIS DO BANCO, e a máquina ocupada demora: em 31/12 a
+  // segunda chegou logo depois dos 700 ms fixos, e a prova reprovou um painel
+  // certo. Espera-se por ela; o meio segundo do fim pega a chamada a mais.
+  const ateChamar = async (n) => {
+    for (let i = 0; i < 50 && chamadas.length < n; i += 1) await page.waitForTimeout(100);
+    await page.waitForTimeout(500);
+  };
   const aviso = async () => (await page.locator("[data-aviso]").allInnerTexts()).join(" ");
-  return { ctx, page, estouros, chamadas, id, porLer, entrar, aviso };
+  return { ctx, page, estouros, chamadas, id, porLer, entrar, aviso, ateChamar };
 }
 
 console.log("\nLigado: o botão marca aqui e no WhatsApp");
@@ -66,19 +73,19 @@ console.log("\nLigado: o botão marca aqui e no WhatsApp");
   const botao = t.page.locator('[data-marcar="lida"]');
   ok("o botão diz que vale também no WhatsApp", /WhatsApp/.test(await botao.getAttribute("title") || ""));
   await botao.click();
-  await t.page.waitForTimeout(900);
+  await t.ateChamar(1);
   ok("o clique avisa a ponte uma vez, com a conversa certa", t.chamadas.length === 1 && t.chamadas[0].conversa_id === t.id, JSON.stringify(t.chamadas));
   ok("e só depois de o banco guardar a marca", (t.chamadas[0] || {}).noBanco === 0, JSON.stringify(t.chamadas));
 
   await t.page.locator('[data-marcar="nao-lida"]').click();
-  await t.page.waitForTimeout(700);
+  await t.ateChamar(2);
   ok("marcar como NÃO lida vai também, depois do banco", t.chamadas.length === 2 && t.chamadas[0].lida === true
      && t.chamadas[1].lida === false && t.chamadas[1].noBanco > 0, JSON.stringify(t.chamadas));
 
   // O MENU DA LISTA é outro caminho para o mesmo gesto.
   await t.page.locator('[aria-label="Opções da conversa"]').first().click();
   await t.page.getByRole("button", { name: "Marcar como lida", exact: true }).last().click();
-  await t.page.waitForTimeout(900);
+  await t.ateChamar(3);
   ok("o menu da lista também avisa", t.chamadas.length === 3 && t.chamadas[2].conversa_id === t.id && t.chamadas[2].lida === true && t.chamadas[2].noBanco === 0, JSON.stringify(t.chamadas));
 
   // RESPONDER: a resposta já marca no WhatsApp, pela ponte.
@@ -100,7 +107,7 @@ console.log("\nNo celular, pelo ⋮ da conversa");
   await t.entrar();
   await t.page.getByRole("button", { name: "Mais opções desta conversa" }).click();
   await t.page.locator('[data-menu-marcar="lida"]').click();
-  await t.page.waitForTimeout(900);
+  await t.ateChamar(1);
   ok("o item do menu avisa a ponte", t.chamadas.length === 1 && t.chamadas[0].conversa_id === t.id, JSON.stringify(t.chamadas));
   await t.ctx.close();
 }
@@ -111,7 +118,7 @@ console.log("\nO WhatsApp falhou: a marca do Zorvin fica, e a tela diz");
   await t.porLer(1);
   await t.entrar();
   await t.page.locator('[data-marcar="lida"]').click();
-  await t.page.waitForTimeout(900);
+  await t.ateChamar(1);
   ok("a conversa continua lida no Zorvin", await t.page.locator('[data-marcar="nao-lida"]').count() === 1);
   ok("e o aviso diz o que ficou por fazer", /não consegui marcar no WhatsApp/.test(await t.aviso()), await t.aviso());
   await t.ctx.close();
