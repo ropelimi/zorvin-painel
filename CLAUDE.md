@@ -1646,7 +1646,8 @@ Sem a coluna, ou sem conseguir ler, a janela aparece, como sempre.
   o mesmo registro, então finaliza e conta nos relatórios. "Reabrir" é sempre o
   "para continuar", com protocolo novo (`reabrirSemJanela`).
 - **O clique duplo**: os dois são o mesmo botão, no mesmo lugar. O segundo clique
-  em menos de 800 ms é ignorado, senão reabriria o que acabou de finalizar.
+  a menos de 700 ms do primeiro é ignorado, senão reabriria o que acabou de
+  finalizar.
 - Sem janela, o erro vai para o aviso do alto.
 - O histórico diz "finalizou", sem etiqueta. A seção "Assuntos do Já tratei" e o
   cartão "Por assunto" vazio não aparecem onde a chave está desligada.
