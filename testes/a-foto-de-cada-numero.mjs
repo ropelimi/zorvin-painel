@@ -26,6 +26,9 @@ const ok = (nome, cond, det = "") => {
 };
 
 const nav = await abrirNavegador();
+// `ZORVIN_RETRATOS=pasta` guarda as fotos das telas, para olhar o desenho.
+const RETRATOS = process.env.ZORVIN_RETRATOS;
+const retrato = (page, nome) => (RETRATOS ? page.screenshot({ path: `${RETRATOS}/${nome}.jpg`, type: "jpeg", quality: 80 }) : null);
 async function abrir({ admin = true, saude = [], ponte, celular = false }) {
   const ctx = await nav.newContext({ viewport: celular ? { width: 390, height: 844 } : { width: 1360, height: 900 } });
   const page = await ctx.newPage();
@@ -122,8 +125,10 @@ console.log("\nA foto de cada número, e a troca");
   ok("diz que é a do WhatsApp, e que enviar não muda a de lá", /perfil deste número no WhatsApp/.test(await quadro.innerText().catch(() => "")) && /não muda a do WhatsApp/.test(await quadro.innerText().catch(() => "")), await quadro.innerText().catch(() => ""));
   ok("e a do WhatsApp não oferece voltar para ela mesma", (await quadro.count()) === 1 && (await quadro.locator("[data-voltar-a-do-whatsapp]").count()) === 0);
 
+  await retrato(page, "1-do-whatsapp");
   await quadro.locator("[data-arquivo-da-foto]").setInputFiles(await fotoDeitada(page));
   ok("escolhido o arquivo, a tela mostra como vai ficar", await esperar(async () => (await quadro.locator("[data-usar-a-foto]").count()) === 1));
+  await retrato(page, "2-antes-de-valer");
   ok("e nada foi à ponte ainda", pedidos.filter((p) => /\/foto$/.test(p.caminho)).length === 0);
   ok("Usar esta foto envia", await clicar(quadro.locator("[data-usar-a-foto]")));
   await esperar(async () => pedidos.some((p) => p.metodo === "POST" && p.caminho === "/linha/a2/foto"));
@@ -132,6 +137,7 @@ console.log("\nA foto de cada número, e a troca");
   ok("vai um JPEG, para o número certo", /^data:image\/jpeg;base64,/.test(enviado), enviado.slice(0, 40));
   ok("quadrado, e com 512 pontos no lugar dos 1200", JSON.stringify(await medidas(page, enviado)) === "[512,512]", JSON.stringify(await medidas(page, enviado)));
   ok("a tela passa a dizer que a foto é a enviada", await esperar(async () => /só no Zorvin/.test(await quadro.locator("[data-frase-da-foto]").innerText().catch(() => ""))));
+  await retrato(page, "3-enviada");
   ok("e a linha mostra a foto nova", (await rostos(page, "a2"))[0] === enviado);
 
   ok("Usar a do WhatsApp volta", (await clicar(quadro.locator("[data-voltar-a-do-whatsapp]"))) && await esperar(async () => (await rostos(page, "a2"))[0] === DO_WHATSAPP));
@@ -211,6 +217,7 @@ console.log("\nA ponte de antes, e o celular");
     const r = await c.page.locator('[data-foto-do-numero="a2"]').boundingBox().catch(() => null);
     return Boolean(r) && r.x >= 0 && r.x + r.width <= 390;
   }));
+  await retrato(c.page, "4-celular");
   await c.ctx.close();
 }
 
