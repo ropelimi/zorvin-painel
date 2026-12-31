@@ -1634,6 +1634,21 @@ todas limpas, rodadas em cópias:
 A conferência de `as-observacoes-na-ficha` que pedia a seção logo depois da
 identificação foi **INVERTIDA, e não apagada**.
 
+## A assinatura nas mensagens (30/12)
+
+Pedido do Rodrigo, ao ver a assinatura num grupo da Ropelimi: *"Por padrão não
+pode aparecer a assinatura, pois isso é personalizado para o cliente Canaverde e
+Aguiar"*, com a escolha nas configurações. A tela é
+`src/AssinaturaDasMensagens.jsx`, em Departamentos e acessos → Departamentos e
+telefones: **Desligada**, **Só em grupos**, **Só nas conversas** e **Grupos e
+conversas**, para o Zorvin inteiro (`zorvin_palavras.assinatura`), e uma escolha
+diferente por departamento (`departamentos.assinatura`; nula = igual), que só
+aparece com mais de um departamento. Grava no clique e relê do banco. Quem
+assina é a ponte (script 100; ver "A assinatura se escolhe" no CLAUDE.md dela),
+que relê a cada 10 segundos. Sem o 100 no banco, a seção não aparece.
+
+Prova: `a-assinatura-das-mensagens`.
+
 ## As palavras da casa — "advogado" não serve para todo comprador
 
 O painel dizia **"advogado" em nove frases**. Para o escritório está certo; para
