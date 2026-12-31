@@ -24049,7 +24049,7 @@ export default function Painel({ sessao }) {
       )}
 
       {telaAdmin && (
-        <Departamentos C={C} meuNome={meuNome} aoMudarNome={nomeDaEquipeMudou} abaInicial={abaDaAdmin} aoSaberDosScripts={saberDosScripts} aoFechar={() => {
+        <Departamentos C={C} Avatar={Avatar} meuNome={meuNome} aoMudarNome={nomeDaEquipeMudou} abaInicial={abaDaAdmin} aoSaberDosScripts={saberDosScripts} aoFechar={() => {
           setTelaAdmin(false);
           // O QUE A ADMINISTRAÇÃO MEXE É RELIDO: os assuntos do "Já tratei"
           // eram lidos uma vez por sessão, e a mudança só aparecia depois de

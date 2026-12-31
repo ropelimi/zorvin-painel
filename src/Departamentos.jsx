@@ -62,7 +62,7 @@ function paraSlug(nome) {
   return semAcento(nome).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 }
 
-export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, aoSaberDosScripts, meuNome = "", aoMudarNome }) {
+export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, aoSaberDosScripts, meuNome = "", aoMudarNome, Avatar }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [departamentos, setDepartamentos] = useState([]);
@@ -133,7 +133,7 @@ export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, a
     // nada, que era exatamente o que acontecia sem nenhum aviso.
     const [d, t, adm] = await Promise.all([
       supabase.from("departamentos").select("*").order("ordem"),
-      supabase.from("advogados").select("id, nome, numero, departamento_id, ativo").order("nome"),
+      supabase.from("advogados").select("id, nome, numero, departamento_id, ativo, foto_url").order("nome"),
       supabase.rpc("zorvin_admin"),
     ]);
     setAdminNoBanco(adm.error ? null : !!adm.data);
@@ -417,7 +417,7 @@ export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, a
           {/* Fora do `carregando` de propósito: o que esta aba mostra vem da
               PONTE, e não espera os departamentos do banco. */}
           {aba === "banco" && <AtualizacoesDoBanco cx={cx} C={C} aoSaber={aoSaberDosScripts} />}
-          {aba === "conexao" && <ConexaoDoWhatsApp cx={cx} C={C} telefones={telefones} abrirLinha={linhaInicial} />}
+          {aba === "conexao" && <ConexaoDoWhatsApp cx={cx} C={C} telefones={telefones} abrirLinha={linhaInicial} Avatar={Avatar} />}
         </div>
       </div>
     </div>
