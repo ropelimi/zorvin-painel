@@ -106,7 +106,7 @@ console.log("\n1. O ícone só com a ponte que tem o recurso");
   const b = await abrir({ estado: { corpo: { ok: true, ligado: false } } });
   await b.page.waitForTimeout(1200);
   ok("desligado na ponte: sem o ícone, e a lista não é pedida",
-     (await tem(b.page, "[data-abrir-status]")) === 0 && b.pedidos.every((p) => p.caminho === "/status/estado"));
+     (await tem(b.page, "[data-abrir-status]")) === 0 && b.pedidos.length > 0 && b.pedidos.every((p) => p.caminho === "/status/estado"));
   await b.ctx.close();
   const f = await abrir({ soAFila: true });
   await f.page.waitForTimeout(1500);
