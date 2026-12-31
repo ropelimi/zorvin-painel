@@ -53,6 +53,11 @@ async function abrirEquipe({ comVantoro }) {
           admin: false, ativo: true, ja_entrou: true,
           zorvin_definido: false, zorvin_so_telefones: false, zorvin: [], zorvin_telefones: [] } }) });
     }
+    if (url.pathname.endsWith("/permissoes/nome")) {
+      const c = JSON.parse(corpo || "{}");
+      return rota.fulfill({ status: 200, contentType: "application/json",
+        body: JSON.stringify({ ok: true, usuario: { id: c.usuario_id, nome: c.nome } }) });
+    }
     if (url.pathname.endsWith("/permissoes/atendente")) {
       const c = JSON.parse(corpo || "{}");
       const antes = EQUIPE.find((u) => u.id === c.usuario_id) || EQUIPE[0];
@@ -91,6 +96,8 @@ console.log("\nA equipe sem Vantoro");
   await page.waitForTimeout(500);
   ok("e, com alguém escolhido, as chaves de mando também não",
      await page.locator("[data-mando-da-pessoa]").count() === 0);
+  ok("nem o lápis do nome: com Vantoro, o nome é o do cadastro de lá",
+     await page.locator("[data-editar-nome]").count() === 0);
   await ctx.close();
 }
 
@@ -173,6 +180,42 @@ console.log("\nA equipe sem Vantoro");
      !/superusu[áa]rio dela no Vantoro/i.test(texto));
   ok("e diz onde restringir de verdade", /desligue a chave acima/i.test(texto),
      texto.slice(0, 600));
+  await ctx.close();
+}
+
+// ---- 6. quem administra muda o nome de uma pessoa (30/12) ----
+{
+  const { ctx, page, pedidos, estouros } = await abrirEquipe({ comVantoro: false });
+  const mandados = () => pedidos.filter((p) => p.caminho === "/permissoes/nome");
+  await page.locator('[data-pessoa-da-equipe="u2"]').click();
+  await page.locator("[data-mando-da-pessoa] [data-editar-nome]").click();
+  const campo = page.locator("[data-campo-nome]");
+  ok("o campo abre com o nome de agora", await campo.inputValue() === "Maria", await campo.inputValue());
+
+  await campo.fill("   ");
+  await page.locator("[data-salvar-nome]").click();
+  ok("em branco, a tela diz o erro",
+     /em branco/i.test(await page.locator("[data-erro-do-nome]").innerText()));
+  ok("e não pede nada à ponte", mandados().length === 0, JSON.stringify(mandados()));
+
+  await campo.fill("Maria da  Silva ");
+  await campo.press("Enter");
+  await page.waitForFunction(() => !document.querySelector("[data-campo-nome]"));
+  // SÓ O ID E O NOME. A rota das permissões marca a pessoa como "definida" em
+  // toda gravação: mudar o nome por ela tiraria o acesso de quem ninguém
+  // configurou ainda.
+  ok("manda o id e o nome limpo, pela rota do nome",
+     mandados().length === 1 && mandados()[0].corpo === JSON.stringify({ usuario_id: "u2", nome: "Maria da Silva" })
+       && !pedidos.some((p) => p.caminho === "/permissoes/atendente"), JSON.stringify(mandados()));
+  ok("a lista mostra o nome novo",
+     /Maria da Silva/.test(await page.locator('[data-pessoa-da-equipe="u2"]').innerText()));
+
+  await page.locator("[data-editar-nome]").click();
+  await page.locator("[data-campo-nome]").press("Escape");
+  ok("o Esc desiste do nome e não fecha a janela",
+     await page.locator("[data-campo-nome]").count() === 0
+       && await page.locator("[data-mando-da-pessoa]").count() === 1);
+  ok("sem estouro", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
