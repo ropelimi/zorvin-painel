@@ -57,6 +57,11 @@ const NO_BUILD_DE_PRODUCAO = new Set(["desempenho", "digitar", "selos-em-rajada"
 // a variável liga — continuaria sem ninguém nunca ter visto funcionar.
 const SEM_VANTORO = new Set(["entrar-sem-vantoro", "sem-vantoro-a-falha-nao-mostra-o-vantoro"]);
 
+// AS QUE RODAM COMO NUM CLIENTE NOVO (30/12): sem o Vantoro E sem as ligações
+// (`VITE_LIGACOES`, `src/temLigacoes.js`). Um servidor à parte do de cima, porque
+// a UNG não tem Vantoro e continua com o telefone: são duas instalações.
+const SEM_LIGACOES = new Set(["sem-ligacoes-na-montagem"]);
+
 // A ORDEM É A DO ALFABETO, e é de propósito: qualquer outra seria uma opinião
 // que envelhece. Cada prova sobe o seu próprio navegador e limpa o que sujou,
 // então nenhuma depende da anterior — se um dia alguma passar a depender, é
@@ -69,6 +74,7 @@ const PROVAS = readdirSync(new URL(".", import.meta.url))
   .map((nome) => ({
     nome,
     servidor: SEM_VANTORO.has(nome) ? "sem-vantoro"
+            : SEM_LIGACOES.has(nome) ? "sem-ligacoes"
             : NO_BUILD_DE_PRODUCAO.has(nome) ? "producao" : "dev",
   }));
 
@@ -250,7 +256,8 @@ function subirServidor(tipo) {
            // O padrão é o Vantoro LIGADO, como em produção. Só o servidor
            // "sem-vantoro" o desliga — e é ele que serve a instalação de quem
            // compra o programa sem ter o outro sistema.
-           ...(tipo === "sem-vantoro" ? { VITE_VANTORO: "desligado" } : {}) },
+           ...(tipo === "sem-vantoro" ? { VITE_VANTORO: "desligado" } : {}),
+           ...(tipo === "sem-ligacoes" ? { VITE_VANTORO: "desligado", VITE_LIGACOES: "desligado" } : {}) },
     stdio: ["ignore", "ignore", "inherit"],
     detached: true,
   });
@@ -294,7 +301,7 @@ try {
 
 let saida = 0;
 const levou = {};
-for (const tipo of ["dev", "sem-vantoro", "producao"]) {
+for (const tipo of ["dev", "sem-vantoro", "sem-ligacoes", "producao"]) {
   const dessas = aRodar.filter((p) => p.servidor === tipo);
   if (!dessas.length) continue;
 
