@@ -73,7 +73,8 @@ const espera = (page, s) => page.waitForSelector(s, { timeout: 8000 }).catch(() 
 
 console.log("\nOnde o CRM não foi ligado, nada muda");
 for (const [nome, opcoes, fichas] of [["sem o CRM", { crm: false }, 0], ["com o Vantoro", { vantoro: true }, 1], ["com o sistema de alunos", { captacao: true }, 1]]) {
-  const { ctx, page, estouros } = await abrir(opcoes);
+  // A 1600, onde o botão da ficha cabe na barra: mais estreito, ele mora no menu.
+  const { ctx, page, estouros } = await abrir({ ...opcoes, largura: 1600 });
   ok(`${nome}: sem o botão Contatos`, await contatos(page).count() === 0);
   await page.locator("[data-conversa-nome]").first().click();
   await espera(page, "[data-topo-conversa]");
