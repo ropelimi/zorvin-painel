@@ -39,7 +39,7 @@ console.log("\nO arquivo do iPhone");
 
 const nav = await abrirNavegador();
 const PASTA = process.env.ZORVIN_RETRATOS;
-const retrato = (page, nome) => (PASTA ? page.screenshot({ path: `${PASTA}/${nome}.png` }) : null);
+const retrato = (page, nome) => (PASTA ? page.screenshot({ path: `${PASTA}/${nome}.jpg`, type: "jpeg", quality: 70 }) : null);
 
 async function abrir({ crm = true, vantoro = false, captacao = false, largura = 1400, admin = true, agenda = RESUMO, semente } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: 860 } });
@@ -47,8 +47,10 @@ async function abrir({ crm = true, vantoro = false, captacao = false, largura = 
   const estouros = [];
   page.on("pageerror", (e) => estouros.push(e.message));
   const pedidos = [];
-  await page.addInitScript(({ souAdmin, linhas }) => { globalThis.__SOU_ADMIN = souAdmin; globalThis.__SEMENTE = linhas; globalThis.__DIARIO = []; },
-    { souAdmin: admin, linhas: semente || {} });
+  await page.addInitScript(({ souAdmin, linhas }) => { globalThis.__SOU_ADMIN = souAdmin; globalThis.__SEMENTE = linhas; },
+    { souAdmin: admin,
+      // Quem não administra só entra com um telefone liberado.
+      linhas: { ...(admin ? {} : { permissoes: [{ id: 951, usuario_id: "u1", departamento_id: null, telefone_id: null }] }), ...(semente || {}) } });
   await page.route("**/ponte-de-mentira/**", async (rota) => {
     const caminho = new URL(rota.request().url()).pathname.replace("/ponte-de-mentira", "");
     const json = (c, status = 200) => rota.fulfill({ status, contentType: "application/json", body: JSON.stringify(c) });
