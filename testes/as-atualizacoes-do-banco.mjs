@@ -523,11 +523,28 @@ console.log("\nSem o que comparar, nem pergunta");
   await ctx.close();
 }
 
+console.log("\nPublicada agora, e a lista do GitHub ainda sem ela (31/12)");
+{
+  // O CASO DE 31/12: a ponte subiu em menos de um minuto, a lista que o GitHub
+  // devolveu era a de um minuto antes, e a faixa acusou a Render de não ter
+  // publicado a versão que acabava de entrar.
+  const nova = commitDoGitHub("abc1234" + "9".repeat(33), "A versão de agora (#193)", 40e3);
+  const { ctx, page, doGitHub } = await abrir({ respostas: [comVersao(nova.sha)],
+    github: [LISTA_DE_14_10, { status: 200, corpo: nova }, LISTA_DE_14_10, { status: 200, corpo: nova }] });
+  ok("pergunta pela própria versão", (doGitHub[1] || "").endsWith(`/commits/${nova.sha}`), doGitHub.join(" | "));
+  ok("a faixa não acende", (await page.locator(FRASE).count()) === 0, await texto(page, FRASE));
+  await abrirAAba(page);
+  ok("e a aba a chama de a mais nova", (await tipoDaVersao(page)) === "a_mais_nova"
+     && /A versão de agora/.test(await texto(page, VERSAO)), await texto(page, VERSAO));
+  await ctx.close();
+}
+
 console.log("\nMais antiga que todas as olhadas");
 {
   const lista = Array.from({ length: 20 }, (_, i) =>
     commitDoGitHub(String(i).padStart(2, "0") + "f".repeat(38), `A versão ${200 - i} (#${200 - i})`, (2 + i) * 24 * H));
-  const { ctx, page } = await abrir({ respostas: [comVersao(SHA.v189, "024-o-manual-do-copiloto.sql")], github: [lista] });
+  const velha = { status: 200, corpo: commitDoGitHub(SHA.v189, "O copiloto (#189)", 60 * 24 * H) };
+  const { ctx, page } = await abrir({ respostas: [comVersao(SHA.v189, "024-o-manual-do-copiloto.sql")], github: [lista, velha, lista, velha] });
   const frase = await texto(page, FRASE);
   ok("a faixa acende: a ponte é mais antiga que as 20 últimas", /mais antiga que as 20 últimas versões/.test(frase), frase);
   await abrirAAba(page);
