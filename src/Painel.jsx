@@ -68,6 +68,7 @@ import Esperando from "./Esperando.jsx";
 import Ligacoes from "./Ligacoes.jsx";
 import LigacaoNaConversa from "./LigacaoNaConversa.jsx";
 import NomeDaPessoa from "./NomeDaPessoa.jsx";
+import { TEM_LIGACOES } from "./temLigacoes.js";
 import { RELER_A_CADA_MS as RELER_A_ESPERA_MS, TETO_DAS_ATRASADAS, ESPERA_ANTES_DA_PRIMEIRA_MS, ehParaMim,
          quemAvisarAgora, marcarAvisadas as marcarEsperasAvisadas, chaveDoAviso as chaveDoAvisoDeEspera,
          corteDasAtrasadas, ehAtrasada, HA_DIAS_OU_MAIS, rotuloDosMinutos, fraseDoLimite, quantosClientes,
@@ -389,8 +390,9 @@ function textoDaLigacao(m, nomeDeHoje) {
   else txt = feita ? "Ligação de voz não atendida" : "Ligação de voz perdida";
   return quem ? `${txt} · ${quem}` : txt;
 }
-// O BANCO SEM O SCRIPT 087: perguntado uma vez por sessão.
-let SEM_LIGACOES = false;
+// O BANCO SEM O SCRIPT 087: perguntado uma vez por sessão. A instalação sem as
+// ligações (30/12, `temLigacoes.js`) já nasce sem elas, e nada é lido.
+let SEM_LIGACOES = !TEM_LIGACOES;
 // As seções do Histórico de atendimento que a pessoa abriu, enquanto a página
 // estiver aberta (a régua das seções da ficha, `secoesAbertas`). Nascem todas
 // recolhidas.
@@ -5123,7 +5125,8 @@ export default function Painel({ sessao }) {
   //  na guia das conversas, e nunca num grupo. Ele soma à parte, como o "Já tratei", com
   //  a largura medida na régua do navegador (o ícone de 19 e o recheio de 10,
   //  como a lupa ao lado) mais o vão de 12.
-  const podeLigar = !TELA_DA_GUIA;
+  //  Sem as ligações na montagem (30/12, `temLigacoes.js`), não há telefone.
+  const podeLigar = TEM_LIGACOES && !TELA_DA_GUIA;
   const ligarNaFila = Boolean(podeLigar && aConversaDoCabecalho
     && !String(aConversaDoCabecalho.contato?.numero || "").startsWith("grupo:"));
   const LIGAR_NA_FILA = ligarNaFila ? LARGURA_DO_TELEFONE + 12 : 0;
@@ -18534,6 +18537,8 @@ export default function Painel({ sessao }) {
   const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico;
   const guiaPronta = !TELA_DA_GUIA ? null : (() => {
     if (!acessoConferido) return null;
+    // SEM AS LIGAÇÕES NA MONTAGEM (30/12), a tela não existe para ninguém.
+    if (TELA_DA_GUIA === "ligacoes" && !TEM_LIGACOES) return false;
     // AS LIGAÇÕES SÃO SÓ DE QUEM ADMINISTRA. Com o cadastro sem resposta, não
     // se sabe ainda: a guia diz que está abrindo, e o que não carregou.
     if (TELA_DA_GUIA === "ligacoes" || TELA_DA_GUIA === "comparacao") return erroDoAcesso ? null : souAdmin;
@@ -19565,7 +19570,7 @@ export default function Painel({ sessao }) {
                      onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><RostoDoAssistente tamanho={17} /> Conversas do {NOME_DO_ASSISTENTE}</a>)}
                   {/* AS LIGAÇÕES (TESTE), 11/11: só quem administra, numa guia
                       própria. É o teste da Nvoip, e não a versão da equipe. */}
-                  {souAdmin && (
+                  {souAdmin && TEM_LIGACOES && (
                     <a data-abrir-ligacoes data-abre-guia href={enderecoDaTela("ligacoes")} target="_blank" rel="noopener"
                        onClick={() => setMenuTopoAberto(false)} style={ITEM_QUE_ABRE_GUIA}><PhoneCall size={17} color={C.textSecondary} /> Ligações (teste)</a>
                   )}
@@ -23874,7 +23879,7 @@ export default function Painel({ sessao }) {
           <Marca tamanho={20} cor={C.textPrimary} corFraca={C.textSecondary} />
           <div style={{ fontSize: 15, maxWidth: 420, lineHeight: 1.5 }}>
             {guiaPronta === false
-              ? (TELA_DA_GUIA === "ligacoes" || TELA_DA_GUIA === "comparacao"
+              ? ((TELA_DA_GUIA === "ligacoes" && TEM_LIGACOES) || TELA_DA_GUIA === "comparacao"
                   ? <>A tela <b>{nomeDaTelaDaGuia}</b> é só para quem administra.</>
                   : <>Este Zorvin não tem a tela <b>{nomeDaTelaDaGuia}</b>.</>)
               : <>Abrindo <b>{nomeDaTelaDaGuia}</b>…</>}

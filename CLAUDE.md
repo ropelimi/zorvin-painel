@@ -52,6 +52,10 @@ Variáveis de ambiente (Render → Static Site):
   tela diz isso (`FALTA_PONTE`, em `src/ponte.js`). Ela faltava nesta lista.
 - `VITE_VANTORO` — `desligado` tira o Vantoro da entrada. **Opcional: sem ela,
   tudo como antes.** Ver "A entrada tem dois caminhos" abaixo.
+- `VITE_LIGACOES` — `desligado` tira as ligações da tela (o telefone da
+  conversa, a tela de teste e as seções Ligações). **Todo cliente novo é montado
+  com ela. Sem ela, tudo como antes** (o escritório e a UNG). Ver "O cliente novo
+  não tem as ligações (30/12)".
 - `VITE_VANTORO_WEB` — o endereço do Vantoro no navegador, para os links que
   abrem telas de lá (a ficha completa e o Controle de atendimento). **Opcional:
   sem ela vale `https://app.vantoro.com.br`.** Ver "O Controle de atendimento do
@@ -4267,6 +4271,30 @@ Prova: `o-historico-mostra-as-ligacoes`, 43 conferências em seis cenas
 (recolhidas, abrir e fechar, a ordem e o texto, lembrada ao reabrir, sem a
 tabela e com a leitura falhando, sem ligação, o celular a 390). As
 sabotagens das seções nascendo abertas e da ordem contrária são pegas.
+
+### O cliente novo não tem as ligações (30/12)
+
+Pedido do Rodrigo: *"para todos os novos clientes, não deve ter o botão de
+ligação, pois não é uma função que vamos comercializar"*.
+
+Com `VITE_LIGACOES=desligado` na montagem (`TEM_LIGACOES`, em
+`src/temLigacoes.js`), somem o telefone da conversa e o "Ligar (voz)" do ⋮ do
+celular, "Ligações (teste)" no menu (o endereço aberto à mão diz que este Zorvin
+não tem a tela), a seção Ligações do Painel (e do menu de imprimir) e do
+Histórico de atendimento, e a pílula na conversa. `SEM_LIGACOES` já nasce
+verdadeiro, e o registro das ligações não é lido.
+
+- **Sem a variável, tudo como antes**: o escritório e a UNG não mudam, e
+  ninguém mexe neles.
+- **Não é o `VITE_VANTORO`**, porque a UNG também o tem desligado e fica com o
+  telefone. **Nem uma pergunta à ponte ou ao banco**: não há o que saber lá, e o
+  botão piscaria na abertura.
+- **As tabelas continuam no banco do cliente**, vazias: ligar de novo é tirar a
+  variável e publicar o painel dele.
+
+Prova: `sem-ligacoes-na-montagem` (servidor próprio, `SEM_LIGACOES` em
+`rodar.mjs`). O outro lado está em `ligar-de-dentro-da-conversa` e na última cena
+de `sem-vantoro-a-falha-nao-mostra-o-vantoro`.
 
 ## A mídia de um cliente, tipo no WhatsApp (06/11)
 
