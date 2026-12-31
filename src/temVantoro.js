@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
 import { BRIDGE_URL } from "./ponte.js";
 
-// ============================================================
-//  EXISTE VANTORO NESTA INSTALAÇÃO?
+// =====================================================//  EXISTE VANTORO NESTA INSTALAÇÃO?
 //
 //  Seis lugares da tela só fazem sentido com Vantoro: a ficha do cliente, a
 //  busca de cadastro dentro de "Nova conversa", a mesma busca dentro da busca
@@ -97,6 +96,12 @@ let captacaoLigada = null;
 // O CRM PRÓPRIO (30/12): a mesma resposta diz `crm: true` onde ele foi ligado.
 // A pergunta que falha deixa `false`: sem a ponte não há como trazer a agenda.
 let crmLigado = null;
+=======
+// MARCAR COMO LIDA TAMBÉM NO WHATSAPP (30/12): a mesma resposta diz
+// `lida_no_whatsapp: true` onde foi ligado. `null` é "a ponte ainda não disse".
+// Ver `lidaNoWhatsapp.js`.
+let lidaNoWhatsapp = null;
+export const lidaNoWhatsappLigada = () => lidaNoWhatsapp;
 let falhas = 0;
 let deNovo = null;
 // QUEM ESTÁ OLHANDO é avisado da resposta que chega depois — a do Painel foi
@@ -128,6 +133,7 @@ export function perguntarSeTemVantoro() {
     cache: "no-store", signal: relogio.signal,
   })
     .then((r) => (r.ok ? r.json() : null))
+    .then((corpo) => { if (corpo) lidaNoWhatsapp = corpo.lida_no_whatsapp === true; return corpo; })
     // `configurado` É A RESPOSTA, e `false` é a única que esconde. Qualquer
     // outra coisa — erro de rede, resposta estranha, corpo sem o campo — é
     // "não consegui", e não "não tem".

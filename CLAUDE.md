@@ -1634,6 +1634,21 @@ todas limpas, rodadas em cópias:
 A conferência de `as-observacoes-na-ficha` que pedia a seção logo depois da
 identificação foi **INVERTIDA, e não apagada**.
 
+## A assinatura nas mensagens (30/12)
+
+Pedido do Rodrigo, ao ver a assinatura num grupo da Ropelimi: *"Por padrão não
+pode aparecer a assinatura, pois isso é personalizado para o cliente Canaverde e
+Aguiar"*, com a escolha nas configurações. A tela é
+`src/AssinaturaDasMensagens.jsx`, em Departamentos e acessos → Departamentos e
+telefones: **Desligada**, **Só em grupos**, **Só nas conversas** e **Grupos e
+conversas**, para o Zorvin inteiro (`zorvin_palavras.assinatura`), e uma escolha
+diferente por departamento (`departamentos.assinatura`; nula = igual), que só
+aparece com mais de um departamento. Grava no clique e relê do banco. Quem
+assina é a ponte (script 100; ver "A assinatura se escolhe" no CLAUDE.md dela),
+que relê a cada 10 segundos. Sem o 100 no banco, a seção não aparece.
+
+Prova: `a-assinatura-das-mensagens`.
+
 ## As palavras da casa — "advogado" não serve para todo comprador
 
 O painel dizia **"advogado" em nove frases**. Para o escritório está certo; para
@@ -14001,6 +14016,24 @@ chamada ficou esperando até o fim do prazo. Hoje a chamada é assíncrona, e a
 sabotagem é pega em segundos. E a chamada esperando deixou um processo de pé
 depois de a cópia ser apagada. **Depois de uma rodada de sabotagens, confira
 com `ps` que nada ficou rodando.**
+
+## Marcar como lida também no WhatsApp (30/12)
+
+Pedido do Rodrigo: *"Quando eu marcar uma mensagem como lida no Zorvin, dá para
+fazer ela ser lida também no WhatsApp?"* O contato vê os tiques azuis.
+
+- **Só no "Marcar como lida"**, nos três lugares dele (o cabeçalho, o ⋮ da
+  conversa e o menu da lista): `marcarLidaPeloBotao` e `marcarNaoLida`. Abrir a
+  conversa não marca nada. Ao RESPONDER, quem marca no WhatsApp é a própria
+  resposta, na ponte: `marcarLida` não chama a rota.
+- **O banco primeiro, o WhatsApp depois** (`src/lidaNoWhatsapp.js`). A falha de
+  lá não desfaz a marca daqui, e a tela diz.
+- **Ligado por cliente, na ponte** (`LIDA_NO_WHATSAPP=ligado`): o
+  `/vantoro/status` diz `lida_no_whatsapp`, e sem isso a chamada nem sai.
+- "Marcar como não lida" vai também (`marcarNoWhatsapp(id, false)`). O "não
+  lida" marcado no celular chega pela ponte, que grava no banco: aqui é só o
+  tempo real de sempre.
+- A prova é `marcar-como-lida-no-whatsapp`.
 
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
 

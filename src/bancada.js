@@ -1621,6 +1621,13 @@ if (typeof globalThis !== "undefined" && globalThis.__SEMENTE) {
   }
 }
 
+// SÓ ESTES DEPARTAMENTOS: `__SO_ESTES_DEPARTAMENTOS = [...]` troca os da bancada.
+// A semente só acrescenta, e o cliente de um departamento só não teria como ser
+// montado.
+if (typeof globalThis !== "undefined" && Array.isArray(globalThis.__SO_ESTES_DEPARTAMENTOS)) {
+  DEPARTAMENTOS.splice(0, DEPARTAMENTOS.length, ...globalThis.__SO_ESTES_DEPARTAMENTOS);
+}
+
 // MUDAR UM CONTATO QUE A BANCADA JÁ TEM: `__AJUSTAR_CONTATOS = { "ct-apelido":
 // { vantoro_cliente_id: 2516 } }`. A semente só ACRESCENTA linhas, e um
 // segundo contato com o mesmo número faria a leitura por número falhar.

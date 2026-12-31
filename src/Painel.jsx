@@ -28,6 +28,7 @@ import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
 import { useTemVantoro, useTemCaptacao, useTemCrm } from "./temVantoro.js";
+import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import FichaDoContato from "./FichaDoContato.jsx";
 import FichaDoCrm from "./FichaDoCrm.jsx";
 import Contatos from "./Contatos.jsx";
@@ -3992,6 +3993,7 @@ export default function Painel({ sessao }) {
   temVantoroRef.current = temVantoro;
   // O SISTEMA DE ALUNOS (09/12): sem Vantoro e com ele, a ficha é a do contato.
   const temCaptacao = useTemCaptacao();
+  const lidaTambemNoWhatsapp = useLidaNoWhatsapp();
   const temFichaDoContato = temVantoro !== true && temCaptacao === true;
   // O CRM DO ZORVIN (30/12): só onde a ponte o liga (`CRM_PROPRIO`). Quem tem
   // Vantoro ou o sistema de alunos já tem a ficha de lá, e fica com ela.
@@ -13561,11 +13563,24 @@ export default function Painel({ sessao }) {
     // Sem conferir, a tela dizia "Marcada como lida" e o banco continuava com o
     // contador antigo — na próxima recarga o selo voltava, e a pessoa jurava
     // ter marcado.
-    await gravarMarcaDaConversa(conv, { nao_lidas: novo }, {
+    const gravou = await gravarMarcaDaConversa(conv, { nao_lidas: novo }, {
       certo: naoLida ? "Marcada como não lida" : "Marcada como lida",
       erro: "Não consegui marcar. Tente de novo.",
       recusado: "O banco não deixou marcar. O selo continua como estava.",
     });
+    if (gravou) avisarMarcaNoWhatsapp(conv.id, !naoLida);
+  }
+
+  // O BOTÃO "MARCAR COMO LIDA" (30/12): a marca do Zorvin e, onde foi ligado,
+  // a do WhatsApp. Separada de `marcarLida` porque ela também é chamada ao
+  // RESPONDER, e ali quem marca no WhatsApp é a própria resposta.
+  async function marcarLidaPeloBotao(convId) {
+    if (await marcarLida(convId)) avisarMarcaNoWhatsapp(convId, true);
+  }
+
+  async function avisarMarcaNoWhatsapp(convId, lida) {
+    const falha = await marcarNoWhatsapp(convId, lida);
+    if (falha) mostrarAviso(falha, 7000);
   }
 
   // FIXAR uma conversa no alto da lista.
@@ -13625,8 +13640,10 @@ export default function Painel({ sessao }) {
         ? "O banco não deixou marcar como lida — o selo continua para a equipe."
         : comOCodigo("Não consegui marcar como lida.", r.error, "marcar como lida"), 7000);
       carregarConversas(advogadoIdRef.current);
+      return false;
     }
-    else { carregarNaoLidasPorAdv(); agendarContagemDasAbas(); }
+    carregarNaoLidasPorAdv(); agendarContagemDasAbas();
+    return true;
   }, [carregarConversas, carregarNaoLidasPorAdv, agendarContagemDasAbas]);
 
   async function enviar() {
@@ -20708,9 +20725,9 @@ export default function Painel({ sessao }) {
                     No celular ele é a primeira linha do menu ⋮, também escrita —
                     e o pingo verde no ⋮ é o que avisa que ela está lá. */}
                 {(conversa.nao_lidas || 0) > 0 ? (
-                  <button onClick={() => marcarLida(conversa.id)}
+                  <button onClick={() => marcarLidaPeloBotao(conversa.id)}
                           data-marcar="lida"
-                          title="Marcar esta conversa como lida"
+                          title={lidaTambemNoWhatsapp ? "Marcar esta conversa como lida, aqui e no WhatsApp" : "Marcar esta conversa como lida"}
                           aria-label="Marcar esta conversa como lida"
                           style={{ ...BOTAO_ICONE, padding: cabecalhoApertado ? 9 : "7px 11px", gap: 6,
                                    background: C.searchBg, color: C.verdeTexto,
@@ -20721,7 +20738,7 @@ export default function Painel({ sessao }) {
                 ) : (
                   <button onClick={() => marcarNaoLida(conversa, true)}
                           data-marcar="nao-lida"
-                          title="Marcar esta conversa como NÃO lida"
+                          title={lidaTambemNoWhatsapp ? "Marcar esta conversa como NÃO lida, aqui e no WhatsApp" : "Marcar esta conversa como NÃO lida"}
                           aria-label="Marcar esta conversa como NÃO lida"
                           style={{ ...BOTAO_ICONE, padding: cabecalhoApertado ? 9 : "7px 11px", gap: 6,
                                    background: "transparent", color: C.textSecondary,
@@ -20939,7 +20956,7 @@ export default function Painel({ sessao }) {
                         </button>
                       )}
                       {(conversa.nao_lidas || 0) > 0 ? (
-                        <button onClick={() => { setMenuDaConversa(false); marcarLida(conversa.id); }}
+                        <button onClick={() => { setMenuDaConversa(false); marcarLidaPeloBotao(conversa.id); }}
                                 data-menu-marcar="lida"
                                 style={{ ...ITEM_DO_MENU, color: C.verdeTexto, fontWeight: 600 }}>
                           <CheckCheck size={17} color={C.green} /> Marcar como lida
