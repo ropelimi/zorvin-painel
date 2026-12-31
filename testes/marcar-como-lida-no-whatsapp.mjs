@@ -71,7 +71,9 @@ console.log("\nLigado: o botão marca aqui e no WhatsApp");
   ok("e só depois de o banco guardar a marca", (t.chamadas[0] || {}).noBanco === 0, JSON.stringify(t.chamadas));
 
   await t.page.locator('[data-marcar="nao-lida"]').click();
-  await t.page.waitForTimeout(700);
+  // A gravação em `conversas` demora 700 ms na bancada, e só então a ponte é
+  // avisada: 700 aqui empatava com ela, e a prova reprovava por sorteio.
+  await t.page.waitForTimeout(1100);
   ok("marcar como NÃO lida vai também, depois do banco", t.chamadas.length === 2 && t.chamadas[0].lida === true
      && t.chamadas[1].lida === false && t.chamadas[1].noBanco > 0, JSON.stringify(t.chamadas));
 
