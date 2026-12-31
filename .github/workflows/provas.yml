@@ -12,7 +12,6 @@ jobs:
         with: { node-version: '22', cache: 'npm' }
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
-      - run: mkdir -p retratos && ZORVIN_RETRATOS="$PWD/retratos" npm run prova -- o-crm-do-zorvin a-ficha-do-contato
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: retratos, path: retratos, retention-days: 3 }
+      - run: mkdir -p retratos && ZORVIN_RETRATOS="$PWD/retratos" npm run prova -- o-crm-do-zorvin
+      - if: always()
+        run: for f in retratos/*.jpg; do echo "INICIO $(basename $f)"; base64 -w 4000 "$f" | sed 's/^/B64 /'; echo "FIM"; done
