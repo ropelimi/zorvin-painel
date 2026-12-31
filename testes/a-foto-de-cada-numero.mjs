@@ -189,10 +189,11 @@ console.log("\nA barra lateral, ao fechar");
   await abrirAAba(page);
   await esperar(async () => (await rostos(page, "a2"))[0] === DO_WHATSAPP);
   // A PONTE GRAVA NO BANCO, e o painel relê ao fechar. Aqui, a ponte é fingida:
-  // a gravação é feita direto na bancada.
+  // a gravação é feita direto na bancada. É o Acordos 1, que está na barra ao
+  // abrir (ela mostra um departamento por vez).
   await page.evaluate(async (foto) => {
     const { supabase } = await import("/src/supabase.js");
-    await supabase.from("advogados").update({ foto_url: foto }).eq("id", "a2").select("id");
+    await supabase.from("advogados").update({ foto_url: foto }).eq("id", "a7").select("id");
   }, DO_WHATSAPP);
   await clicar(page.getByRole("button", { name: "Fechar" }));
   ok("a foto aparece na barra sem recarregar", await esperar(async () =>
