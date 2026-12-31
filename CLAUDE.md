@@ -3923,6 +3923,28 @@ dita, conectar e o "Conectado!", um pedido só, o QR em texto, o código sem
 câmera, e o "Reconectar" só para quem administra). As sabotagens do
 `aoConectar` nas dependências e do botão para todo mundo são pegas.
 
+## A foto de cada número: a do WhatsApp, ou a enviada (31/12)
+
+Pedido do Rodrigo: *"A foto do contato, por padrão deve vir com a imagem de
+perfil que já existe no WhatsApp, e nas configurações precisa ter a opção de
+fazer upload de uma nova, para ser usada apenas no sistema."* É a foto dos
+números NOSSOS (a barra lateral), nos três clientes e nos novos. As regras de
+onde ela vem, e por que a enviada nunca é pisada, estão no CLAUDE.md da ponte
+("A foto de cada número").
+
+- **A barra lateral não mudou**: ela sempre mostrou `advogados.foto_url`, e quem
+  a preenche agora é a ponte.
+- **Departamentos e acessos → Conexão do WhatsApp → Foto** (`data-foto-da-linha`,
+  `FotoDoNumero.jsx`). Mora ali porque é a única tela que lista todos os
+  telefones, com e sem departamento, e a resposta da conexão já traz a foto
+  (`foto: { foto_url, enviada, tem_do_whatsapp }`).
+- **Escolher o arquivo não troca nada**: aparece o corte (quadrado, do meio, até
+  512 pontos, em JPEG com fundo branco), e quem troca é o "Usar esta foto".
+- **"Usar a do WhatsApp"** só aparece na enviada, e pergunta antes.
+- Com a ponte de antes, sem `foto` na resposta, o botão não aparece.
+
+Prova: `a-foto-de-cada-numero`.
+
 ## O status do WhatsApp (30/12)
 
 Pedido do Rodrigo: *"ver os status dos contatos, e poder postar status também,

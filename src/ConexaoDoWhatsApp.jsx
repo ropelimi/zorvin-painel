@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle2, AlertCircle, Loader2, QrCode, Smartphone, RefreshCw } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, QrCode, Smartphone, RefreshCw, Camera } from "lucide-react";
 import { chamarPonte } from "./ponte";
 import { telefoneLegivel } from "./numeros";
+import FotoDoNumero from "./FotoDoNumero.jsx";
 
 // ============================================================
 //  A CONEXÃO DO WHATSAPP — ler o QR Code sem sair do Zorvin (11/12)
@@ -21,6 +22,11 @@ import { telefoneLegivel } from "./numeros";
 //  um código novo de 40 em 40. Depois de 3 minutos sem conectar, para, e
 //  oferece gerar outro: um código na tela, esquecido aberto, não pode ficar
 //  pedindo à Uazapi para sempre.
+//
+//  A FOTO DE CADA NÚMERO TAMBÉM MORA AQUI (31/12): é a única tela que lista
+//  todos os telefones, com e sem departamento, e a resposta da conexão já traz
+//  a foto. A ponte de antes não a traz, e aí o botão não aparece. Ver
+//  `FotoDoNumero.jsx`.
 // ============================================================
 
 export const NOME_DO_ESTADO = {
@@ -47,10 +53,13 @@ async function imagemDoTexto(texto) {
   return QRCode.toDataURL(texto, { margin: 1, width: 280 });
 }
 
-export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
+export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha, Avatar }) {
   const ativos = (telefones || []).filter((t) => t.ativo !== false);
   const [estados, setEstados] = useState({}); // id -> { carregando, estado, erro, conectado_como }
   const [aberta, setAberta] = useState(null); // id da linha sendo conectada
+  const [comFoto, setComFoto] = useState(null); // id da linha com a foto aberta
+  const [fotos, setFotos] = useState({}); // id -> { foto_url, enviada, tem_do_whatsapp }
+  const guardarFoto = useCallback((id, foto) => { if (foto && montado.current) setFotos((f) => ({ ...f, [id]: foto })); }, []);
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
 
@@ -59,10 +68,11 @@ export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
     try {
       const r = await chamarPonte(`/linha/${encodeURIComponent(id)}/conexao`);
       if (montado.current) setEstados((e) => ({ ...e, [id]: { carregando: false, estado: r.estado, conectado_como: r.conectado_como } }));
+      guardarFoto(id, r.foto);
     } catch (err) {
       if (montado.current) setEstados((e) => ({ ...e, [id]: { carregando: false, estado: null, erro: (err && err.message) || String(err) } }));
     }
-  }, []);
+  }, [guardarFoto]);
 
   const idsDosAtivos = ativos.map((t) => t.id).join(",");
   useEffect(() => {
@@ -75,6 +85,10 @@ export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
 
   useEffect(() => { if (abrirLinha) setAberta(abrirLinha); }, [abrirLinha]);
 
+  // SÓ COM A PONTE QUE SABE. Basta uma linha ter trazido a foto: a que não
+  // respondeu (sem chave, chave recusada) também pode ter uma enviada.
+  const trocaFoto = Boolean(Avatar) && Object.keys(fotos).length > 0;
+
   if (!ativos.length) return <div style={{ color: C.textSecondary, fontSize: 14 }}>Nenhum telefone ativo.</div>;
 
   return (
@@ -82,14 +96,17 @@ export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
       <div style={{ color: C.textSecondary, fontSize: 13.5, lineHeight: 1.55, marginBottom: 14 }}>
         O estado de cada telefone no WhatsApp. A linha desconectada não manda nem
         recebe nada: toque em <b>Conectar</b> e leia o QR Code com o celular dela.
+        {trocaFoto && <> A foto vem do perfil do WhatsApp, e em <b>Foto</b> você envia outra só para o Zorvin.</>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {ativos.map((t) => {
           const e = estados[t.id] || { carregando: true };
+          const foto = fotos[t.id] || { foto_url: t.foto_url || null, enviada: Boolean(t.foto_url) };
           return (
             <div key={t.id} data-linha-da-conexao={t.id} data-estado-da-linha={e.estado || (e.erro ? "erro" : "lendo")}
                  style={{ border: `1px solid ${aberta === t.id ? C.botao : C.divider}`, borderRadius: 10, padding: "10px 12px", background: C.panel }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                {Avatar && <Avatar nome={t.nome} foto={foto.foto_url} size={38} />}
                 <div style={{ flex: "1 1 180px", minWidth: 0 }}>
                   <div style={{ fontWeight: 600, fontSize: 14, color: C.textPrimary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.nome}</div>
                   <div style={{ fontSize: 12.5, color: C.textSecondary }}>{telefoneLegivel(t.numero)}</div>
@@ -102,6 +119,13 @@ export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
                 <button style={cx.botaoFraco} onClick={() => perguntar(t.id)} aria-label={`Conferir de novo ${t.nome}`} title="Conferir de novo">
                   <RefreshCw size={13} />
                 </button>
+                {trocaFoto && (
+                  <button data-foto-da-linha={t.id} style={{ ...cx.botaoFraco, display: "inline-flex", alignItems: "center", gap: 5 }}
+                          aria-expanded={comFoto === t.id} aria-label={`Foto de ${t.nome}`}
+                          onClick={() => setComFoto((c) => (c === t.id ? null : t.id))}>
+                    <Camera size={13} /> Foto
+                  </button>
+                )}
                 {!e.carregando && e.estado !== "conectado" && aberta !== t.id && (
                   <button data-conectar-linha={t.id} style={cx.botao} onClick={() => setAberta(t.id)}>
                     <QrCode size={14} /> Conectar
@@ -109,6 +133,10 @@ export default function ConexaoDoWhatsApp({ cx, C, telefones, abrirLinha }) {
                 )}
               </div>
               {e.erro && <div style={{ color: C.erroTexto, fontSize: 12.5, marginTop: 6 }}>{e.erro}</div>}
+              {comFoto === t.id && (
+                <FotoDoNumero cx={cx} C={C} linha={t} foto={foto} Avatar={Avatar}
+                              aoMudar={(f) => guardarFoto(t.id, f)} aoFechar={() => setComFoto(null)} />
+              )}
               {aberta === t.id && (
                 <ConectarLinha cx={cx} C={C} linha={t}
                                aoFechar={() => { setAberta(null); perguntar(t.id); }}
