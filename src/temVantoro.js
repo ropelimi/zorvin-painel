@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { BRIDGE_URL } from "./ponte.js";
 
-// =====================================================//  EXISTE VANTORO NESTA INSTALAÇÃO?
+// ============================================================
+//  EXISTE VANTORO NESTA INSTALAÇÃO?
 //
 //  Seis lugares da tela só fazem sentido com Vantoro: a ficha do cliente, a
 //  busca de cadastro dentro de "Nova conversa", a mesma busca dentro da busca
@@ -96,7 +97,6 @@ let captacaoLigada = null;
 // O CRM PRÓPRIO (30/12): a mesma resposta diz `crm: true` onde ele foi ligado.
 // A pergunta que falha deixa `false`: sem a ponte não há como trazer a agenda.
 let crmLigado = null;
-=======
 // MARCAR COMO LIDA TAMBÉM NO WHATSAPP (30/12): a mesma resposta diz
 // `lida_no_whatsapp: true` onde foi ligado. `null` é "a ponte ainda não disse".
 // Ver `lidaNoWhatsapp.js`.
