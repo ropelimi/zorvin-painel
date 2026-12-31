@@ -99,7 +99,7 @@ export default function Contatos({ C, Avatar, estreito, souAdmin, aoVoltar, aoCo
         <div style={{ width: estreito ? "100%" : 380, flex: estreito ? 1 : "none", minWidth: 0, display: "flex", flexDirection: "column", borderRight: estreito ? "none" : `1px solid ${C.divider}` }}>
           <div style={{ background: C.headerBar, padding: "12px 14px", display: "flex", alignItems: "center", gap: 8 }}>
             <button type="button" onClick={aoVoltar} data-voltar-as-conversas title="Voltar para as conversas" aria-label="Voltar para as conversas"
-                    style={{ border: "none", background: "transparent", cursor: "pointer", padding: 6, display: "flex" }}><ArrowLeft size={20} color={C.textSecondary} /></button>
+                    style={{ border: "none", background: "transparent", cursor: "pointer", padding: 6, display: "flex", alignItems: "center", justifyContent: "center" }}><ArrowLeft size={20} color={C.textSecondary} /></button>
             <h1 style={{ flex: 1, margin: 0, fontSize: 19, fontWeight: 700, color: C.textPrimary }}>Contatos</h1>
             <button type="button" onClick={() => setNovo({ nome: "", numero: "", erro: "" })} data-novo-contato style={BOTAO_VAZIO}><UserPlus size={16} /> Novo</button>
           </div>
@@ -125,7 +125,7 @@ export default function Contatos({ C, Avatar, estreito, souAdmin, aoVoltar, aoCo
               </div>
             </form>
           )}
-          {nuncaTrazida && souAdmin && !novo && (
+          {nuncaTrazida && souAdmin && !novo && !busca && (
             <div data-convite-para-trazer style={{ margin: "2px 12px 12px", padding: 14, borderRadius: 12, background: C.searchBg, color: C.textPrimary }}>
               <div style={{ fontSize: 15.5, fontWeight: 700 }}>Seus contatos do celular</div>
               <div style={{ fontSize: 13.5, lineHeight: 1.45, margin: "4px 0 12px", color: C.textSecondary }}>Hoje aparece o nome que cada pessoa pôs no perfil dela. Traga os nomes que você salvou.</div>

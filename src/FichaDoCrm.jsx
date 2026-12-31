@@ -99,7 +99,7 @@ export default function FichaDoCrm({
   const rotulo = { display: "block", fontSize: 12.5, fontWeight: 600, color: C.textSecondary, marginBottom: 5 };
   const caixa = { width: "100%", boxSizing: "border-box", border: `1px solid ${C.divider}`, background: C.inputBg,
     color: C.textPrimary, borderRadius: 8, padding: "9px 11px", fontSize: estreito ? 16 : 14, fontFamily: "inherit", outlineColor: C.green };
-  const ICONE = { border: "none", background: "transparent", cursor: "pointer", display: "flex", padding: 6 };
+  const ICONE = { border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 6 };
   const foraDoZorvin = pessoa && (pessoa.telefones.find((t) => t.nome_perfil) || {}).nome_perfil;
   // Sem nome na agenda, `nome` É o do perfil: não há outro para mostrar.
   const doPerfil = pessoa && (pessoa.nome_agenda ? foraDoZorvin : (pessoa.telefones.find((t) => t.nome) || {}).nome);
