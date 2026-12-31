@@ -305,7 +305,7 @@ const SECOES_DO_PAINEL = [
 ].filter((s) => s.id !== "ligacoes" || TEM_LIGACOES);
 
 export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaTela = "claro", advogados = [], departamentos = [],
-                                        souAdmin = false, meuId = null, meuNome = "", aoFechar }) {
+                                        souAdmin = false, meuId = null, meuNome = "", pedeAssunto = true, aoFechar }) {
   // NO PAPEL, SEMPRE O TEMA CLARO (ver `CSS_DA_IMPRESSAO`): quem trabalha no
   // escuro imprimiria uma folha preta. `imprimindo` liga no `beforeprint` e
   // desliga no `afterprint`, e o resto da tela não sabe de nada.
@@ -920,7 +920,7 @@ export default function PainelNumeros({ C: CDaTela, CClaro = null, modo: modoDaT
             não pode esconder o relatório — nem o contrário. Os FILTROS são os
             mesmos: uma barra só, acima de tudo o que ela recorta. */}
         <section id="secao-do-painel-jatratei" data-secao-do-painel="jatratei" data-nao-imprime={fora("jatratei")}>
-          <RelatorioJaTratei C={C} estilos={estilos} cores={cores} leitura={lTratados}
+          <RelatorioJaTratei C={C} estilos={estilos} cores={cores} leitura={lTratados} pedeAssunto={pedeAssunto}
                              deIso={deIso} ateIso={ateIso} passo="day"
                              quem={quem}
                              souAdmin={souAdmin} meuId={meuId} advogados={advogados}
@@ -2828,7 +2828,7 @@ function RelatorioResponsaveis({ C, estilos, cores, leitura, souAdmin, meuId }) 
   );
 }
 
-function RelatorioJaTratei({ C, estilos, cores, leitura, deIso, ateIso, passo, quem,
+function RelatorioJaTratei({ C, estilos, cores, leitura, pedeAssunto = true, deIso, ateIso, passo, quem,
                              souAdmin, meuId, advogados, aoEscolherPessoa }) {
   // A LEITURA VEM DO ALTO (`useLeitura`).
   const { carregando, erro } = leitura;
@@ -2961,7 +2961,10 @@ function RelatorioJaTratei({ C, estilos, cores, leitura, deIso, ateIso, passo, q
               )} />
 
             <div style={{ display: "grid", gap: 12, marginTop: 12, gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-              <div style={estilos.cartao} data-relatorio-por-assunto>
+              {/* ONDE FINALIZAR NÃO PEDE ASSUNTO (script 101), "Nada neste
+                  período" ao lado das finalizações seria mentira: o cartão só
+                  aparece se o período tiver registro de quando pedia. */}
+              {(pedeAssunto || assuntos.length > 0) && <div style={estilos.cartao} data-relatorio-por-assunto>
                 <div style={{ ...estilos.rotulo, marginBottom: 8 }}>Por assunto</div>
                 {!assuntos.length && <div style={estilos.nota}>Nada neste período.</div>}
                 <table style={{ width: "100%", borderCollapse: "collapse" }}><tbody>
@@ -2986,7 +2989,7 @@ function RelatorioJaTratei({ C, estilos, cores, leitura, deIso, ateIso, passo, q
                     atendimento pode marcar mais de um assunto.
                   </div>
                 )}
-              </div>
+              </div>}
 
               <div style={estilos.cartao} data-relatorio-por-pessoa>
                 <div style={{ ...estilos.rotulo, marginBottom: 8 }}>Por pessoa</div>

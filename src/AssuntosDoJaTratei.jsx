@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { supabase } from "./supabase.js";
 import { naoGravouNada, comOCodigo, semATabela } from "./gravar.js";
+import { useVocabulario } from "./vocabulario.js";
 import { ListChecks, Plus, Loader2, Check, EyeOff, Eye, PenLine } from "lucide-react";
 
 // ============================================================
@@ -52,6 +53,7 @@ import { ListChecks, Plus, Loader2, Check, EyeOff, Eye, PenLine } from "lucide-r
 // ============================================================
 
 export function AssuntosDoJaTratei({ cx, C, aoAvisar }) {
+  const voc = useVocabulario();
   const [existe, setExiste] = useState(null);   // null = ainda lendo
   const [assuntos, setAssuntos] = useState([]);
   const [novo, setNovo] = useState("");
@@ -134,7 +136,9 @@ export function AssuntosDoJaTratei({ cx, C, aoAvisar }) {
     if (ok) setEditando(null);
   }
 
-  if (existe !== true) return null;
+  // ONDE FINALIZAR NÃO PEDE ASSUNTO (script 101), a lista não é usada em lugar
+  // nenhum: uma configuração que não muda nada só confunde.
+  if (existe !== true || voc.pedeAssunto === false) return null;
 
   // A COLUNA EXISTE? Perguntado à linha que veio, como no resto do painel.
   const temDescricao = assuntos.length > 0

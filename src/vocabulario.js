@@ -59,7 +59,11 @@ import { supabase } from "./supabase.js";
 //  guardada no módulo, e quem chegar depois espera a MESMA.
 // ============================================================
 
-const PADRAO = { singular: "advogado", plural: "advogados", genero: "m" };
+//  E UMA CHAVE QUE NÃO É PALAVRA, na mesma linha do banco: se o "Finalizar"
+//  pede o assunto (`finalizar_pede_assunto`, script 101 da ponte). Só o `false`
+//  escrito no banco dispensa a janela; sem a coluna, ou sem conseguir ler, ela
+//  aparece, como sempre. `leu` diz que a resposta é do banco.
+const PADRAO = { singular: "advogado", plural: "advogados", genero: "m", pedeAssunto: true, leu: false };
 
 const ehTelefone = (p) => String(p.singular || "").trim().toLocaleLowerCase("pt-BR") === "telefone";
 
@@ -91,14 +95,16 @@ export function perguntarAsPalavras() {
   if (promessa) return promessa;
   promessa = supabase
     .from("zorvin_palavras")
-    .select("singular, plural, genero")
+    // `*`, e não a lista: `finalizar_pede_assunto` só existe depois do 101, e
+    // pedi-la por nome num banco sem ela derrubaria as palavras junto (42703).
+    .select("*")
     .maybeSingle()
     .then(({ data, error }) => {
       // A LEITURA QUE FALHOU NÃO FICA GUARDADA para a sessão inteira: a
       // próxima tela que perguntar tenta de novo. Sem a linha (ou sem a
       // tabela), aí sim é a resposta, e o padrão vale.
       if (error) { promessa = null; return PADRAO; }
-      if (!data) return PADRAO;
+      if (!data) return { ...PADRAO, leu: true };
       // CAMPO VAZIO NÃO APAGA A PALAVRA. A tela de administração impede o
       // vazio, mas um `update` feito à mão no Supabase não — e uma frase
       // "Escolha o …" é pior do que uma que diz a profissão errada.
@@ -106,6 +112,8 @@ export function perguntarAsPalavras() {
         singular: String(data.singular || "").trim() || PADRAO.singular,
         plural: String(data.plural || "").trim() || PADRAO.plural,
         genero: data.genero === "f" ? "f" : "m",
+        pedeAssunto: data.finalizar_pede_assunto !== false,
+        leu: true,
       };
     })
     .catch(() => { promessa = null; return PADRAO; });
