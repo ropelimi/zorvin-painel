@@ -1618,6 +1618,9 @@ function rotuloMidia(tipo, segundos, soOTempo) {
   const tempo = tem ? tempoCurto(segundos) : "";
   if (tipo === "imagem") return "📷 Foto";
   if (tipo === "documento") return "📄 Documento";
+  // A figurinha não tem texto: sem o nome dela aqui, a linha da conversa ficava
+  // em branco (pedido de 31/12).
+  if (tipo === "figurinha") return "🩹 Figurinha";
   if (tipo === "audio") {
     if (soOTempo && tem) return `🎤 ${tempo}`;
     return tem ? `🎤 Mensagem de voz (${tempo})` : "🎤 Mensagem de voz";
@@ -13050,6 +13053,7 @@ export default function Painel({ sessao }) {
     if (m.tipo === "audio") return "🎤 Áudio";
     if (m.tipo === "video") return "🎬 Vídeo";
     if (m.tipo === "documento") return "📄 Documento";
+    if (m.tipo === "figurinha") return "🩹 Figurinha";
     return (m.texto || "").slice(0, 120);
   }
 
