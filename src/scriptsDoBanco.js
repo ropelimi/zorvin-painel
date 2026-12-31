@@ -187,6 +187,18 @@ export function quandoLegivel(iso) {
 export const MINUTOS_PARA_PUBLICAR = 20;
 const VERSOES_OLHADAS = 20;
 
+function comoVersao(c) {
+  const dados = (c && c.commit) || {};
+  return {
+    sha: String((c && c.sha) || "").toLowerCase(),
+    titulo: String(dados.message || "").split("\n")[0].trim(),
+    // A HORA EM QUE ENTROU NO RAMO: no merge pelo GitHub, quem assina como
+    // "committer" é ele, na hora do merge. A do autor é a de quando a
+    // mudança foi escrita, que pode ser dias antes.
+    quando: (dados.committer && dados.committer.date) || (dados.author && dados.author.date) || null,
+  };
+}
+
 /**
  * Acha a versão da ponte entre as últimas do GitHub. Nunca lança. Devolve
  * `null` quando não há o que comparar (a ponte de antes desta linha, ou fora
@@ -204,7 +216,7 @@ export async function conferirNoGitHub(versao) {
   let resp;
   try {
     resp = await fetch(`https://api.github.com/repos/${repositorio}/commits?per_page=${VERSOES_OLHADAS}${ramo}`,
-      { signal: parar.signal });
+      { signal: parar.signal, cache: "no-store" });
   } catch (_e) {
     return { situacao: "erro", erro: "não consegui falar com o GitHub" };
   } finally {
@@ -223,22 +235,37 @@ export async function conferirNoGitHub(versao) {
   if (!Array.isArray(lista) || !lista.length) {
     return { situacao: "erro", erro: "o GitHub respondeu sem a lista de versões" };
   }
-  const versoes = lista.map((c) => {
-    const dados = (c && c.commit) || {};
-    return {
-      sha: String((c && c.sha) || "").toLowerCase(),
-      titulo: String(dados.message || "").split("\n")[0].trim(),
-      // A HORA EM QUE ENTROU NO RAMO: no merge pelo GitHub, quem assina como
-      // "committer" é ele, na hora do merge. A do autor é a de quando a
-      // mudança foi escrita, que pode ser dias antes.
-      quando: (dados.committer && dados.committer.date) || (dados.author && dados.author.date) || null,
-    };
-  });
+  const versoes = lista.map(comoVersao);
   // O commit vem INTEIRO da Render; o começo só vale para quem o mande curto.
   const i = versoes.findIndex((v) => v.sha === commit || (commit.length < 40 && v.sha.startsWith(commit)));
   if (i === 0) return { situacao: "a_mais_nova", no_ar: versoes[0] };
   if (i > 0) return { situacao: "atras", no_ar: versoes[i], novas: versoes.slice(0, i) };
+  // FORA DA LISTA TEM DOIS SENTIDOS (31/12): mais velha que todas, ou MAIS NOVA
+  // que elas. A ponte sobe em menos de um minuto, e o GitHub guarda a lista por
+  // um minuto: a versão recém-publicada não estava na lista ainda, e a faixa
+  // dizia "a Render não publicou" justamente da que acabava de publicar.
+  // Pergunta-se então pela própria versão. Sem resposta, vale o de antes.
+  const propria = await perguntarPelaVersao(repositorio, commit);
+  const daPropria = propria ? Date.parse(propria.quando) : NaN;
+  const daMaisNova = Date.parse(versoes[0].quando);
+  if (daPropria >= daMaisNova) return { situacao: "a_mais_nova", no_ar: propria };
   return { situacao: "fora_da_lista", novas: versoes };
+}
+
+/** Uma versão só, pelo commit. `null` quando o GitHub não a diz. */
+async function perguntarPelaVersao(repositorio, commit) {
+  const parar = new AbortController();
+  const relogio = setTimeout(() => parar.abort(), 10000);
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repositorio}/commits/${commit}`,
+      { signal: parar.signal, cache: "no-store" });
+    const c = r.ok ? await r.json() : null;
+    return c && !Array.isArray(c) && c.sha && c.commit ? comoVersao(c) : null;
+  } catch (_e) {
+    return null;
+  } finally {
+    clearTimeout(relogio);
+  }
 }
 
 /** A primeira versão que não está no ar — a mais velha das novas. */
