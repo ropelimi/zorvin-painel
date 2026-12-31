@@ -15,7 +15,7 @@
 //   8. quem só vê a fila restrita não tem o ícone;
 //   9. cabe no celular de 360, sem rolagem lateral.
 //
-// A PONTE É FINGIDA; a de verdade é provada no repositório dela (seção 183).
+// A PONTE É FINGIDA; a de verdade é provada no repositório dela (seção 185).
 // `ZORVIN_RETRATOS=pasta` guarda as fotos das telas, para olhar o desenho.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
