@@ -404,6 +404,18 @@ percebe olhando a tela.
 encaixada na tela: encaixar à mão mostraria alguém que talvez não tenha entrado
 na lista de verdade, e o erro só apareceria na próxima abertura, longe da causa.
 
+**O nome da pessoa se muda aqui (30/12).** Pedido do Rodrigo, na instalação da
+Ropelimi: *"Quem é administrador, como é meu caso, precisa ter acesso para
+editar o nome do usuário"*. A primeira conta nasce com o pedaço do e-mail como
+nome, e "Meu perfil" mandava falar com quem administra, que era ele. Um lápis
+(`data-editar-nome`, `NomeDaPessoa.jsx`) aparece em Atendentes, para o nome de
+qualquer pessoa, e em Configurações → Perfil, para o próprio. **Só sem
+Vantoro**: com ele, o nome é reescrito a cada entrada. Grava por
+`POST /permissoes/nome`, e não pela rota das permissões, que marcaria a pessoa
+como "definida" e tiraria o acesso de quem ninguém configurou. As mensagens
+antigas acompanham, porque a bolha acha a pessoa pelo id. Prova: a cena 6 de
+`a-equipe-sem-vantoro`.
+
 A mensagem de recusa do banco dizia "Só quem é administrador **no Vantoro**".
 A regra lê `usuarios.admin`, que é a marca **do Zorvin** — com Vantoro ela é
 espelhada de lá, sem Vantoro ela se marca nesta tela. A frase antiga mandava
