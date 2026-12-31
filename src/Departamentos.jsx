@@ -10,6 +10,7 @@ import NomeDaPessoa from "./NomeDaPessoa.jsx";
 import { etiquetaDoTelefone } from "./numeros.js";
 import { useTemVantoro } from "./temVantoro.js";
 import { PalavrasDaCasa } from "./PalavrasDaCasa.jsx";
+import { AssinaturaDasMensagens } from "./AssinaturaDasMensagens.jsx";
 import { AssuntosDoJaTratei } from "./AssuntosDoJaTratei.jsx";
 import { AtualizacoesDoBanco } from "./AtualizacoesDoBanco.jsx";
 import ConexaoDoWhatsApp from "./ConexaoDoWhatsApp.jsx";
@@ -356,6 +357,8 @@ export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, a
                   Fica nesta aba, e não numa quarta, porque uma aba inteira para
                   três campos é uma aba que ninguém abre. */}
               <PalavrasDaCasa cx={cx} C={C} aoAvisar={setErro} />
+
+              <AssinaturaDasMensagens cx={cx} C={C} departamentos={departamentos} aoAvisar={setErro} />
 
               {/* LOGO DEPOIS DAS PALAVRAS, e pelo mesmo motivo: é uma lista
                   que o comprador de outro ramo troca inteira no primeiro dia.
