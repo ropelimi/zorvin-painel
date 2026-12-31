@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from "react";
 import { supabase } from "./supabase.js";
 import { naoGravouNada, semATabela } from "./gravar.js";
 import { chamarPonte } from "./ponte.js";
+import NomeDaPessoa from "./NomeDaPessoa.jsx";
 // A ETIQUETA do telefone do escritório — a mesma que a ponte lê para aplicar a
 // permissão. Estava escrita aqui dentro; agora tem nome e um só lugar, com o
 // contrato explicado. NÃO troque por `chaveDoNumero`: são perguntas
@@ -60,7 +61,7 @@ function paraSlug(nome) {
   return semAcento(nome).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 }
 
-export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, aoSaberDosScripts, meuNome = "" }) {
+export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, aoSaberDosScripts, meuNome = "", aoMudarNome }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [departamentos, setDepartamentos] = useState([]);
@@ -389,7 +390,7 @@ export default function Departamentos({ C, aoFechar, abaInicial, linhaInicial, a
 
           {!carregando && aba === "pessoas" && (
             <Atendentes cx={cx} C={C} departamentos={departamentos} telefones={telefones}
-                        aoAvisar={setErro} />
+                        aoAvisar={setErro} aoMudarNome={aoMudarNome} />
           )}
 
           {!carregando && aba === "distribuicao" && (
@@ -544,7 +545,7 @@ function Cartao({ cx, C, titulo, detalhe, cor, ligada, aoTrocar, desligado }) {
   );
 }
 
-function Atendentes({ cx, C, departamentos, telefones, aoAvisar }) {
+function Atendentes({ cx, C, departamentos, telefones, aoAvisar, aoMudarNome }) {
   const filaRestrita = useFilaRestrita();
   const [gente, setGente] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -764,7 +765,13 @@ function Atendentes({ cx, C, departamentos, telefones, aoAvisar }) {
             que volta sozinha é pior do que chave nenhuma. */}
         {pessoa && comVantoro === false && (
           <div style={cx.secao} data-mando-da-pessoa>
-            <div style={cx.titulo}>{pessoa.nome || pessoa.login}</div>
+            {/* O NOME SE MUDA AQUI (30/12), só sem Vantoro — ver `NomeDaPessoa.jsx`. */}
+            <NomeDaPessoa C={C} id={pessoa.id} nome={pessoa.nome || pessoa.login}
+                          rotulo={`Editar o nome de ${pessoa.nome || pessoa.login}`}
+                          aoMudar={(p) => {
+                            setGente((lista) => lista.map((u) => (String(u.id) === String(p.id) ? { ...u, nome: p.nome } : u)));
+                            if (aoMudarNome) aoMudarNome(p);
+                          }} />
             <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 8 }}>
               <span style={{ flex: 1 }}>
                 <span style={{ display: "block", fontSize: 13.5, fontWeight: 600 }}>Administra o Zorvin</span>

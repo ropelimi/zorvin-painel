@@ -67,6 +67,7 @@ import ComparacaoDosModelos from "./ComparacaoDosModelos.jsx";
 import Esperando from "./Esperando.jsx";
 import Ligacoes from "./Ligacoes.jsx";
 import LigacaoNaConversa from "./LigacaoNaConversa.jsx";
+import NomeDaPessoa from "./NomeDaPessoa.jsx";
 import { RELER_A_CADA_MS as RELER_A_ESPERA_MS, TETO_DAS_ATRASADAS, ESPERA_ANTES_DA_PRIMEIRA_MS, ehParaMim,
          quemAvisarAgora, marcarAvisadas as marcarEsperasAvisadas, chaveDoAviso as chaveDoAvisoDeEspera,
          corteDasAtrasadas, ehAtrasada, HA_DIAS_OU_MAIS, rotuloDosMinutos, fraseDoLimite, quantosClientes,
@@ -5278,6 +5279,9 @@ export default function Painel({ sessao }) {
     sessao?.user?.user_metadata?.full_name ||
     (sessao?.user?.email || "").split("@")[0] ||
     "atendente";
+  // Só com a resposta de que NÃO há Vantoro: com ele (ou sem saber), o nome é o
+  // do cadastro de lá, e a ponte recusaria.
+  const podeMudarONome = souAdmin === true && temVantoro === false;
   const minhaFoto = sessao?.user?.user_metadata?.foto_url || null;
   // O ID não muda quando alguém edita o próprio nome. É por ele que a bolha
   // reencontra o nome e a foto de hoje — ver `equipe` e `quemFalou` logo
@@ -7902,6 +7906,23 @@ export default function Painel({ sessao }) {
   // que só alcança a PRÓPRIA conta — então nunca serviria para um
   // administrador arrumar o nome de outra pessoa, que é o que se queria. Quem
   // faz isso é o Vantoro, e a ponte traz o resultado no login seguinte.
+
+  //
+  // SEM VANTORO, QUEM ADMINISTRA MUDA (30/12) — em Atendentes, o de qualquer
+  // pessoa, e em "Meu perfil", o próprio (`NomeDaPessoa.jsx`). Aqui a mudança
+  // chega à tela na hora: o meu nome e o das bolhas, que é achado pelo id.
+  function nomeDaEquipeMudou({ id, nome }) {
+    if (meuId && String(id) === String(meuId)) setMeuCadastro((eu) => ({ ...(eu || {}), nome }));
+    setEquipe((e) => {
+      const antes = e.porId[String(id)];
+      if (!antes) return e;
+      const depois = { ...antes, nome };
+      // O nome antigo continua achando a pessoa: há mensagem gravada só com ele.
+      const porNome = { ...e.porNome, [chaveDeNome(nome)]: depois };
+      if (antes.nome) porNome[chaveDeNome(antes.nome)] = depois;
+      return { porId: { ...e.porId, [String(id)]: depois }, porNome };
+    });
+  }
 
   async function trocarFotoPerfil(file) {
     if (!file) return;
@@ -22255,14 +22276,22 @@ export default function Painel({ sessao }) {
                       cadastro de pessoa, e cadastro de pessoa mora no Vantoro.
                       Enquanto cada um escrevia o próprio, o mesmo atendente
                       aparecia de vários jeitos no relatório e não havia como
-                      saber qual era o certo. */}
-                  <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary, letterSpacing: 0.3 }}>NOME (não editável)</label>
-                  <div style={{ marginTop: 6, marginBottom: 6, padding: "10px 12px", background: C.searchBg, borderRadius: 8, fontSize: 14, color: C.textPrimary, fontWeight: 600 }}>{meuNome}</div>
+                      saber qual era o certo.
+                      SEM VANTORO, quem administra edita (30/12): não havia
+                      outro lugar, e a frase mandava falar com ele mesmo. */}
+                  <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary, letterSpacing: 0.3 }}>{podeMudarONome ? "NOME" : "NOME (não editável)"}</label>
+                  {podeMudarONome ? (
+                    <div data-meu-nome style={{ marginTop: 6, marginBottom: 6, padding: "4px 4px 4px 12px", background: C.searchBg, borderRadius: 8 }}>
+                      <NomeDaPessoa C={C} id={meuId} nome={meuNome} rotulo="Editar o meu nome" aoMudar={nomeDaEquipeMudou} />
+                    </div>
+                  ) : (
+                  <div data-meu-nome style={{ marginTop: 6, marginBottom: 6, padding: "10px 12px", background: C.searchBg, borderRadius: 8, fontSize: 14, color: C.textPrimary, fontWeight: 600 }}>{meuNome}</div>
+                  )}
                   <div style={{ fontSize: 12.5, color: C.textSecondary, marginBottom: 18, lineHeight: 1.5 }}>
                     {temVantoro === true ? <>É o nome do seu cadastro no Vantoro, e é ele que assina tudo o que
                     você envia. Para mudar, fale com quem administra: a alteração é
                     feita lá e chega aqui na sua próxima entrada.</> : <>É o nome do seu cadastro no Zorvin, e é ele que assina tudo o que
-                    você envia. Para mudar, fale com quem administra.</>}
+                    você envia.{podeMudarONome ? "" : " Para mudar, fale com quem administra."}</>}
                   </div>
                   <label style={{ fontSize: 12, fontWeight: 600, color: C.textSecondary, letterSpacing: 0.3 }}>E-MAIL (não editável)</label>
                   <div style={{ marginTop: 6, marginBottom: 20, padding: "10px 12px", background: C.searchBg, borderRadius: 8, fontSize: 14, color: C.textSecondary }}>{sessao?.user?.email || "—"}</div>
@@ -23823,7 +23852,7 @@ export default function Painel({ sessao }) {
       )}
 
       {telaAdmin && (
-        <Departamentos C={C} meuNome={meuNome} abaInicial={abaDaAdmin} aoSaberDosScripts={saberDosScripts} aoFechar={() => {
+        <Departamentos C={C} meuNome={meuNome} aoMudarNome={nomeDaEquipeMudou} abaInicial={abaDaAdmin} aoSaberDosScripts={saberDosScripts} aoFechar={() => {
           setTelaAdmin(false);
           // O QUE A ADMINISTRAÇÃO MEXE É RELIDO: os assuntos do "Já tratei"
           // eram lidos uma vez por sessão, e a mudança só aparecia depois de
