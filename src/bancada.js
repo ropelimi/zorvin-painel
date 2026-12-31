@@ -1360,6 +1360,8 @@ function conferirForaDoHorario(r) {
 
 const TABELAS = {
   zorvin_palavras: PALAVRAS,
+  // Enchidas por `fichasDoCrm`, na primeira consulta.
+  zorvin_crm_pessoas: [], zorvin_crm_telefones: [], zorvin_crm_estado: [],
   advogados: ADVOGADOS,
   departamentos: DEPARTAMENTOS,
   conversas: CONVERSAS,
@@ -1564,6 +1566,20 @@ const TABELAS = {
                                        ativo: u.ativo === undefined ? true : u.ativo }));
   },
 };
+
+// O CRM DO ZORVIN (30/12), que só a instalação com `sql/crm` tem. O GATILHO
+// de lá dá uma ficha a cada contato que não é grupo: aqui elas nascem na
+// primeira consulta às tabelas do CRM, e o contato criado depois ganha a dele
+// na consulta seguinte. `__SEMENTE` com estas tabelas vem antes, e fica.
+function fichasDoCrm() {
+  const { zorvin_crm_pessoas: pessoas, zorvin_crm_telefones: telefones } = TABELAS;
+  const comFicha = new Set(telefones.map((t) => String(t.contato_id)));
+  for (const c of TABELAS.contatos) {
+    if (comFicha.has(String(c.id)) || String(c.numero || "").startsWith("grupo:")) continue;
+    pessoas.push({ id: `pes-${c.id}`, nome_agenda: null, tipo: null, empresa: null, email: null, observacoes: null });
+    telefones.push({ contato_id: c.id, pessoa_id: `pes-${c.id}`, nome_perfil: null });
+  }
+}
 
 // LINHAS QUE O TESTE PLANTA, E QUE SOBREVIVEM AO F5.
 //
@@ -2158,6 +2174,7 @@ function consulta(tabela) {
         // OS ATENDIMENTOS (script 028) que ainda não rodaram: "não existe", e
         // não lista vazia — vazia é a conversa que ainda não tem protocolo.
         || (tabela === "zorvin_atendimentos" && globalThis.__SEM_SITUACAO));
+  if (tabela.startsWith("zorvin_crm_")) fichasDoCrm();
   let linhas = faltando ? [] : (TABELAS[tabela] || []).slice();
   // O CARTÃO GUARDADO DO FUNIL DO DEPARTAMENTO (043): a regra de leitura do
   // banco (`zorvin_ve_no_funil`) esconde o cartão do departamento de quem só
@@ -3036,6 +3053,20 @@ function consulta(tabela) {
       // aparece na consulta seguinte. Aqui o contato era uma CÓPIA presa à
       // conversa, e a lista continuava mostrando o nome velho depois de o
       // cadastro ter sido gravado — a bancada mentia a favor do defeito.
+      // AS DUAS JUNÇÕES DA FICHA DO CRM: `contato:contato_id (…)` e
+      // `pessoa:pessoa_id (…)`, cada uma só com as colunas pedidas.
+      if (tabela === "zorvin_crm_telefones") {
+        for (const [emb, chave, de] of [["contato", "contato_id", "contatos"], ["pessoa", "pessoa_id", "zorvin_crm_pessoas"]]) {
+          const pedida = new RegExp(`${emb}\\s*:\\s*${chave}\\s*\\(([^)]*)\\)`).exec(colunas || "");
+          if (!pedida) continue;
+          const nomes = pedida[1].split(",").map((c) => c.trim()).filter(Boolean);
+          const porId = new Map(TABELAS[de].map((x) => [String(x.id), x]));
+          for (const l of linhas) {
+            const x = porId.get(String(l[chave]));
+            l[emb] = x ? Object.fromEntries(nomes.map((c) => [c, x[c] ?? null])) : null;
+          }
+        }
+      }
       if (tabela === "conversas") {
         for (const l of linhas) {
           if (!l.contato || !l.contato.numero) continue;

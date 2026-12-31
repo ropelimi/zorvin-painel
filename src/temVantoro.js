@@ -94,6 +94,9 @@ const SEM_VANTORO_NA_MONTAGEM = import.meta.env.VITE_VANTORO === "desligado";
 // `null` enquanto não se sabe; a pergunta que falha deixa `false` (sem a
 // ponte, a ficha também não teria de onde ler).
 let captacaoLigada = null;
+// O CRM PRÓPRIO (30/12): a mesma resposta diz `crm: true` onde ele foi ligado.
+// A pergunta que falha deixa `false`: sem a ponte não há como trazer a agenda.
+let crmLigado = null;
 let falhas = 0;
 let deNovo = null;
 // QUEM ESTÁ OLHANDO é avisado da resposta que chega depois — a do Painel foi
@@ -129,7 +132,7 @@ export function perguntarSeTemVantoro() {
     // outra coisa — erro de rede, resposta estranha, corpo sem o campo — é
     // "não consegui", e não "não tem".
     .then((corpo) => {
-      if (corpo && typeof corpo.configurado === "boolean") { captacaoLigada = corpo.captacao === true; return corpo.configurado && !SEM_VANTORO_NA_MONTAGEM; }
+      if (corpo && typeof corpo.configurado === "boolean") { captacaoLigada = corpo.captacao === true; crmLigado = corpo.crm === true; return corpo.configurado && !SEM_VANTORO_NA_MONTAGEM; }
       throw new Error("a ponte não disse se tem Vantoro");
     })
     .catch(() => {
@@ -166,6 +169,19 @@ export function useTemCaptacao() {
   useEffect(() => {
     let vivo = true;
     const ler = () => { if (vivo) setTem(captacaoLigada === true); };
+    perguntarSeTemVantoro().then(ler);
+    ouvintes.add(ler);
+    return () => { vivo = false; ouvintes.delete(ler); };
+  }, []);
+  return tem;
+}
+
+/** `null` enquanto a pergunta está no ar; depois `true` com o CRM ligado. */
+export function useTemCrm() {
+  const [tem, setTem] = useState(null);
+  useEffect(() => {
+    let vivo = true;
+    const ler = () => { if (vivo) setTem(crmLigado === true); };
     perguntarSeTemVantoro().then(ler);
     ouvintes.add(ler);
     return () => { vivo = false; ouvintes.delete(ler); };

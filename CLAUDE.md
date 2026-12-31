@@ -13682,6 +13682,26 @@ desenho; e o "Em dia" sem dizer com quem. A ponte que diz a versão é provada n
 - Modo claro e escuro, alternável.
 - Textos da interface em português.
 
+## O CRM do Zorvin (30/12)
+
+Pedido do Rodrigo, para a Ropelimi, que não usa sistema de CRM: os contatos
+"com o mesmo nome que eu os salvei no meu iPhone", em "um CRM dentro do
+Zorvin". **Só aparece onde a ponte diz `crm: true`** (`CRM_PROPRIO=ligado`, ver
+`sql/crm/LEIA-ME.md` lá): nas outras instalações não há botão, ficha nem
+consulta. Quem tem Vantoro ou o sistema de alunos fica com a ficha de lá.
+
+- **`Contatos.jsx`**: a tela, no lugar da lista e da conversa. Só quem
+  administra traz a agenda. **`TrazerContatos.jsx`** confere primeiro e só muda
+  no "Trazer". **`FichaDoCrm.jsx`** é a mesma ficha na tela e ao lado da
+  conversa. As contas estão em `crm.js` e `crm-do-arquivo.js`.
+- **O nome da agenda mora em `contatos.nome`**, e por isso a lista, a busca e o
+  alto da conversa o mostram sem saber do CRM. O nome escrito no Zorvin
+  (`nome_zorvin`) continua na frente. Quem impede o perfil do WhatsApp de
+  apagá-lo é o gatilho do banco.
+- Quem vê o contato vê a ficha: uma permissão por usuário muda só `contatos`.
+
+Prova: `testes/o-crm-do-zorvin.mjs` (`ZORVIN_RETRATOS=pasta` guarda as telas).
+
 ## As provas rodavam duas vezes, e a franquia acabou
 
 **MEDIDO em 28/09**, com a página de cobrança do GitHub aberta: **2.000 de
