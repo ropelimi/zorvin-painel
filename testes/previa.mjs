@@ -92,6 +92,28 @@ console.log("\nUm áudio que chega AGORA — o do relato");
   }
 }
 
+console.log("\nA figurinha tem nome na lista, como a foto e o áudio (31/12)");
+{
+  const conversa = await page.evaluate(() => {
+    const el = document.querySelector("[data-conversa-nome]");
+    return el ? el.getAttribute("data-conversa-id") : null;
+  });
+  // O gatilho grava "[anexo]" quando o texto é nulo, e vazio quando é vazio: a
+  // linha ficava em branco nos dois casos.
+  for (const [cru, oQue] of [["[anexo]", "sem texto"], ["", "com o texto vazio"]]) {
+    await chegou("mensagens", {
+      id: `msg-figurinha-${cru.length}`, conversa_id: conversa, tipo: "figurinha", origem: "contato",
+      texto: cru ? null : "", midia_url: "http://x/f.webp", criado_em: new Date().toISOString(),
+    });
+    await chegou("conversas", {
+      id: conversa, ultima_mensagem: cru, ultima_atividade: new Date().toISOString(), nao_lidas: 1,
+    }, "UPDATE");
+    await page.waitForTimeout(600);
+    const texto = await previaDaPrimeira();
+    ok(`a figurinha ${oQue} aparece como "🩹 Figurinha"`, texto === "🩹 Figurinha", `dizia: "${texto}"`);
+  }
+}
+
 console.log("\nE o tempo do áudio, como no WhatsApp");
 {
   const conversa = await page.evaluate(() => {

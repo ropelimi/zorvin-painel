@@ -14028,8 +14028,8 @@ fazer ela ser lida também no WhatsApp?"* O contato vê os tiques azuis.
   resposta, na ponte: `marcarLida` não chama a rota.
 - **O banco primeiro, o WhatsApp depois** (`src/lidaNoWhatsapp.js`). A falha de
   lá não desfaz a marca daqui, e a tela diz.
-- **Ligado por cliente, na ponte** (`LIDA_NO_WHATSAPP=ligado`): o
-  `/vantoro/status` diz `lida_no_whatsapp`, e sem isso a chamada nem sai.
+- **Ligado em todos desde 31/12** (a ponte desliga com
+  `LIDA_NO_WHATSAPP=desligado`): o `/vantoro/status` diz `lida_no_whatsapp`, e sem isso a chamada nem sai.
 - "Marcar como não lida" vai também (`marcarNoWhatsapp(id, false)`). O "não
   lida" marcado no celular chega pela ponte, que grava no banco: aqui é só o
   tempo real de sempre.

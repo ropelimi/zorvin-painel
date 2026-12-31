@@ -13,8 +13,9 @@ import { perguntarSeTemVantoro, lidaNoWhatsappLigada } from "./temVantoro.js";
 //  "MARCAR COMO NÃO LIDA" vai também (pedido do mesmo dia). O contato não vê.
 //  E quem RESPONDE não passa por aqui: a ponte já manda a resposta marcando.
 //
-//  LIGADO CLIENTE A CLIENTE, na ponte (`LIDA_NO_WHATSAPP=ligado`). O
-//  `/vantoro/status` diz; sem isso, nem a chamada sai.
+//  LIGADO EM TODOS desde 31/12 ("Pode ligar em todos, e deixar como padrão").
+//  A ponte desliga com `LIDA_NO_WHATSAPP=desligado`, e quem conta é o
+//  `/vantoro/status`; sem isso, nem a chamada sai.
 // ============================================================
 
 /** `true` onde marcar como lida vale também no WhatsApp. */
