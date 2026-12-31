@@ -3,8 +3,8 @@
 // Pedido do Rodrigo: "Quando eu marcar uma mensagem como lida no Zorvin, dá
 // para fazer ela ser lida também no WhatsApp?" O contato vê os tiques azuis, e
 // por isso o que mais importa aqui é QUANDO a chamada NÃO sai: ao abrir a
-// conversa, ao responder (a resposta já marca, pela ponte), ao marcar como não
-// lida, quando o banco recusa, e em quem não ligou.
+// conversa, ao responder (a resposta já marca, pela ponte) e em quem não ligou.
+// Marcar como NÃO lida vai também, e o contato não vê.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
 let falhas = 0, feitas = 0;
@@ -72,13 +72,14 @@ console.log("\nLigado: o botão marca aqui e no WhatsApp");
 
   await t.page.locator('[data-marcar="nao-lida"]').click();
   await t.page.waitForTimeout(700);
-  ok("marcar como NÃO lida fica só no Zorvin", t.chamadas.length === 1, JSON.stringify(t.chamadas));
+  ok("marcar como NÃO lida vai também, depois do banco", t.chamadas.length === 2 && t.chamadas[0].lida === true
+     && t.chamadas[1].lida === false && t.chamadas[1].noBanco > 0, JSON.stringify(t.chamadas));
 
   // O MENU DA LISTA é outro caminho para o mesmo gesto.
   await t.page.locator('[aria-label="Opções da conversa"]').first().click();
   await t.page.getByRole("button", { name: "Marcar como lida", exact: true }).last().click();
   await t.page.waitForTimeout(900);
-  ok("o menu da lista também avisa", t.chamadas.length === 2 && t.chamadas[1].conversa_id === t.id && t.chamadas[1].noBanco === 0, JSON.stringify(t.chamadas));
+  ok("o menu da lista também avisa", t.chamadas.length === 3 && t.chamadas[2].conversa_id === t.id && t.chamadas[2].lida === true && t.chamadas[2].noBanco === 0, JSON.stringify(t.chamadas));
 
   // RESPONDER: a resposta já marca no WhatsApp, pela ponte.
   await t.porLer(1);
@@ -87,7 +88,7 @@ console.log("\nLigado: o botão marca aqui e no WhatsApp");
   await campo.press("Enter");
   await t.page.waitForTimeout(900);
   const zerou = await t.page.evaluate((id) => globalThis.__TABELAS.conversas.find((c) => c.id === id).nao_lidas, t.id);
-  ok("responder zera o selo e não chama a rota de novo", zerou === 0 && t.chamadas.length === 2, JSON.stringify([zerou, t.chamadas]));
+  ok("responder zera o selo e não chama a rota de novo", zerou === 0 && t.chamadas.length === 3, JSON.stringify([zerou, t.chamadas]));
   ok("sem erro de JavaScript", t.estouros.length === 0, t.estouros.join(" | "));
   await t.ctx.close();
 }

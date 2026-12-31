@@ -9,8 +9,9 @@ import { perguntarSeTemVantoro, lidaNoWhatsappLigada } from "./temVantoro.js";
 //  para fazer ela ser lida também no WhatsApp?"
 //
 //  O CONTATO VÊ os tiques azuis, então isto só acontece no gesto de quem
-//  aperta "Marcar como lida". Abrir a conversa continua sem marcar nada. E
-//  quem RESPONDE não passa por aqui: a ponte já manda a resposta marcando.
+//  aperta "Marcar como lida". Abrir a conversa continua sem marcar nada.
+//  "MARCAR COMO NÃO LIDA" vai também (pedido do mesmo dia). O contato não vê.
+//  E quem RESPONDE não passa por aqui: a ponte já manda a resposta marcando.
 //
 //  LIGADO CLIENTE A CLIENTE, na ponte (`LIDA_NO_WHATSAPP=ligado`). O
 //  `/vantoro/status` diz; sem isso, nem a chamada sai.
@@ -27,9 +28,9 @@ export function useLidaNoWhatsapp() {
   return ligada;
 }
 
-/** Avisa o WhatsApp. Só depois de o banco aceitar a marca: a falha daqui não
+/** Avisa o WhatsApp: `lida` ou, com `false`, não lida. Só depois de o banco aceitar a marca: a falha daqui não
  *  desfaz nada, e a frase devolvida (ou `null`) é o que a tela diz. */
-export async function marcarLidaNoWhatsapp(conversaId) {
+export async function marcarNoWhatsapp(conversaId, lida) {
   await perguntarSeTemVantoro();
   // SÓ O "NÃO" DA PONTE CALA. Sem resposta dela, a chamada vai assim mesmo (e
   // acorda a ponte): onde está desligado, ela responde que não fez nada.
@@ -39,13 +40,15 @@ export async function marcarLidaNoWhatsapp(conversaId) {
     // A PONTE PODE ESTAR DORMINDO: acordá-la leva quase um minuto, e o meio
     // minuto de sempre diria que falhou o que ainda ia dar certo.
     await chamarPonte("/conversa/lida", {
-      method: "POST", body: JSON.stringify({ conversa_id: conversaId }), espera: 75000,
+      method: "POST", body: JSON.stringify({ conversa_id: conversaId, lida }), espera: 75000,
     });
     return null;
   } catch (e) {
     console.error("lida no WhatsApp:", e && e.message);
     // Sem saber se está ligado, dizer que falhou assustaria quem nem o tem.
     if (ligada !== true) return null;
-    return "Marcada como lida no Zorvin, mas não consegui marcar no WhatsApp. No celular ela pode continuar como não lida.";
+    return lida
+      ? "Marcada como lida no Zorvin, mas não consegui marcar no WhatsApp. No celular ela pode continuar como não lida."
+      : "Marcada como não lida no Zorvin, mas não consegui marcar no WhatsApp. No celular ela pode continuar como lida.";
   }
 }

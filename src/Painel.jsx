@@ -28,7 +28,7 @@ import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
 import { useTemVantoro, useTemCaptacao } from "./temVantoro.js";
-import { marcarLidaNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
+import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import FichaDoContato from "./FichaDoContato.jsx";
 import { useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
@@ -13480,19 +13480,18 @@ export default function Painel({ sessao }) {
       erro: "Não consegui marcar. Tente de novo.",
       recusado: "O banco não deixou marcar. O selo continua como estava.",
     });
-    // "NÃO LIDA" É SÓ DAQUI: o tique azul que o contato já viu não volta atrás.
-    if (gravou && !naoLida) avisarLeituraNoWhatsapp(conv.id);
+    if (gravou) avisarMarcaNoWhatsapp(conv.id, !naoLida);
   }
 
   // O BOTÃO "MARCAR COMO LIDA" (30/12): a marca do Zorvin e, onde foi ligado,
   // a do WhatsApp. Separada de `marcarLida` porque ela também é chamada ao
   // RESPONDER, e ali quem marca no WhatsApp é a própria resposta.
   async function marcarLidaPeloBotao(convId) {
-    if (await marcarLida(convId)) avisarLeituraNoWhatsapp(convId);
+    if (await marcarLida(convId)) avisarMarcaNoWhatsapp(convId, true);
   }
 
-  async function avisarLeituraNoWhatsapp(convId) {
-    const falha = await marcarLidaNoWhatsapp(convId);
+  async function avisarMarcaNoWhatsapp(convId, lida) {
+    const falha = await marcarNoWhatsapp(convId, lida);
     if (falha) mostrarAviso(falha, 7000);
   }
 
@@ -20608,7 +20607,7 @@ export default function Painel({ sessao }) {
                 ) : (
                   <button onClick={() => marcarNaoLida(conversa, true)}
                           data-marcar="nao-lida"
-                          title="Marcar esta conversa como NÃO lida"
+                          title={lidaTambemNoWhatsapp ? "Marcar esta conversa como NÃO lida, aqui e no WhatsApp" : "Marcar esta conversa como NÃO lida"}
                           aria-label="Marcar esta conversa como NÃO lida"
                           style={{ ...BOTAO_ICONE, padding: cabecalhoApertado ? 9 : "7px 11px", gap: 6,
                                    background: "transparent", color: C.textSecondary,

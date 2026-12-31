@@ -13938,7 +13938,9 @@ fazer ela ser lida também no WhatsApp?"* O contato vê os tiques azuis.
   lá não desfaz a marca daqui, e a tela diz.
 - **Ligado por cliente, na ponte** (`LIDA_NO_WHATSAPP=ligado`): o
   `/vantoro/status` diz `lida_no_whatsapp`, e sem isso a chamada nem sai.
-- "Marcar como não lida" continua só no Zorvin.
+- "Marcar como não lida" vai também (`marcarNoWhatsapp(id, false)`). O "não
+  lida" marcado no celular chega pela ponte, que grava no banco: aqui é só o
+  tempo real de sempre.
 - A prova é `marcar-como-lida-no-whatsapp`.
 
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
