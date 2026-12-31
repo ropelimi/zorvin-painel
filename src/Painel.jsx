@@ -32,7 +32,7 @@ import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import FichaDoContato from "./FichaDoContato.jsx";
 import FichaDoCrm from "./FichaDoCrm.jsx";
 import Contatos from "./Contatos.jsx";
-import { useVocabulario } from "./vocabulario.js";
+import { palavrasMudaram, useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
          avisoNaTelaLigado, guardarAvisoNaTela } from "./avisos.js";
 import { Chave } from "./Chave.jsx";
@@ -4332,6 +4332,7 @@ export default function Painel({ sessao }) {
   // vai no estado da janela, e não na aberta — fechar a conversa no meio não
   // pode trocar a conversa que vai ser reaberta.
   const [reabrindo, setReabrindo] = useState(null);
+  const ultimoCliqueSemJanelaRef = useRef(0);          // ver `cliqueRepetido`
   const [reabrirOcupado, setReabrirOcupado] = useState(false);
   const [reabrirErro, setReabrirErro] = useState("");
   const ordemRef = useRef(ordem);
@@ -13273,21 +13274,37 @@ export default function Painel({ sessao }) {
     }));
   }
 
+  // SEM ASSUNTO, NO CLIQUE (31/12, script 101 da ponte). Pedido do Rodrigo, só
+  // para a Ropelimi: "não precisa ter o assunto tratado, não precisa de um
+  // motivo, apenas finalizar e reabrir". A gravação é a mesma, com `assunto_id`
+  // nulo: é ela que finaliza e é dela que sai o relatório. Sem janela aberta, o
+  // erro vai para o aviso do alto (`falhar`), e não para dentro dela.
+  async function finalizarSemAssunto(conv) {
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
+    await gravarOTratamento(conv, [{ conversa_id: conv.id, assunto_id: null, quem: meuId,
+                                     esperava_desde: conv.esperando_desde || null }],
+                            (frase) => mostrarAviso(frase, 8000));
+  }
+
   async function confirmarJaTratei(ids, descricao) {
     const conv = jaTratei;
     if (!conv || !ids.length) return;
+    await gravarOTratamento(conv, linhasDoTratamento(conv, ids, descricao), setTrateiErro);
+  }
+
+  async function gravarOTratamento(conv, linhas, falhar) {
     setTrateiOcupado(true); setTrateiErro("");
 
-    const linhas = linhasDoTratamento(conv, ids, descricao);
     // NO 028 O CLIQUE É A FINALIZAÇÃO, e a frase da falha diz isso.
     const finalizando = temSituacao === true && Object.prototype.hasOwnProperty.call(conv, "situacao");
     const reg = await supabase.from("zorvin_tratamentos").insert(linhas).select("id");
     if (reg.error || naoGravouNada(reg)) {
       setTrateiOcupado(false);
-      setTrateiErro(naoGravouNada(reg)
+      falhar(naoGravouNada(reg)
         ? (finalizando ? "O banco não deixou registrar. A conversa não foi finalizada."
                        : "O banco não deixou registrar. Nada foi tirado da fila.")
-        : comOCodigo(finalizando ? "Não consegui registrar o que foi tratado. A conversa não foi finalizada."
+        : comOCodigo(finalizando ? (linhas[0].assunto_id ? "Não consegui registrar o que foi tratado. A conversa não foi finalizada."
+                                                         : "Não consegui finalizar. A conversa continua onde estava.")
                                  : "Não consegui registrar o que foi tratado. Nada foi tirado da fila.",
                      reg.error, "registrar tratamento"));
       return;
@@ -13312,7 +13329,9 @@ export default function Painel({ sessao }) {
       setJaTratei(null);
       releTratadosDoHistorico(conv.id);
       if (!agora) {
-        mostrarAviso("Registrei o que foi tratado, mas não consegui conferir se a conversa foi finalizada. Atualize a página.", 8000);
+        mostrarAviso(linhas[0].assunto_id
+          ? "Registrei o que foi tratado, mas não consegui conferir se a conversa foi finalizada. Atualize a página."
+          : "Não consegui conferir se a conversa foi finalizada. Atualize a página.", 8000);
         return;
       }
       aplicarSituacao(conv.id, agora);
@@ -13320,7 +13339,8 @@ export default function Painel({ sessao }) {
       relerMarcosRef.current(conv.id);
       mostrarAviso(agora.situacao === "finalizado"
         ? `Finalizada${agora.protocolo ? ` — protocolo ${agora.protocolo}` : ""}. Ela foi para “Finalizadas”.`
-        : "Registrei o que foi tratado, mas o banco não finalizou a conversa. Ela continua onde estava.",
+        : linhas[0].assunto_id ? "Registrei o que foi tratado, mas o banco não finalizou a conversa. Ela continua onde estava."
+        : "O banco não finalizou a conversa. Ela continua onde estava.",
         agora.situacao === "finalizado" ? undefined : 8000);
       return;
     }
@@ -13342,7 +13362,7 @@ export default function Painel({ sessao }) {
       .eq("id", conv.id).select("id");
     setTrateiOcupado(false);
     if (r.error || naoGravouNada(r)) {
-      setTrateiErro(naoGravouNada(r)
+      falhar(naoGravouNada(r)
         ? "Registrei o que foi tratado, mas o banco não deixou tirar da fila. A conversa continua esperando."
         : comOCodigo("Registrei o que foi tratado, mas não consegui tirar da fila.",
                      r.error, "tirar da fila"));
@@ -13457,7 +13477,25 @@ export default function Painel({ sessao }) {
   //  do relatório o "Finalizar" de verdade de uma colega, só porque alguém
   //  quis voltar a falar com o cliente, seria trabalho sumindo calado.
   // ============================================================
-  async function reabrirConversa(conv) {
+  // NO CLIQUE, onde finalizar não pede assunto (31/12): sempre o "para
+  // continuar", com protocolo novo.
+  async function reabrirSemJanela(conv) {
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
+    await reabrirConversa(conv, (frase) => mostrarAviso(frase, 8000));
+  }
+
+  // O CLIQUE DUPLO. "Finalizar" e "Reabrir" são o mesmo botão, no mesmo lugar:
+  // sem a janela no meio, o segundo clique de um clique duplo cairia no
+  // "Reabrir" e desfaria o que o primeiro acabou de fazer. Conta do clique
+  // anterior, e não do fim da gravação: quem viu "Reabrir" e quis reabrir não
+  // pode ter o clique engolido.
+  function cliqueRepetido() {
+    const antes = ultimoCliqueSemJanelaRef.current;
+    ultimoCliqueSemJanelaRef.current = Date.now();
+    return Date.now() - antes < 700;
+  }
+
+  async function reabrirConversa(conv, falhar = setReabrirErro) {
     setReabrirOcupado(true); setReabrirErro("");
     // `situacao = 'finalizado'` NA GRAVAÇÃO: entre abrir a janela e apertar o
     // botão o cliente pode ter escrito, e a conversa já ter sido reaberta com
@@ -13466,7 +13504,7 @@ export default function Painel({ sessao }) {
       .eq("id", conv.id).eq("situacao", "finalizado").select("id, situacao, protocolo");
     if (r.error) {
       setReabrirOcupado(false);
-      setReabrirErro(comOCodigo("Não consegui reabrir. A conversa continua finalizada.", r.error, "reabrir"));
+      falhar(comOCodigo("Não consegui reabrir. A conversa continua finalizada.", r.error, "reabrir"));
       return;
     }
     if (naoGravouNada(r)) {
@@ -13482,7 +13520,7 @@ export default function Painel({ sessao }) {
         mostrarAviso("Ela já não estava finalizada: o cliente escreveu, ou alguém reabriu antes de você.", 7000);
         return;
       }
-      setReabrirErro("O banco não deixou reabrir. A conversa continua finalizada.");
+      falhar("O banco não deixou reabrir. A conversa continua finalizada.");
       return;
     }
     const linha = r.data[0];
@@ -17825,6 +17863,15 @@ export default function Painel({ sessao }) {
     const cor = podeTratar ? C.textSecondary : C.green;
     const marca = podeTratar ? "tratar" : situacaoDaAberta ? "reabrir" : "desfazer";
     const clique = () => {
+      // SEM ASSUNTO, NO CLIQUE (script 101): só onde o banco disse que não pede,
+      // e só com a situação do 028, que é quem finaliza e reabre.
+      if (situacaoDaAberta && voc.pedeAssunto === false) {
+        setMenuDaConversa(false);
+        if (podeTratar) finalizarSemAssunto(conversa); else reabrirSemJanela(conversa);
+        return;
+      }
+      // A RESPOSTA QUE NÃO VEIO É PEDIDA DE NOVO, como a lista logo abaixo.
+      if (!voc.leu) palavrasMudaram();
       if (podeTratar) {
         setTrateiErro(""); setJaTratei(conversa); setMenuDaConversa(false);
         // A LISTA QUE NÃO VEIO É PEDIDA DE NOVO AO ABRIR A JANELA.
@@ -22107,7 +22154,9 @@ export default function Painel({ sessao }) {
                   const linha = (historico.linhas || []).find((l) => String(l.conversaId) === String(g.conversaId));
                   // Os assuntos na ORDEM da administração, e não na do banco:
                   // é a ordem em que a equipe os lê na janela do "Já tratei".
-                  const nomes = g.assuntos
+                  // SEM ASSUNTO (script 101): nenhuma etiqueta, e "finalizou".
+                  const semAssunto = g.assuntos.every((id) => id == null);
+                  const nomes = g.assuntos.filter((id) => id != null)
                     .map((id) => assuntos.find((a) => String(a.id) === String(id)))
                     .sort((a, b) => (a?.ordem ?? 999) - (b?.ordem ?? 999))
                     // A LISTA QUE NÃO VEIO NÃO APAGOU NADA (auditoria de
@@ -22124,7 +22173,9 @@ export default function Painel({ sessao }) {
                       </div>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 13.5, lineHeight: 1.45 }}>
-                          {doQuazar ? <><b>O {NOME_DO_ASSISTENTE}</b> finalizou</> : <><b>{nome}</b> marcou “Já tratei”</>}
+                          {doQuazar ? <><b>O {NOME_DO_ASSISTENTE}</b> finalizou</>
+                            : semAssunto ? <><b>{nome}</b> finalizou</>
+                            : <><b>{nome}</b> marcou “Já tratei”</>}
                         </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
                           {nomes.map((n, i) => (
@@ -24063,7 +24114,7 @@ export default function Painel({ sessao }) {
 
       {telaPainel && guiaPronta === true && (
         // `CClaro`: o papel sai sempre no tema claro (ver `CSS_DA_IMPRESSAO`).
-        <PainelNumeros C={C} CClaro={TEMAS.claro} modo={modo} advogados={advogados} departamentos={departamentos}
+        <PainelNumeros pedeAssunto={voc.pedeAssunto !== false} C={C} CClaro={TEMAS.claro} modo={modo} advogados={advogados} departamentos={departamentos}
                        souAdmin={souAdmin} meuId={sessao?.user?.id || null} meuNome={meuNome}
                        aoFechar={fecharAGuia} />
       )}

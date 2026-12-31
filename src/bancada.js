@@ -2704,6 +2704,14 @@ function consulta(tabela) {
           }
         }
       }
+      // O REGISTRO SEM ASSUNTO (101) só entra onde a chave está desligada; nos
+      // outros o banco o recusa com o código do `not null` de sempre.
+      if (gravacao && tabela === "zorvin_tratamentos" && !(PALAVRAS[0] && PALAVRAS[0].finalizar_pede_assunto === false)) {
+        const regs = Array.isArray(gravacao.reg) ? gravacao.reg : [gravacao.reg];
+        if (regs.some((r) => r && r.assunto_id == null)) {
+          return resolver({ data: null, count: null, error: { code: "23502", message: "Escolha o assunto que foi tratado." } });
+        }
+      }
       // A MARCA 'melhorada' (063): o banco sem o 063 tem a coluna da marca
       // (060) e recusa o valor novo pela regra de verificação.
       // `__SEM_MELHORADA` é esse banco.
@@ -4808,7 +4816,7 @@ export const supabase = {
         const k = `${x.conversa_id}|${x.quem}|${x.quando}`;
         const g = grupos.get(k) || { conversa_id: x.conversa_id, quem: x.quem, quando: x.quando,
                                      assuntos: [], observacoes: [], desfeito: false, esperava_desde: null };
-        g.assuntos.push(String(x.assunto_id));
+        if (x.assunto_id != null) g.assuntos.push(String(x.assunto_id));   // o 101: sem assunto
         if (x.observacao) g.observacoes.push(x.observacao);
         if (x.desfeito_em) g.desfeito = true;
         if (x.esperava_desde && (!g.esperava_desde || x.esperava_desde < g.esperava_desde)) g.esperava_desde = x.esperava_desde;
@@ -4821,7 +4829,7 @@ export const supabase = {
         .map((e) => (new Date(e.quando) - new Date(e.esperava_desde)) / 86400e3);
       const conta = (lista, chave) => { const m = new Map(); for (const x of lista) { const k = chave(x); m.set(k, (m.get(k) || 0) + 1); } return m; };
       const linhasValendo = base.filter((x) => !x.desfeito_em && (!quem || String(x.quem) === String(quem)));
-      const porAssunto = [...conta(linhasValendo, (x) => String(x.assunto_id)).entries()]
+      const porAssunto = [...conta(linhasValendo.filter((x) => x.assunto_id != null), (x) => String(x.assunto_id)).entries()]
         .map(([id, vezes]) => ({ id, nome: (assunto.get(id) || {}).nome, ativo: (assunto.get(id) || {}).ativo !== false, vezes }))
         .sort((a, b) => b.vezes - a.vezes || String(a.nome).localeCompare(String(b.nome)));
       // SEM PESSOA, `id` nulo e "(sem nome)", como a função do banco devolve.

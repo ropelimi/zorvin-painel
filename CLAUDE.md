@@ -1634,6 +1634,26 @@ todas limpas, rodadas em cópias:
 A conferência de `as-observacoes-na-ficha` que pedia a seção logo depois da
 identificação foi **INVERTIDA, e não apagada**.
 
+## Finalizar sem assunto, só na Ropelimi (31/12)
+
+Pedido do Rodrigo: *"Apenas para o cliente Ropelimi, ao finalizar uma conversa,
+não precisa ter o assunto tratado, não precisa de um motivo, apenas finalizar e
+reabrir."* A chave é do banco (`zorvin_palavras.finalizar_pede_assunto`, script
+101 da ponte), lida em `vocabulario.js`; só o `false` escrito dispensa a janela.
+Sem a coluna, ou sem conseguir ler, a janela aparece, como sempre.
+
+- "Finalizar" grava no clique (`finalizarSemAssunto`), com `assunto_id` nulo: é
+  o mesmo registro, então finaliza e conta nos relatórios. "Reabrir" é sempre o
+  "para continuar", com protocolo novo (`reabrirSemJanela`).
+- **O clique duplo**: os dois são o mesmo botão, no mesmo lugar. O segundo clique
+  a menos de 700 ms do primeiro é ignorado, senão reabriria o que acabou de
+  finalizar.
+- Sem janela, o erro vai para o aviso do alto.
+- O histórico diz "finalizou", sem etiqueta. A seção "Assuntos do Já tratei" e o
+  cartão "Por assunto" vazio não aparecem onde a chave está desligada.
+
+Prova: `finalizar-sem-assunto`.
+
 ## A assinatura nas mensagens (30/12)
 
 Pedido do Rodrigo, ao ver a assinatura num grupo da Ropelimi: *"Por padrão não
