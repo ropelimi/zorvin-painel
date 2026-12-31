@@ -72,14 +72,14 @@ const contatos = (page) => page.locator("[data-abrir-contatos]");
 const espera = (page, s) => page.waitForSelector(s, { timeout: 8000 }).catch(() => {});
 
 console.log("\nOnde o CRM não foi ligado, nada muda");
-for (const [nome, opcoes] of [["sem o CRM", { crm: false }], ["com o Vantoro", { vantoro: true }], ["com o sistema de alunos", { captacao: true }]]) {
+for (const [nome, opcoes, fichas] of [["sem o CRM", { crm: false }, 0], ["com o Vantoro", { vantoro: true }, 1], ["com o sistema de alunos", { captacao: true }, 1]]) {
   const { ctx, page, estouros } = await abrir(opcoes);
   ok(`${nome}: sem o botão Contatos`, await contatos(page).count() === 0);
-  if (nome === "sem o CRM") {
-    await page.locator("[data-conversa-nome]").first().click();
-    await espera(page, "[data-topo-conversa]");
-    ok("e sem ficha", await page.locator("[data-abrir-ficha]").count() === 0 && await page.locator("[data-ficha-do-crm]").count() === 0);
-  }
+  await page.locator("[data-conversa-nome]").first().click();
+  await espera(page, "[data-topo-conversa]");
+  await page.waitForTimeout(400);
+  ok(`${nome}: a ficha é a de antes, e não a do CRM`, await page.locator("[data-abrir-ficha]").count() === fichas
+     && await page.locator("[data-ficha-do-crm]").count() === 0);
   ok(`${nome}: sem erro de JavaScript`, estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
