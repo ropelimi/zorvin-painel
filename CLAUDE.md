@@ -3923,6 +3923,35 @@ dita, conectar e o "Conectado!", um pedido só, o QR em texto, o código sem
 câmera, e o "Reconectar" só para quem administra). As sabotagens do
 `aoConectar` nas dependências e do botão para todo mundo são pegas.
 
+## O status do WhatsApp (30/12)
+
+Pedido do Rodrigo: *"ver os status dos contatos, e poder postar status também,
+igual funciona no WhatsApp Web"*. As regras de quem vê e quem posta, e por que
+nada disto passa pelo banco, estão no CLAUDE.md da ponte ("O status do
+WhatsApp"). Aqui: `src/status.js` (os dados) e `src/Status.jsx` (a tela).
+
+| onde | o quê |
+|---|---|
+| barra lateral (`data-abrir-status`) | o ícone, com um ponto verde quando há status que esta pessoa não viu. Só com a ponte dizendo que tem o recurso (`/status/estado`), e nunca para a fila restrita nem num telefone desativado |
+| a foto na lista de conversas (`data-ver-status-de`) | o anel verde de quem tem status não visto. O clique abre o status; visto, a foto volta a ser parte da linha |
+| a tela | Meu status, Recentes e Já vistos; o visor passa sozinho em 6 s, com pausa, setas e resposta |
+| responder | é uma mensagem na conversa do contato, citando o status (`responder_id_uazapi`), e a conversa abre |
+| postar (só quem a ponte disser `posso_postar`) | texto com cor e letra, foto ou vídeo até 10 MB, para todos ou para os escolhidos, sempre com confirmação |
+
+- **Não há relógio perguntando sozinho**: um painel esquecido aberto manteria a
+  ponte acordada, e as horas grátis dela são contadas. A lista é pedida ao
+  trocar de telefone, ao abrir a tela e na volta à guia, no máximo uma vez a
+  cada cinco minutos por telefone; o botão de atualizar pergunta na hora;
+- **a foto e o vídeo vêm da Uazapi direto para o navegador**, só ao abrir;
+- **o que foi visto mora no navegador** (`zorvin-status-vistos`), e vence em 24
+  horas: noutro computador, aparece como novo;
+- **a foto postada é reduzida aqui** (até 1920 pontos, em JPG);
+- **a dúvida da Uazapi não é repetida sozinha**: seria o status duas vezes;
+- **as cores são aproximadas**: a documentação dá o nome, e não o tom.
+
+Prova: `o-status-do-whatsapp`. Com `ZORVIN_RETRATOS=pasta`, guarda as fotos das
+telas.
+
 ## As ligações pelo Zorvin: a tela de teste (11/11)
 
 Pedido do Rodrigo: fazer ligações pelo Zorvin, sem pegar o aparelho. Ele
