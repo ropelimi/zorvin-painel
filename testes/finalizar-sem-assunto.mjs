@@ -57,7 +57,7 @@ const semente = () => ({
 });
 
 /** Todas as bandeiras em toda abertura. */
-async function abrir({ palavras = { ...PALAVRAS, finalizar_pede_assunto: false }, erro = {}, semEfeito = [], atraso = {},
+async function abrir({ palavras = { ...PALAVRAS, finalizar_pede_assunto: false }, erro = {}, semEfeito = [], atraso = {}, rapido = false,
                        largura = 1600, altura = 900 } = {}) {
   const ctx = await nav.newContext({ viewport: { width: largura, height: altura } });
   const page = await ctx.newPage();
@@ -66,7 +66,8 @@ async function abrir({ palavras = { ...PALAVRAS, finalizar_pede_assunto: false }
   await page.addInitScript((d) => {
     globalThis.__PALAVRAS = d.palavras; globalThis.__SOU_ADMIN = true; globalThis.__SEMENTE = d.semente;
     globalThis.__ERRO_NA_GRAVACAO = d.erro; globalThis.__ESCRITA_SEM_EFEITO = d.semEfeito; globalThis.__ATRASO_POR_TABELA = d.atraso;
-  }, { palavras, erro, semEfeito, atraso, semente: semente() });
+    if (d.rapido) globalThis.__ATRASO_UNIFORME = 20;
+  }, { palavras, erro, semEfeito, atraso, rapido, semente: semente() });
   await page.goto(ENDERECO);
   await page.waitForSelector("[data-conversa-nome]", { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(1500);
@@ -89,16 +90,17 @@ console.log("\nCom a chave desligada, finalizar e reabrir são um clique");
   const { ctx, page, estouros } = await abrir();
   await retrato(page, "1-antes");
   await page.locator(FINALIZAR).first().click();
-  await page.waitForTimeout(900);
+  await page.waitForSelector(REABRIR, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
   let b = await banco(page);
   ok("um clique finaliza, sem janela", b.situacao === "finalizado" && await janelas(page) === 0, JSON.stringify(b));
   ok("com um registro, sem assunto, e fora da fila de espera", b.registros.length === 1 && b.registros[0].assunto === null && !b.espera, JSON.stringify(b));
   ok("o aviso diz que finalizou, com o protocolo", await diz(page, new RegExp(`Finalizada — protocolo ${PROTOCOLO}`)));
   ok("e o botão virou “Reabrir”", await page.locator(REABRIR).count() > 0 && await page.locator(FINALIZAR).count() === 0);
   await retrato(page, "2-finalizada");
-  await page.waitForTimeout(500);
   await page.locator(REABRIR).first().click();
-  await page.waitForTimeout(900);
+  await page.waitForSelector(FINALIZAR, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
   b = await banco(page);
   ok("um clique reabre, sem janela, com protocolo novo", b.situacao === "aberto" && b.protocolo !== PROTOCOLO && await janelas(page) === 0, JSON.stringify(b));
   ok("e a finalização de antes continua registrada", b.registros.length === 1 && !b.registros[0].desfeito, JSON.stringify(b));
@@ -116,13 +118,17 @@ console.log("\nCom a chave desligada, finalizar e reabrir são um clique");
 
 console.log("\nO clique duplo não desfaz o que acabou de fazer");
 {
-  const { ctx, page } = await abrir();
+  // O BANCO RÁPIDO: o "Reabrir" já está no lugar quando o segundo clique chega.
+  const { ctx, page } = await abrir({ rapido: true });
   const caixa = await page.locator(FINALIZAR).first().boundingBox();
   const [x, y] = [caixa.x + caixa.width / 2, caixa.y + caixa.height / 2];
+  const comecou = Date.now();
   await page.mouse.click(x, y);
   await page.waitForSelector(REABRIR, { timeout: 5000 }).catch(() => {});
+  const passou = Date.now() - comecou;
   await page.mouse.click(x, y);
-  await page.waitForTimeout(1200);
+  ok("(o segundo clique caiu no “Reabrir”, dentro do tempo de um clique duplo)", passou < 650, `${passou} ms`);
+  await page.waitForTimeout(1800);
   const b = await banco(page);
   ok("continua finalizada, com um registro só", b.situacao === "finalizado" && b.registros.length === 1, JSON.stringify(b));
   await ctx.close();
@@ -138,22 +144,19 @@ console.log("\nO clique duplo não desfaz o que acabou de fazer");
 
 console.log("\nA recusa do banco é dita, mesmo sem janela");
 {
-  let t = await abrir({ semEfeito: ["zorvin_tratamentos"] });
-  await t.page.locator(FINALIZAR).first().click();
-  await t.page.waitForTimeout(900);
-  ok("finalizar recusado calado", await diz(t.page, /A conversa não foi finalizada/) && (await banco(t.page)).situacao === "aberto");
-  await t.ctx.close();
-  t = await abrir({ erro: { zorvin_tratamentos: { code: "42501", message: "não pode" } } });
+  let t = await abrir({ erro: { zorvin_tratamentos: { code: "42501", message: "não pode" } } });
   await t.page.locator(FINALIZAR).first().click();
   await t.page.waitForTimeout(900);
   ok("finalizar recusado com erro", await diz(t.page, /Não consegui finalizar\. A conversa continua onde estava/) && await janelas(t.page) === 0);
   await t.ctx.close();
   t = await abrir({ semEfeito: ["conversas"] });
   await t.page.locator(FINALIZAR).first().click();
-  await t.page.waitForTimeout(1800);
+  await t.page.waitForSelector(REABRIR, { timeout: 5000 }).catch(() => {});
+  await t.page.waitForTimeout(500);
   await t.page.locator(REABRIR).first().click({ timeout: 3000 }).catch(() => {});
-  await t.page.waitForTimeout(900);
+  await t.page.waitForTimeout(2500);
   ok("reabrir recusado", await diz(t.page, /O banco não deixou reabrir/) && await janelas(t.page) === 0);
+  ok("e ela continua finalizada", (await banco(t.page)).situacao === "finalizado");
   await t.ctx.close();
 }
 

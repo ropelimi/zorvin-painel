@@ -13247,11 +13247,10 @@ export default function Painel({ sessao }) {
   // nulo: é ela que finaliza e é dela que sai o relatório. Sem janela aberta, o
   // erro vai para o aviso do alto (`falhar`), e não para dentro dela.
   async function finalizarSemAssunto(conv) {
-    if (trateiOcupado || reabrirOcupado || cliqueRepetido()) return;
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
     await gravarOTratamento(conv, [{ conversa_id: conv.id, assunto_id: null, quem: meuId,
                                      esperava_desde: conv.esperando_desde || null }],
                             (frase) => mostrarAviso(frase, 8000));
-    ultimoCliqueSemJanelaRef.current = Date.now();
   }
 
   async function confirmarJaTratei(ids, descricao) {
@@ -13448,15 +13447,20 @@ export default function Painel({ sessao }) {
   // NO CLIQUE, onde finalizar não pede assunto (31/12): sempre o "para
   // continuar", com protocolo novo.
   async function reabrirSemJanela(conv) {
-    if (trateiOcupado || reabrirOcupado || cliqueRepetido()) return;
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
     await reabrirConversa(conv, (frase) => mostrarAviso(frase, 8000));
-    ultimoCliqueSemJanelaRef.current = Date.now();
   }
 
   // O CLIQUE DUPLO. "Finalizar" e "Reabrir" são o mesmo botão, no mesmo lugar:
   // sem a janela no meio, o segundo clique de um clique duplo cairia no
-  // "Reabrir" e desfaria o que o primeiro acabou de fazer.
-  function cliqueRepetido() { return Date.now() - ultimoCliqueSemJanelaRef.current < 800; }
+  // "Reabrir" e desfaria o que o primeiro acabou de fazer. Conta do clique
+  // anterior, e não do fim da gravação: quem viu "Reabrir" e quis reabrir não
+  // pode ter o clique engolido.
+  function cliqueRepetido() {
+    const antes = ultimoCliqueSemJanelaRef.current;
+    ultimoCliqueSemJanelaRef.current = Date.now();
+    return Date.now() - antes < 700;
+  }
 
   async function reabrirConversa(conv, falhar = setReabrirErro) {
     setReabrirOcupado(true); setReabrirErro("");
