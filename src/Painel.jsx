@@ -18,7 +18,7 @@ import {
   Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown,
   Bot,
-  Eye, BookUser,
+  Eye, BookUser, CircleDashed,
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -147,6 +147,8 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
          CACHE_DO_ANEXO_DA_RAPIDA } from "./rapidasComAnexo.js";
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
+import Status from "./Status.jsx";
+import { useStatus, temNovo } from "./status.js";
 import { useFilaRestrita, comArtigo } from "./filaRestrita.js";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
 import { TETO_DAS_OUTRAS, TETO_DAS_OUTRAS_NOTAS, lerPreferenciaDasOutras, guardarPreferenciaDasOutras, juntarOutrasDoCliente, nomesDasOutras } from "./conversasDoCliente.js";
@@ -5185,6 +5187,17 @@ export default function Painel({ sessao }) {
   const advogado = advogados.find((a) => a.id === advogadoId) || null;
   const conversa = conversas.find((c) => c.id === conversaId) || null;
 
+  // O STATUS DO WHATSAPP (30/12) — ver `status.js`. Só do telefone aberto e em
+  // serviço, e nunca para quem só vê a fila restrita: a ponte recusa os dois.
+  const [statusAberto, setStatusAberto] = useState(null);   // { chave } — o contato em que abrir, ou null
+  const voltarDoStatusRef = useRef(null);
+  const status = useStatus({ linhaId: advogadoId,
+    ativo: !TELA_DA_GUIA && !filaRestrita.soAFila && Boolean(advogado) && advogado.ativo !== false });
+  const autoresDoStatus = status.dados?.autores;
+  const statusPorNumero = useMemo(() => new Map((autoresDoStatus || [])
+    .filter((a) => a.numero).map((a) => [chaveDoNumero(a.numero), a])), [autoresDoStatus]);
+  const temStatusNovo = (autoresDoStatus || []).some((a) => temNovo(a, status.vistos));
+
   // QUEM ESTÁ NO GRUPO ABERTO, para o "@" (10/12). A ponte anota quem escreve
   // em cada grupo (`zorvin_participantes_do_grupo`, script 093). Sem a tabela,
   // ou com a leitura falhando, a lista fica vazia e o "@" é só texto: o
@@ -8384,6 +8397,46 @@ export default function Painel({ sessao }) {
     setContatoForm(null);
     setBuscaContato("");
     await abrirNaAbaDela(advId, linha);
+  }
+
+  /** RESPONDER A UM STATUS (30/12) é mandar uma mensagem na conversa do
+   *  contato, citando o status — o que o WhatsApp faz. Devolve a frase do que
+   *  falhou, e o texto fica no campo; deu certo, abre a conversa, que é onde
+   *  se vê se a mensagem saiu. */
+  async function responderAoStatus(autor, s, texto, resumo) {
+    const adv = advogadoId;
+    let cont = await contatoExistente(autor.numero);
+    if (cont && cont.falhou) return comOCodigo("Não consegui procurar este contato.", cont.falhou, "responder ao status");
+    if (!cont) {
+      const { data, error } = await supabase.from("contatos")
+        .upsert({ numero: autor.numero, nome: autor.nome }, { onConflict: "numero" }).select("id").single();
+      if (error || !data) return comOCodigo("Não consegui criar este contato.", error, "responder ao status");
+      cont = data;
+    }
+    const { data: conv, error: semConversa } = await supabase.from("conversas")
+      .upsert({ advogado_id: adv, contato_id: cont.id }, { onConflict: "advogado_id,contato_id" }).select("id").single();
+    if (semConversa || !conv) return comOCodigo("Não consegui abrir a conversa deste contato.", semConversa, "responder ao status");
+    const { error } = await inserirNaFila({
+      conversa_id: conv.id, texto, status: "pendente",
+      enviado_por: meuNome, enviado_por_id: meuId, enviado_por_foto: minhaFoto,
+      responder_id_uazapi: s.id, resposta_previa: `Status: ${resumo}`.replace("Status: Status", "Status"), resposta_autor: "contato",
+    });
+    if (error) return comOCodigo("Não consegui enviar a resposta.", error, "responder ao status");
+    marcarLida(conv.id);
+    setStatusAberto(null);
+    abrirConversaContato(cont, adv);
+    return "";
+  }
+
+  /** Os contatos para "Só quem eu escolher". A régua é a da busca da lista. */
+  async function contatosParaOStatus(termo) {
+    const partes = condicoesDeNome(termo, chaveDoNumero(termo), TEM_NOME_DO_CADASTRO);
+    if (!partes.length) return { lista: [] };
+    const { data, error } = await supabase.from("contatos")
+      .select(colunasDoContato("id, nome, numero")).or(partes.join(",")).limit(20);
+    if (error) return { erro: comOCodigo("Não consegui procurar os contatos.", error, "status") };
+    return { lista: (data || []).filter((c) => /^\d{10,15}$/.test(String(c.numero || "")))
+      .map((c) => ({ numero: c.numero, nome: nomeDoContato(c) || c.numero })) };
   }
 
   // ------------------------------------------------------------
@@ -12110,6 +12163,9 @@ export default function Painel({ sessao }) {
       // E A DO "REABRIR" (script 028), pela mesma razão.
       if (reabrindo) { if (!reabrirOcupado) { setReabrindo(null); setReabrirErro(""); } return; }
       if (escolhaTelefone) { setEscolhaTelefone(null); return; }
+      // O STATUS cobre a tela inteira: Esc sai de dentro dele para fora (a
+      // confirmação, o compositor) e só então o fecha.
+      if (statusAberto) { if (!(voltarDoStatusRef.current && voltarDoStatusRef.current())) setStatusAberto(null); return; }
       // O PDF EM TELA CHEIA, como a imagem ampliada: Esc fecha ELE, e não a
       // conversa lá atrás.
       if (pdfAberto) { setPdfAberto(null); return; }
@@ -12184,7 +12240,7 @@ export default function Painel({ sessao }) {
     }
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
+  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, statusAberto, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
 
   // Clicar fora fecha o seletor de emoji, o de advogado e as mensagens rápidas.
   useEffect(() => {
@@ -19089,6 +19145,17 @@ export default function Painel({ sessao }) {
             )}
           </a>
         )}
+        {/* O STATUS (30/12): só com a ponte que tem o recurso. O ponto verde é
+            de contato com status que esta pessoa ainda não viu. */}
+        {status.ligado && advogado && (
+          <button type="button" data-abrir-status data-status-novo={temStatusNovo ? "sim" : "nao"}
+                  onClick={() => { setStatusAberto({ chave: null }); status.carregar(); }}
+                  title="Status do WhatsApp" aria-label={temStatusNovo ? "Status do WhatsApp, com novidades" : "Status do WhatsApp"}
+                  style={{ position: "relative", width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: statusAberto ? "#fff" : "#aebac1", background: statusAberto ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
+            <CircleDashed size={22} />
+            {temStatusNovo && <span style={{ position: "absolute", top: 5, right: 4, width: 9, height: 9, borderRadius: "50%", background: C.green, border: `2px solid ${C.rail}` }} />}
+          </button>
+        )}
         {/* MÍDIAS de todas as conversas — o mesmo lugar do WhatsApp Web.
             UM BOTÃO, e não um `div` (auditoria de 28/10): é a única entrada do
             acervo, e o teclado não chegava até ela. */}
@@ -20000,7 +20067,21 @@ export default function Painel({ sessao }) {
                 backgroundOrigin: "border-box", backgroundPosition: "right bottom",
                 backgroundSize: `calc(100% - ${(estreito ? 8 + 10 : 14 + 12) + 48}px) 1px`,
                 borderBottom: "1px solid transparent", cursor: "pointer", color: C.textPrimary }}>
-                <Avatar nome={nome} foto={c.contato?.foto_url} size={48} />
+                {/* O ANEL VERDE de quem tem status que ainda não vi (30/12): o
+                    clique na foto abre o status, como no WhatsApp. Visto o
+                    status, a foto volta a ser parte da linha. */}
+                {(() => {
+                  const autor = c.advogado_id === advogadoId && !ehGrupo(c) && statusPorNumero.size
+                    ? statusPorNumero.get(chaveDoNumero(c.contato?.numero)) : null;
+                  if (!autor || !temNovo(autor, status.vistos)) return <Avatar nome={nome} foto={c.contato?.foto_url} size={48} />;
+                  return (
+                    <button type="button" data-ver-status-de={autor.chave} aria-label={`Ver o status de ${nome}`} title="Ver o status"
+                            onClick={(e) => { e.stopPropagation(); setStatusAberto({ chave: autor.chave }); }}
+                            style={{ width: 48, height: 48, boxSizing: "border-box", borderRadius: "50%", border: `2px solid ${C.green}`, padding: 1, background: "transparent", cursor: "pointer", display: "flex", flexShrink: 0 }}>
+                      <Avatar nome={nome} foto={c.contato?.foto_url} size={42} />
+                    </button>
+                  );
+                })()}
                 <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                     <span style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 0 }}>
@@ -23707,6 +23788,12 @@ export default function Painel({ sessao }) {
             </div>
           </div>
         </div>
+      )}
+
+      {statusAberto && advogado && (
+        <Status key={advogado.id} C={C} estreito={estreito} telefone={advogado} status={status} abrirEm={statusAberto.chave}
+                Avatar={Avatar} meuNome={advogado.nome} minhaFoto={advogado.foto_url} buscarContatos={contatosParaOStatus}
+                aoResponder={responderAoStatus} aoAviso={(t) => mostrarAviso(t, 6000)} aoFechar={() => setStatusAberto(null)} voltarRef={voltarDoStatusRef} />
       )}
 
       {/* MÍDIAS, DOCUMENTOS E LINKS — de todas as conversas que a pessoa alcança. */}
