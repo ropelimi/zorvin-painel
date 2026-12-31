@@ -208,7 +208,7 @@ console.log("\n5. Postar um texto");
   ok("o Esc sai do compositor sem perder o rascunho", (await page.locator("[data-texto-do-status]").inputValue().catch(() => "")).startsWith("Voltamos"));
   await clicar(page, "[data-postar-status]");
   const conf = await page.locator("[data-confirmar-status]").innerText().catch(() => "");
-  ok("a confirmação diz o número, o conteúdo e quem recebe", /Dr\. Jorge Mesquita/.test(conf) && /97637-8160/.test(conf) && /Voltamos a atender/.test(conf) && /Todos os contatos/.test(conf), conf);
+  ok("a confirmação diz o número, o conteúdo e quem recebe", /Acordos 1/.test(conf) && /91111-2222/.test(conf) && /Voltamos a atender/.test(conf) && /Todos os contatos/.test(conf), conf);
   await retrato(page, "6-confirmar");
   ok("nada foi postado antes de confirmar", postagens().length === 0);
   await page.locator("[data-confirmar]").dblclick({ timeout: 4000 }).catch(() => {});

@@ -47,7 +47,7 @@ function Legenda({ children }) {
 }
 
 /** O conteúdo de um status. O arquivo é pedido AQUI, ao aparecer. */
-function Conteudo({ linhaId, s, parado, aoPronto, aoAcabar }) {
+function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAcabar }) {
   const comArquivo = ["imagem", "video", "audio"].includes(s.tipo);
   const [arq, setArq] = useState({ url: null, erro: "" });
   const [vez, setVez] = useState(0);
@@ -72,7 +72,7 @@ function Conteudo({ linhaId, s, parado, aoPronto, aoAcabar }) {
   if (s.tipo === "texto") {
     return (
       <div data-status-texto style={{ ...CARTAO, background: s.cor || "#3b4a54" }}>
-        <p style={{ margin: 0, padding: 24, color: "#fff", textAlign: "center", fontSize: s.texto.length > 220 ? 18 : 26, lineHeight: 1.3, maxHeight: "100%", overflowY: "auto", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{s.texto}</p>
+        <p style={{ margin: 0, padding: estreito ? "24px 50px" : 24, color: "#fff", textAlign: "center", fontSize: s.texto.length > 220 ? 18 : 26, lineHeight: 1.3, maxHeight: "100%", overflowY: "auto", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{s.texto}</p>
       </div>
     );
   }
@@ -269,7 +269,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
   return (
     <div data-tela-do-status role="dialog" aria-modal="true" aria-label="Status" onClick={() => { if (!ocupado) aoFechar(); }}
          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.55)", zIndex: 190, display: "flex", alignItems: "center", justifyContent: "center", padding: estreito ? 0 : 16 }}>
-      <style>{"@keyframes zv-girar{to{transform:rotate(360deg)}}.zv-girando{animation:zv-girar 1s linear infinite}@keyframes zv-status{from{width:0}to{width:100%}}@media (prefers-reduced-motion:reduce){[data-status-anda]{animation:none!important;width:100%!important}}"}</style>
+      <style>{"@keyframes zv-girar{to{transform:rotate(360deg)}}.zv-girando{animation:zv-girar 1s linear infinite}.zv-no-escuro::placeholder{color:rgba(255,255,255,.78)}@keyframes zv-status{from{width:0}to{width:100%}}@media (prefers-reduced-motion:reduce){[data-status-anda]{animation:none!important;width:100%!important}}"}</style>
       <div onClick={(e) => e.stopPropagation()}
            style={{ background: C.panel, color: C.textPrimary, borderRadius: estreito ? 0 : 14, width: "100%", maxWidth: 1120, height: estreito ? "100dvh" : "min(92vh, 860px)", display: "flex", overflow: "hidden", boxShadow: "0 24px 60px rgba(0,0,0,.4)", position: "relative" }}>
 
@@ -337,7 +337,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
               <button type="button" style={DE_ESCURO} onClick={() => setVendo(null)} aria-label="Fechar este status"><X size={22} /></button>
             </div>
             <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", padding: "0 6px" }}>
-              <Conteudo key={atual.id} linhaId={telefone.id} s={atual} parado={parado} aoPronto={setPronto} aoAcabar={() => andar(1)} />
+              <Conteudo key={atual.id} linhaId={telefone.id} s={atual} estreito={estreito} parado={parado} aoPronto={setPronto} aoAcabar={() => andar(1)} />
               {vendo.i > 0 && <button type="button" onClick={() => andar(-1)} aria-label="Anterior" style={{ ...DE_ESCURO, position: "absolute", left: 10, top: "calc(50% - 22px)", background: "rgba(0,0,0,.55)", borderRadius: "50%" }}><ChevronLeft size={24} /></button>}
               <button type="button" onClick={() => andar(1)} aria-label="Próximo" style={{ ...DE_ESCURO, position: "absolute", right: 10, top: "calc(50% - 22px)", background: "rgba(0,0,0,.55)", borderRadius: "50%" }}><ChevronRight size={24} /></button>
             </div>
@@ -350,7 +350,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
                 </>
               ) : autor.numero ? (
                 <form onSubmit={responder} style={{ display: "flex", gap: 8, width: "100%", maxWidth: 620 }}>
-                  <input data-responder-status value={resposta} onChange={(e) => setResposta(e.target.value)} onFocus={() => setParado(true)} disabled={ocupado}
+                  <input data-responder-status className="zv-no-escuro" value={resposta} onChange={(e) => setResposta(e.target.value)} onFocus={() => setParado(true)} disabled={ocupado}
                          placeholder={`Responder a ${autor.nome}`} aria-label={`Responder a ${autor.nome}`}
                          style={{ flex: 1, minWidth: 0, minHeight: 46, border: "none", borderRadius: 24, background: "#2a3942", color: "#fff", padding: "0 18px", fontSize: 15 }} />
                   <button type="submit" disabled={ocupado || !resposta.trim()} aria-label="Enviar a resposta" style={{ ...DE_ESCURO, width: 46, height: 46, borderRadius: "50%", background: C.botao, opacity: resposta.trim() ? 1 : 0.55 }}>
@@ -373,7 +373,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
               <div style={{ flex: estreito ? "0 0 46dvh" : 1, minWidth: 0, minHeight: 0, background: "#0b1014", display: "flex", alignItems: "center", justifyContent: "center", padding: 14 }}>
                 {r.modo === "texto" ? (
                   <div style={{ ...CARTAO, background: corDoStatus(r.cor), ...(estreito ? { width: "100%", aspectRatio: "auto" } : {}) }}>
-                    <textarea data-texto-do-status autoFocus value={r.texto} maxLength={TEXTO_MAXIMO} onChange={(e) => mudar({ texto: e.target.value })}
+                    <textarea data-texto-do-status className="zv-no-escuro" autoFocus value={r.texto} maxLength={TEXTO_MAXIMO} onChange={(e) => mudar({ texto: e.target.value })}
                               placeholder="Escreva o seu status" aria-label="Texto do status"
                               style={{ width: "100%", height: "100%", boxSizing: "border-box", border: "none", outline: "none", resize: "none", background: "transparent", color: "#fff", textAlign: "center",
                                        padding: estreito ? "10dvh 18px 12px" : "38% 22px 18px", fontSize: r.texto.length > 220 ? 18 : 25, lineHeight: 1.3, ...letraDoStatus(r.fonte) }} />
