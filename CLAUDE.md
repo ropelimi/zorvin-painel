@@ -13913,6 +13913,22 @@ sabotagem é pega em segundos. E a chamada esperando deixou um processo de pé
 depois de a cópia ser apagada. **Depois de uma rodada de sabotagens, confira
 com `ps` que nada ficou rodando.**
 
+## Marcar como lida também no WhatsApp (30/12)
+
+Pedido do Rodrigo: *"Quando eu marcar uma mensagem como lida no Zorvin, dá para
+fazer ela ser lida também no WhatsApp?"* O contato vê os tiques azuis.
+
+- **Só no "Marcar como lida"**, nos três lugares dele (o cabeçalho, o ⋮ da
+  conversa e o menu da lista): `marcarLidaPeloBotao` e `marcarNaoLida`. Abrir a
+  conversa não marca nada. Ao RESPONDER, quem marca no WhatsApp é a própria
+  resposta, na ponte: `marcarLida` não chama a rota.
+- **O banco primeiro, o WhatsApp depois** (`src/lidaNoWhatsapp.js`). A falha de
+  lá não desfaz a marca daqui, e a tela diz.
+- **Ligado por cliente, na ponte** (`LIDA_NO_WHATSAPP=ligado`): o
+  `/vantoro/status` diz `lida_no_whatsapp`, e sem isso a chamada nem sai.
+- "Marcar como não lida" continua só no Zorvin.
+- A prova é `marcar-como-lida-no-whatsapp`.
+
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
 
 - **Cada entrega/pedido deve ir numa PR NOVA.** Nunca reutilizar nem estender uma PR já mesclada.

@@ -94,6 +94,11 @@ const SEM_VANTORO_NA_MONTAGEM = import.meta.env.VITE_VANTORO === "desligado";
 // `null` enquanto não se sabe; a pergunta que falha deixa `false` (sem a
 // ponte, a ficha também não teria de onde ler).
 let captacaoLigada = null;
+// MARCAR COMO LIDA TAMBÉM NO WHATSAPP (30/12): a mesma resposta diz
+// `lida_no_whatsapp: true` onde foi ligado. `null` é "a ponte ainda não disse".
+// Ver `lidaNoWhatsapp.js`.
+let lidaNoWhatsapp = null;
+export const lidaNoWhatsappLigada = () => lidaNoWhatsapp;
 let falhas = 0;
 let deNovo = null;
 // QUEM ESTÁ OLHANDO é avisado da resposta que chega depois — a do Painel foi
@@ -125,6 +130,7 @@ export function perguntarSeTemVantoro() {
     cache: "no-store", signal: relogio.signal,
   })
     .then((r) => (r.ok ? r.json() : null))
+    .then((corpo) => { if (corpo) lidaNoWhatsapp = corpo.lida_no_whatsapp === true; return corpo; })
     // `configurado` É A RESPOSTA, e `false` é a única que esconde. Qualquer
     // outra coisa — erro de rede, resposta estranha, corpo sem o campo — é
     // "não consegui", e não "não tem".
