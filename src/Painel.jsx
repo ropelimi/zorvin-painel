@@ -18,7 +18,7 @@ import {
   Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown,
   Bot,
-  Eye, CircleDashed,
+  Eye, BookUser, CircleDashed,
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -27,10 +27,12 @@ import { numeroCanonico, chaveDoNumero, porQueNaoRecebeWhatsApp, daParaChamar,
 import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
-import { useTemVantoro, useTemCaptacao } from "./temVantoro.js";
+import { useTemVantoro, useTemCaptacao, useTemCrm } from "./temVantoro.js";
 import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import FichaDoContato from "./FichaDoContato.jsx";
-import { useVocabulario } from "./vocabulario.js";
+import FichaDoCrm from "./FichaDoCrm.jsx";
+import Contatos from "./Contatos.jsx";
+import { palavrasMudaram, useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
          avisoNaTelaLigado, guardarAvisoNaTela } from "./avisos.js";
 import { Chave } from "./Chave.jsx";
@@ -3996,7 +3998,10 @@ export default function Painel({ sessao }) {
   const temCaptacao = useTemCaptacao();
   const lidaTambemNoWhatsapp = useLidaNoWhatsapp();
   const temFichaDoContato = temVantoro !== true && temCaptacao === true;
-  const temFicha = temVantoro === true || temFichaDoContato;
+  // O CRM DO ZORVIN (30/12): só onde a ponte o liga (`CRM_PROPRIO`). Quem tem
+  // Vantoro ou o sistema de alunos já tem a ficha de lá, e fica com ela.
+  const temCrm = useTemCrm() === true && temVantoro !== true && !temFichaDoContato;
+  const temFicha = temVantoro === true || temFichaDoContato || temCrm;
   // COMO ESTA INSTALAÇÃO CHAMA QUEM É DONO DE UM TELEFONE. No escritório é
   // "advogado", e sem a tabela continua sendo — ver `vocabulario.js`.
   const voc = useVocabulario();
@@ -4032,6 +4037,8 @@ export default function Painel({ sessao }) {
   // "Histórico de atendimento": quem falou com este cliente, quando e por qual
   // telefone do escritório. `null` = fechado.
   const [historico, setHistorico] = useState(null);
+  const [crmAberto, setCrmAberto] = useState(false);   // a tela Contatos, do CRM
+  const crmAVistaRef = useRef(false);
   // AS SEÇÕES DO HISTÓRICO ABERTAS (08/12, pedido do Rodrigo: "deixar
   // minimizado cada parte, com a possibilidade de maximizar igual funciona a
   // tela da Ficha no Vantoro"). Nascem recolhidas, e a escolha vale enquanto
@@ -4325,6 +4332,7 @@ export default function Painel({ sessao }) {
   // vai no estado da janela, e não na aberta — fechar a conversa no meio não
   // pode trocar a conversa que vai ser reaberta.
   const [reabrindo, setReabrindo] = useState(null);
+  const ultimoCliqueSemJanelaRef = useRef(0);          // ver `cliqueRepetido`
   const [reabrirOcupado, setReabrirOcupado] = useState(false);
   const [reabrirErro, setReabrirErro] = useState("");
   const ordemRef = useRef(ordem);
@@ -8008,6 +8016,25 @@ export default function Painel({ sessao }) {
     }
   }
 
+  // A TELA CONTATOS, DO CRM (30/12). Abrir uma conversa a fecha: ao sair da
+  // conversa a pessoa volta para a lista de sempre.
+  useEffect(() => { if (conversaId) setCrmAberto(false); }, [conversaId]);
+  function abrirCrm() {
+    if (crmAberto) { setCrmAberto(false); return; }
+    setConversaId(null); setHistorico(null); setSelecao(null);
+    setNovaConversaAberta(false); setContatoForm(null);
+    setCrmAberto(true);
+  }
+  // O nome mudou na ficha: a lista e o alto da conversa mudam junto.
+  function nomeMudouNoCrm(pessoa) {
+    if (!pessoa) { carregarConversas(advogadoIdRef.current, 0, conversaIdRef.current); return; }
+    const dela = new Map(pessoa.telefones.map((t) => [String(t.id), t]));
+    setConversas((l) => l.map((c) => {
+      const t = c.contato && dela.get(String(c.contato_id));
+      return t ? { ...c, contato: { ...c.contato, nome: t.nome, nome_zorvin: t.nome_zorvin } } : c;
+    }));
+  }
+
   // Abre a tela de Configurações já com o nome atual no campo.
   function abrirConfig() {
     setAbaConfig("perfil");
@@ -8300,28 +8327,29 @@ export default function Painel({ sessao }) {
     return gravarSemAsQueFaltam(gravar, { nome, nome_zorvin: nome }, ["nome_zorvin"], COLUNAS_QUE_FALTAM_EM_CONTATOS);
   }
 
-  async function salvarContato() {
-    const nome = (contatoForm?.nome || "").trim();
-    const numero = numeroCanonico(contatoForm?.numero);
-    if (!nome) { mostrarAviso("Digite o nome do contato."); return; }
-    if (numero.length < 8) { mostrarAviso("Digite um número válido (com DDD)."); return; }
+  // A MESMA GRAVAÇÃO PARA AS DUAS PORTAS (30/12): o "Novo contato" da agenda e
+  // o da tela Contatos, do CRM. Devolve `{ erro }` ou `{ id, jaExiste }`.
+  async function guardarContato(nomeEscrito, numeroEscrito) {
+    const nome = String(nomeEscrito || "").trim();
+    const numero = numeroCanonico(numeroEscrito);
+    if (!nome) return { erro: "Digite o nome do contato." };
+    if (numero.length < 8) return { erro: "Digite um número válido (com DDD)." };
     const jaExiste = await contatoExistente(numero);
     if (jaExiste && jaExiste.falhou) {
-      mostrarAviso(comOCodigo("Não consegui conferir se este número já é um contato, e não salvei.", jaExiste.falhou, "procurar o contato"), 7000);
-      return;
+      return { erro: comOCodigo("Não consegui conferir se este número já é um contato, e não salvei.", jaExiste.falhou, "procurar o contato"), demora: 7000 };
     }
     // O `upsert` DE UM NÚMERO QUE JÁ EXISTE vira um `update` por baixo, e cai
     // no mesmo silêncio: por isso os dois caminhos pedem `.select("id")`, e não
     // só o de cima. A tela chegava a escrever "Contato salvo!" sem ter salvo.
     const r = await gravarNomeDaAgenda(jaExiste, numero, nome);
-    if (r.error) {
-      mostrarAviso(comOCodigo("Não consegui salvar este contato.", r.error, "salvar contato"), 7000);
-      return;
-    }
-    if (naoGravouNada(r)) {
-      mostrarAviso("O banco não deixou salvar este contato. Nada foi gravado.");
-      return;
-    }
+    if (r.error) return { erro: comOCodigo("Não consegui salvar este contato.", r.error, "salvar contato"), demora: 7000 };
+    if (naoGravouNada(r)) return { erro: "O banco não deixou salvar este contato. Nada foi gravado." };
+    return { id: r.data[0].id, jaExiste: Boolean(jaExiste) };
+  }
+
+  async function salvarContato() {
+    const { erro, demora, jaExiste } = await guardarContato(contatoForm?.nome, contatoForm?.numero);
+    if (erro) { mostrarAviso(erro, demora); return; }
 
     setContatoForm(null);
     // UMA FRASE SÓ (auditoria de 07/10): a do "já estava salvo" era apagada
@@ -12194,6 +12222,7 @@ export default function Painel({ sessao }) {
       // conversa, como o dos emojis.
       else if (maisAberto) setMaisAberto(false);
       else if (seletorAberto) setSeletorAberto(false);
+      else if (crmAVistaRef.current) setCrmAberto(false);
       else if (historico) setHistorico(null);
       // ESC FECHA O QUE ESTÁ POR CIMA, e onde a ficha é coluna ela não está:
       // é coluna, como a lista. Recolher uma coluna com Esc surpreenderia quem
@@ -13071,9 +13100,10 @@ export default function Painel({ sessao }) {
   // `setFiltro("tudo")` junto: com um filtro de tag ativo, trocar de telefone
   // abria a lista escrita "Nenhuma conversa ainda" — e não era verdade, era o
   // filtro de outro telefone ainda ligado.
-  function trocarAdvogado(id) { setSelecao(null); setAdvogadoId(id); setConversaId(null); setSeletorAberto(false); setBusca(""); setVerArquivadas(false); setFiltro("tudo"); }
+  function trocarAdvogado(id) { setCrmAberto(false); setSelecao(null); setAdvogadoId(id); setConversaId(null); setSeletorAberto(false); setBusca(""); setVerArquivadas(false); setFiltro("tudo"); }
   // Troca de DEPARTAMENTO e vai para o primeiro telefone dele.
   function trocarDepartamento(id) {
+    setCrmAberto(false);
     if (id === departamentoId) return;
     setDepartamentoId(id);
     setConversaId(null);
@@ -13244,21 +13274,37 @@ export default function Painel({ sessao }) {
     }));
   }
 
+  // SEM ASSUNTO, NO CLIQUE (31/12, script 101 da ponte). Pedido do Rodrigo, só
+  // para a Ropelimi: "não precisa ter o assunto tratado, não precisa de um
+  // motivo, apenas finalizar e reabrir". A gravação é a mesma, com `assunto_id`
+  // nulo: é ela que finaliza e é dela que sai o relatório. Sem janela aberta, o
+  // erro vai para o aviso do alto (`falhar`), e não para dentro dela.
+  async function finalizarSemAssunto(conv) {
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
+    await gravarOTratamento(conv, [{ conversa_id: conv.id, assunto_id: null, quem: meuId,
+                                     esperava_desde: conv.esperando_desde || null }],
+                            (frase) => mostrarAviso(frase, 8000));
+  }
+
   async function confirmarJaTratei(ids, descricao) {
     const conv = jaTratei;
     if (!conv || !ids.length) return;
+    await gravarOTratamento(conv, linhasDoTratamento(conv, ids, descricao), setTrateiErro);
+  }
+
+  async function gravarOTratamento(conv, linhas, falhar) {
     setTrateiOcupado(true); setTrateiErro("");
 
-    const linhas = linhasDoTratamento(conv, ids, descricao);
     // NO 028 O CLIQUE É A FINALIZAÇÃO, e a frase da falha diz isso.
     const finalizando = temSituacao === true && Object.prototype.hasOwnProperty.call(conv, "situacao");
     const reg = await supabase.from("zorvin_tratamentos").insert(linhas).select("id");
     if (reg.error || naoGravouNada(reg)) {
       setTrateiOcupado(false);
-      setTrateiErro(naoGravouNada(reg)
+      falhar(naoGravouNada(reg)
         ? (finalizando ? "O banco não deixou registrar. A conversa não foi finalizada."
                        : "O banco não deixou registrar. Nada foi tirado da fila.")
-        : comOCodigo(finalizando ? "Não consegui registrar o que foi tratado. A conversa não foi finalizada."
+        : comOCodigo(finalizando ? (linhas[0].assunto_id ? "Não consegui registrar o que foi tratado. A conversa não foi finalizada."
+                                                         : "Não consegui finalizar. A conversa continua onde estava.")
                                  : "Não consegui registrar o que foi tratado. Nada foi tirado da fila.",
                      reg.error, "registrar tratamento"));
       return;
@@ -13283,7 +13329,9 @@ export default function Painel({ sessao }) {
       setJaTratei(null);
       releTratadosDoHistorico(conv.id);
       if (!agora) {
-        mostrarAviso("Registrei o que foi tratado, mas não consegui conferir se a conversa foi finalizada. Atualize a página.", 8000);
+        mostrarAviso(linhas[0].assunto_id
+          ? "Registrei o que foi tratado, mas não consegui conferir se a conversa foi finalizada. Atualize a página."
+          : "Não consegui conferir se a conversa foi finalizada. Atualize a página.", 8000);
         return;
       }
       aplicarSituacao(conv.id, agora);
@@ -13291,7 +13339,8 @@ export default function Painel({ sessao }) {
       relerMarcosRef.current(conv.id);
       mostrarAviso(agora.situacao === "finalizado"
         ? `Finalizada${agora.protocolo ? ` — protocolo ${agora.protocolo}` : ""}. Ela foi para “Finalizadas”.`
-        : "Registrei o que foi tratado, mas o banco não finalizou a conversa. Ela continua onde estava.",
+        : linhas[0].assunto_id ? "Registrei o que foi tratado, mas o banco não finalizou a conversa. Ela continua onde estava."
+        : "O banco não finalizou a conversa. Ela continua onde estava.",
         agora.situacao === "finalizado" ? undefined : 8000);
       return;
     }
@@ -13313,7 +13362,7 @@ export default function Painel({ sessao }) {
       .eq("id", conv.id).select("id");
     setTrateiOcupado(false);
     if (r.error || naoGravouNada(r)) {
-      setTrateiErro(naoGravouNada(r)
+      falhar(naoGravouNada(r)
         ? "Registrei o que foi tratado, mas o banco não deixou tirar da fila. A conversa continua esperando."
         : comOCodigo("Registrei o que foi tratado, mas não consegui tirar da fila.",
                      r.error, "tirar da fila"));
@@ -13428,7 +13477,25 @@ export default function Painel({ sessao }) {
   //  do relatório o "Finalizar" de verdade de uma colega, só porque alguém
   //  quis voltar a falar com o cliente, seria trabalho sumindo calado.
   // ============================================================
-  async function reabrirConversa(conv) {
+  // NO CLIQUE, onde finalizar não pede assunto (31/12): sempre o "para
+  // continuar", com protocolo novo.
+  async function reabrirSemJanela(conv) {
+    if (cliqueRepetido() || trateiOcupado || reabrirOcupado) return;
+    await reabrirConversa(conv, (frase) => mostrarAviso(frase, 8000));
+  }
+
+  // O CLIQUE DUPLO. "Finalizar" e "Reabrir" são o mesmo botão, no mesmo lugar:
+  // sem a janela no meio, o segundo clique de um clique duplo cairia no
+  // "Reabrir" e desfaria o que o primeiro acabou de fazer. Conta do clique
+  // anterior, e não do fim da gravação: quem viu "Reabrir" e quis reabrir não
+  // pode ter o clique engolido.
+  function cliqueRepetido() {
+    const antes = ultimoCliqueSemJanelaRef.current;
+    ultimoCliqueSemJanelaRef.current = Date.now();
+    return Date.now() - antes < 700;
+  }
+
+  async function reabrirConversa(conv, falhar = setReabrirErro) {
     setReabrirOcupado(true); setReabrirErro("");
     // `situacao = 'finalizado'` NA GRAVAÇÃO: entre abrir a janela e apertar o
     // botão o cliente pode ter escrito, e a conversa já ter sido reaberta com
@@ -13437,7 +13504,7 @@ export default function Painel({ sessao }) {
       .eq("id", conv.id).eq("situacao", "finalizado").select("id, situacao, protocolo");
     if (r.error) {
       setReabrirOcupado(false);
-      setReabrirErro(comOCodigo("Não consegui reabrir. A conversa continua finalizada.", r.error, "reabrir"));
+      falhar(comOCodigo("Não consegui reabrir. A conversa continua finalizada.", r.error, "reabrir"));
       return;
     }
     if (naoGravouNada(r)) {
@@ -13453,7 +13520,7 @@ export default function Painel({ sessao }) {
         mostrarAviso("Ela já não estava finalizada: o cliente escreveu, ou alguém reabriu antes de você.", 7000);
         return;
       }
-      setReabrirErro("O banco não deixou reabrir. A conversa continua finalizada.");
+      falhar("O banco não deixou reabrir. A conversa continua finalizada.");
       return;
     }
     const linha = r.data[0];
@@ -17796,6 +17863,15 @@ export default function Painel({ sessao }) {
     const cor = podeTratar ? C.textSecondary : C.green;
     const marca = podeTratar ? "tratar" : situacaoDaAberta ? "reabrir" : "desfazer";
     const clique = () => {
+      // SEM ASSUNTO, NO CLIQUE (script 101): só onde o banco disse que não pede,
+      // e só com a situação do 028, que é quem finaliza e reabre.
+      if (situacaoDaAberta && voc.pedeAssunto === false) {
+        setMenuDaConversa(false);
+        if (podeTratar) finalizarSemAssunto(conversa); else reabrirSemJanela(conversa);
+        return;
+      }
+      // A RESPOSTA QUE NÃO VEIO É PEDIDA DE NOVO, como a lista logo abaixo.
+      if (!voc.leu) palavrasMudaram();
       if (podeTratar) {
         setTrateiErro(""); setJaTratei(conversa); setMenuDaConversa(false);
         // A LISTA QUE NÃO VEIO É PEDIDA DE NOVO AO ABRIR A JANELA.
@@ -18594,7 +18670,11 @@ export default function Painel({ sessao }) {
   // O QUADRO À VISTA: no lugar do "Selecione uma conversa" (e, no celular, no
   // lugar da lista), enquanto nenhuma conversa está aberta. Só com as abas no
   // banco (o 028): sem elas não há colunas.
-  const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico;
+  // A TELA CONTATOS ocupa o lugar da lista E da conversa. A conversa que se
+  // abre (por ela, por um aviso, por um link) passa na frente, e a tela se fecha.
+  const crmAVista = crmAberto && temCrm && !TELA_DA_GUIA && !conversaId && !historico;
+  crmAVistaRef.current = crmAVista;
+  const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico && !crmAVista;
   const guiaPronta = !TELA_DA_GUIA ? null : (() => {
     if (!acessoConferido) return null;
     // SEM AS LIGAÇÕES NA MONTAGEM (30/12), a tela não existe para ninguém.
@@ -19152,6 +19232,13 @@ export default function Painel({ sessao }) {
              style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", color: midiasAberta ? "#fff" : "#aebac1", background: midiasAberta ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
           <Images size={22} />
         </button>
+        {/* CONTATOS (30/12), a tela do CRM: só onde ele está ligado. */}
+        {temCrm && !TELA_DA_GUIA && (
+          <button type="button" onClick={abrirCrm} data-abrir-contatos title="Contatos" aria-label="Contatos" aria-pressed={crmAVista}
+               style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", color: crmAVista ? "#fff" : "#aebac1", background: crmAVista ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
+            <BookUser size={22} />
+          </button>
+        )}
         {/* O ícone do Controle de atendimento do Vantoro (23/10) saiu em 01/12,
             a pedido do Rodrigo: "Remova esse ícone, quase não utilizamos". A
             prova `o-controle-de-atendimento-do-vantoro` confere que ele não volta. */}
@@ -19187,7 +19274,7 @@ export default function Painel({ sessao }) {
           rolagem lateral e a lista aparecia cortada, sem a hora nem o contador
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
-      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || crmAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
         {anoNovo && <Luzinhas quantas={14} cores={CORES_DO_ANO_NOVO} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
@@ -20355,11 +20442,16 @@ export default function Painel({ sessao }) {
         </div>
       </div>
 
+      {crmAVista && (
+        <Contatos C={C} Avatar={Avatar} estreito={estreito} souAdmin={souAdmin} aoVoltar={() => setCrmAberto(false)}
+          aoConversar={(telefone) => abrirConversaContato(telefone)} aoSalvarNovo={guardarContato} aoMudarNome={nomeMudouNoCrm} />
+      )}
+
       {/* Conversa */}
       {/* Mesmo motivo da coluna da lista: sem `minWidth: 0` a conversa aberta
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
-      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : anoNovo ? (modo === "escuro" ? PADRAO_ANO_NOVO_ESCURO : PADRAO_ANO_NOVO_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : anoNovo ? "ano-novo" : "sempre"}>
+      <div style={{ flex: 1, minWidth: 0, display: (crmAVista || (estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : anoNovo ? (modo === "escuro" ? PADRAO_ANO_NOVO_ESCURO : PADRAO_ANO_NOVO_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : anoNovo ? "ano-novo" : "sempre"}>
         {natal && <Luzinhas quantas={22} />}
         {anoNovo && <Luzinhas quantas={22} cores={CORES_DO_ANO_NOVO} />}
         {quadroAVista ? (
@@ -21945,6 +22037,12 @@ export default function Painel({ sessao }) {
           onFechar={() => alternarFicha(false)}
         />
       )}
+      {/* A FICHA DO CRM (30/12): a mesma da tela Contatos, ao lado da conversa. */}
+      {fichaVisivel && conversa && temCrm && (
+        <FichaDoCrm key={conversa.id} C={C} Avatar={Avatar} contatoId={conversa.contato_id} estreito={estreito}
+          sobreposta={!estreito && !fichaEmColuna} etiquetas={tagsDaConversa(conversa.id)}
+          aoFechar={() => alternarFicha(false)} aoMudar={nomeMudouNoCrm} />
+      )}
 
       {/* HISTÓRICO DE ATENDIMENTO — coluna ao lado da conversa, como a ficha,
           e não uma camada por cima. Por cima, ela cobria o próprio botão que a
@@ -22056,7 +22154,9 @@ export default function Painel({ sessao }) {
                   const linha = (historico.linhas || []).find((l) => String(l.conversaId) === String(g.conversaId));
                   // Os assuntos na ORDEM da administração, e não na do banco:
                   // é a ordem em que a equipe os lê na janela do "Já tratei".
-                  const nomes = g.assuntos
+                  // SEM ASSUNTO (script 101): nenhuma etiqueta, e "finalizou".
+                  const semAssunto = g.assuntos.every((id) => id == null);
+                  const nomes = g.assuntos.filter((id) => id != null)
                     .map((id) => assuntos.find((a) => String(a.id) === String(id)))
                     .sort((a, b) => (a?.ordem ?? 999) - (b?.ordem ?? 999))
                     // A LISTA QUE NÃO VEIO NÃO APAGOU NADA (auditoria de
@@ -22073,7 +22173,9 @@ export default function Painel({ sessao }) {
                       </div>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ fontSize: 13.5, lineHeight: 1.45 }}>
-                          {doQuazar ? <><b>O {NOME_DO_ASSISTENTE}</b> finalizou</> : <><b>{nome}</b> marcou “Já tratei”</>}
+                          {doQuazar ? <><b>O {NOME_DO_ASSISTENTE}</b> finalizou</>
+                            : semAssunto ? <><b>{nome}</b> finalizou</>
+                            : <><b>{nome}</b> marcou “Já tratei”</>}
                         </div>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginTop: 4 }}>
                           {nomes.map((n, i) => (
@@ -24012,7 +24114,7 @@ export default function Painel({ sessao }) {
 
       {telaPainel && guiaPronta === true && (
         // `CClaro`: o papel sai sempre no tema claro (ver `CSS_DA_IMPRESSAO`).
-        <PainelNumeros C={C} CClaro={TEMAS.claro} modo={modo} advogados={advogados} departamentos={departamentos}
+        <PainelNumeros pedeAssunto={voc.pedeAssunto !== false} C={C} CClaro={TEMAS.claro} modo={modo} advogados={advogados} departamentos={departamentos}
                        souAdmin={souAdmin} meuId={sessao?.user?.id || null} meuNome={meuNome}
                        aoFechar={fecharAGuia} />
       )}

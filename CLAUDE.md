@@ -1634,6 +1634,26 @@ todas limpas, rodadas em cópias:
 A conferência de `as-observacoes-na-ficha` que pedia a seção logo depois da
 identificação foi **INVERTIDA, e não apagada**.
 
+## Finalizar sem assunto, só na Ropelimi (31/12)
+
+Pedido do Rodrigo: *"Apenas para o cliente Ropelimi, ao finalizar uma conversa,
+não precisa ter o assunto tratado, não precisa de um motivo, apenas finalizar e
+reabrir."* A chave é do banco (`zorvin_palavras.finalizar_pede_assunto`, script
+101 da ponte), lida em `vocabulario.js`; só o `false` escrito dispensa a janela.
+Sem a coluna, ou sem conseguir ler, a janela aparece, como sempre.
+
+- "Finalizar" grava no clique (`finalizarSemAssunto`), com `assunto_id` nulo: é
+  o mesmo registro, então finaliza e conta nos relatórios. "Reabrir" é sempre o
+  "para continuar", com protocolo novo (`reabrirSemJanela`).
+- **O clique duplo**: os dois são o mesmo botão, no mesmo lugar. O segundo clique
+  a menos de 700 ms do primeiro é ignorado, senão reabriria o que acabou de
+  finalizar.
+- Sem janela, o erro vai para o aviso do alto.
+- O histórico diz "finalizou", sem etiqueta. A seção "Assuntos do Já tratei" e o
+  cartão "Por assunto" vazio não aparecem onde a chave está desligada.
+
+Prova: `finalizar-sem-assunto`.
+
 ## A assinatura nas mensagens (30/12)
 
 Pedido do Rodrigo, ao ver a assinatura num grupo da Ropelimi: *"Por padrão não
@@ -13706,6 +13726,12 @@ administra.
 sem os arquivos). É nela que se acha a versão no ar, o que veio depois dela, e
 quando. A conta mora em `scriptsDoBanco.js` (`conferirNoGitHub`).
 
+**A que não está na lista pode ser a que acabou de publicar (31/12).** A ponte
+sobe em menos de um minuto e o GitHub guarda a lista por um minuto: na Ropelimi
+a faixa disse "a Render não publicou" da versão recém-publicada. Fora da lista,
+o painel pergunta por aquele commit; se ele é mais novo que a lista, é "a mais
+nova".
+
 **No alto da aba, antes da situação dos scripts**, porque é ela que dá sentido
 ao resto: "em dia", embaixo, quer dizer em dia com ESTA ponte. E com versão
 nova esperando, a caixa do "Em dia" passa a dizê-lo com todas as letras
@@ -13787,6 +13813,26 @@ desenho; e o "Em dia" sem dizer com quem. A ponte que diz a versão é provada n
 - Visual o mais parecido possível com o **WhatsApp Web** (cores, bolhas, layout) — a equipe já conhece.
 - Modo claro e escuro, alternável.
 - Textos da interface em português.
+
+## O CRM do Zorvin (30/12)
+
+Pedido do Rodrigo, para a Ropelimi, que não usa sistema de CRM: os contatos
+"com o mesmo nome que eu os salvei no meu iPhone", em "um CRM dentro do
+Zorvin". **Só aparece onde a ponte diz `crm: true`** (`CRM_PROPRIO=ligado`, ver
+`sql/crm/LEIA-ME.md` lá): nas outras instalações não há botão, ficha nem
+consulta. Quem tem Vantoro ou o sistema de alunos fica com a ficha de lá.
+
+- **`Contatos.jsx`**: a tela, no lugar da lista e da conversa. Só quem
+  administra traz a agenda. **`TrazerContatos.jsx`** confere primeiro e só muda
+  no "Trazer". **`FichaDoCrm.jsx`** é a mesma ficha na tela e ao lado da
+  conversa. As contas estão em `crm.js` e `crm-do-arquivo.js`.
+- **O nome da agenda mora em `contatos.nome`**, e por isso a lista, a busca e o
+  alto da conversa o mostram sem saber do CRM. O nome escrito no Zorvin
+  (`nome_zorvin`) continua na frente. Quem impede o perfil do WhatsApp de
+  apagá-lo é o gatilho do banco.
+- Quem vê o contato vê a ficha: uma permissão por usuário muda só `contatos`.
+
+Prova: `testes/o-crm-do-zorvin.mjs` (`ZORVIN_RETRATOS=pasta` guarda as telas).
 
 ## As provas rodavam duas vezes, e a franquia acabou
 
