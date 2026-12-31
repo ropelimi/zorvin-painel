@@ -13684,6 +13684,12 @@ administra.
 sem os arquivos). É nela que se acha a versão no ar, o que veio depois dela, e
 quando. A conta mora em `scriptsDoBanco.js` (`conferirNoGitHub`).
 
+**A que não está na lista pode ser a que acabou de publicar (31/12).** A ponte
+sobe em menos de um minuto e o GitHub guarda a lista por um minuto: na Ropelimi
+a faixa disse "a Render não publicou" da versão recém-publicada. Fora da lista,
+o painel pergunta por aquele commit; se ele é mais novo que a lista, é "a mais
+nova".
+
 **No alto da aba, antes da situação dos scripts**, porque é ela que dá sentido
 ao resto: "em dia", embaixo, quer dizer em dia com ESTA ponte. E com versão
 nova esperando, a caixa do "Em dia" passa a dizê-lo com todas as letras
