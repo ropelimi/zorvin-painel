@@ -81,7 +81,8 @@ console.log("\n1. O Painel de números");
   await chegou(page, '[data-secao-do-painel="jornada"]');
   ADV = await page.evaluate(() => (globalThis.__TABELAS?.conversas || [])[0]?.advogado_id ?? null);
   const secoes = await page.$$eval("[data-secao-do-painel]", (ns) => ns.map((n) => n.getAttribute("data-secao-do-painel")));
-  ok("com as outras seções", ["visao", "equipe", "jornada", "protocolos"].every((s) => secoes.includes(s)), secoes.join(", "));
+  ok("com as outras seções", secoes.includes("visao") && secoes.includes("equipe") && secoes.includes("jornada")
+     && secoes.includes("protocolos"), secoes.join(", "));
   ok("sem a das ligações", !secoes.includes("ligacoes"), secoes.join(", "));
   await page.locator("[data-imprimir-relatorio]").first().click({ timeout: 5000 }).catch(() => {});
   ok("o menu de imprimir abre", await chegou(page, "[data-imprimir-agora]", 5000));
