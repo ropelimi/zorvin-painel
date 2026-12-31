@@ -18,7 +18,7 @@ import {
   Loader2, Hourglass, ScrollText, RefreshCw, PhoneCall, Phone,
   Keyboard, SendHorizontal, Zap, Square, Layers, Building2, Inbox, FolderOpen, TriangleAlert, Filter, ArrowUpDown,
   Bot,
-  Eye, CircleDashed,
+  Eye, BookUser, CircleDashed,
 } from "lucide-react";
 import { FORMATOS, calcularFormato, formatoDaTecla } from "./formatacao.js";
 import FichaVantoro from "./FichaVantoro";
@@ -27,9 +27,11 @@ import { numeroCanonico, chaveDoNumero, porQueNaoRecebeWhatsApp, daParaChamar,
 import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
-import { useTemVantoro, useTemCaptacao } from "./temVantoro.js";
+import { useTemVantoro, useTemCaptacao, useTemCrm } from "./temVantoro.js";
 import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import FichaDoContato from "./FichaDoContato.jsx";
+import FichaDoCrm from "./FichaDoCrm.jsx";
+import Contatos from "./Contatos.jsx";
 import { palavrasMudaram, useVocabulario } from "./vocabulario.js";
 import { SONS, tocarAviso, somEscolhido, guardarSom,
          avisoNaTelaLigado, guardarAvisoNaTela } from "./avisos.js";
@@ -3996,7 +3998,10 @@ export default function Painel({ sessao }) {
   const temCaptacao = useTemCaptacao();
   const lidaTambemNoWhatsapp = useLidaNoWhatsapp();
   const temFichaDoContato = temVantoro !== true && temCaptacao === true;
-  const temFicha = temVantoro === true || temFichaDoContato;
+  // O CRM DO ZORVIN (30/12): só onde a ponte o liga (`CRM_PROPRIO`). Quem tem
+  // Vantoro ou o sistema de alunos já tem a ficha de lá, e fica com ela.
+  const temCrm = useTemCrm() === true && temVantoro !== true && !temFichaDoContato;
+  const temFicha = temVantoro === true || temFichaDoContato || temCrm;
   // COMO ESTA INSTALAÇÃO CHAMA QUEM É DONO DE UM TELEFONE. No escritório é
   // "advogado", e sem a tabela continua sendo — ver `vocabulario.js`.
   const voc = useVocabulario();
@@ -4032,6 +4037,8 @@ export default function Painel({ sessao }) {
   // "Histórico de atendimento": quem falou com este cliente, quando e por qual
   // telefone do escritório. `null` = fechado.
   const [historico, setHistorico] = useState(null);
+  const [crmAberto, setCrmAberto] = useState(false);   // a tela Contatos, do CRM
+  const crmAVistaRef = useRef(false);
   // AS SEÇÕES DO HISTÓRICO ABERTAS (08/12, pedido do Rodrigo: "deixar
   // minimizado cada parte, com a possibilidade de maximizar igual funciona a
   // tela da Ficha no Vantoro"). Nascem recolhidas, e a escolha vale enquanto
@@ -8009,6 +8016,25 @@ export default function Painel({ sessao }) {
     }
   }
 
+  // A TELA CONTATOS, DO CRM (30/12). Abrir uma conversa a fecha: ao sair da
+  // conversa a pessoa volta para a lista de sempre.
+  useEffect(() => { if (conversaId) setCrmAberto(false); }, [conversaId]);
+  function abrirCrm() {
+    if (crmAberto) { setCrmAberto(false); return; }
+    setConversaId(null); setHistorico(null); setSelecao(null);
+    setNovaConversaAberta(false); setContatoForm(null);
+    setCrmAberto(true);
+  }
+  // O nome mudou na ficha: a lista e o alto da conversa mudam junto.
+  function nomeMudouNoCrm(pessoa) {
+    if (!pessoa) { carregarConversas(advogadoIdRef.current, 0, conversaIdRef.current); return; }
+    const dela = new Map(pessoa.telefones.map((t) => [String(t.id), t]));
+    setConversas((l) => l.map((c) => {
+      const t = c.contato && dela.get(String(c.contato_id));
+      return t ? { ...c, contato: { ...c.contato, nome: t.nome, nome_zorvin: t.nome_zorvin } } : c;
+    }));
+  }
+
   // Abre a tela de Configurações já com o nome atual no campo.
   function abrirConfig() {
     setAbaConfig("perfil");
@@ -8301,28 +8327,29 @@ export default function Painel({ sessao }) {
     return gravarSemAsQueFaltam(gravar, { nome, nome_zorvin: nome }, ["nome_zorvin"], COLUNAS_QUE_FALTAM_EM_CONTATOS);
   }
 
-  async function salvarContato() {
-    const nome = (contatoForm?.nome || "").trim();
-    const numero = numeroCanonico(contatoForm?.numero);
-    if (!nome) { mostrarAviso("Digite o nome do contato."); return; }
-    if (numero.length < 8) { mostrarAviso("Digite um número válido (com DDD)."); return; }
+  // A MESMA GRAVAÇÃO PARA AS DUAS PORTAS (30/12): o "Novo contato" da agenda e
+  // o da tela Contatos, do CRM. Devolve `{ erro }` ou `{ id, jaExiste }`.
+  async function guardarContato(nomeEscrito, numeroEscrito) {
+    const nome = String(nomeEscrito || "").trim();
+    const numero = numeroCanonico(numeroEscrito);
+    if (!nome) return { erro: "Digite o nome do contato." };
+    if (numero.length < 8) return { erro: "Digite um número válido (com DDD)." };
     const jaExiste = await contatoExistente(numero);
     if (jaExiste && jaExiste.falhou) {
-      mostrarAviso(comOCodigo("Não consegui conferir se este número já é um contato, e não salvei.", jaExiste.falhou, "procurar o contato"), 7000);
-      return;
+      return { erro: comOCodigo("Não consegui conferir se este número já é um contato, e não salvei.", jaExiste.falhou, "procurar o contato"), demora: 7000 };
     }
     // O `upsert` DE UM NÚMERO QUE JÁ EXISTE vira um `update` por baixo, e cai
     // no mesmo silêncio: por isso os dois caminhos pedem `.select("id")`, e não
     // só o de cima. A tela chegava a escrever "Contato salvo!" sem ter salvo.
     const r = await gravarNomeDaAgenda(jaExiste, numero, nome);
-    if (r.error) {
-      mostrarAviso(comOCodigo("Não consegui salvar este contato.", r.error, "salvar contato"), 7000);
-      return;
-    }
-    if (naoGravouNada(r)) {
-      mostrarAviso("O banco não deixou salvar este contato. Nada foi gravado.");
-      return;
-    }
+    if (r.error) return { erro: comOCodigo("Não consegui salvar este contato.", r.error, "salvar contato"), demora: 7000 };
+    if (naoGravouNada(r)) return { erro: "O banco não deixou salvar este contato. Nada foi gravado." };
+    return { id: r.data[0].id, jaExiste: Boolean(jaExiste) };
+  }
+
+  async function salvarContato() {
+    const { erro, demora, jaExiste } = await guardarContato(contatoForm?.nome, contatoForm?.numero);
+    if (erro) { mostrarAviso(erro, demora); return; }
 
     setContatoForm(null);
     // UMA FRASE SÓ (auditoria de 07/10): a do "já estava salvo" era apagada
@@ -12195,6 +12222,7 @@ export default function Painel({ sessao }) {
       // conversa, como o dos emojis.
       else if (maisAberto) setMaisAberto(false);
       else if (seletorAberto) setSeletorAberto(false);
+      else if (crmAVistaRef.current) setCrmAberto(false);
       else if (historico) setHistorico(null);
       // ESC FECHA O QUE ESTÁ POR CIMA, e onde a ficha é coluna ela não está:
       // é coluna, como a lista. Recolher uma coluna com Esc surpreenderia quem
@@ -13072,9 +13100,10 @@ export default function Painel({ sessao }) {
   // `setFiltro("tudo")` junto: com um filtro de tag ativo, trocar de telefone
   // abria a lista escrita "Nenhuma conversa ainda" — e não era verdade, era o
   // filtro de outro telefone ainda ligado.
-  function trocarAdvogado(id) { setSelecao(null); setAdvogadoId(id); setConversaId(null); setSeletorAberto(false); setBusca(""); setVerArquivadas(false); setFiltro("tudo"); }
+  function trocarAdvogado(id) { setCrmAberto(false); setSelecao(null); setAdvogadoId(id); setConversaId(null); setSeletorAberto(false); setBusca(""); setVerArquivadas(false); setFiltro("tudo"); }
   // Troca de DEPARTAMENTO e vai para o primeiro telefone dele.
   function trocarDepartamento(id) {
+    setCrmAberto(false);
     if (id === departamentoId) return;
     setDepartamentoId(id);
     setConversaId(null);
@@ -18641,7 +18670,11 @@ export default function Painel({ sessao }) {
   // O QUADRO À VISTA: no lugar do "Selecione uma conversa" (e, no celular, no
   // lugar da lista), enquanto nenhuma conversa está aberta. Só com as abas no
   // banco (o 028): sem elas não há colunas.
-  const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico;
+  // A TELA CONTATOS ocupa o lugar da lista E da conversa. A conversa que se
+  // abre (por ela, por um aviso, por um link) passa na frente, e a tela se fecha.
+  const crmAVista = crmAberto && temCrm && !TELA_DA_GUIA && !conversaId && !historico;
+  crmAVistaRef.current = crmAVista;
+  const quadroAVista = vistaQuadro && temSituacao === true && !TELA_DA_GUIA && !conversaId && !historico && !crmAVista;
   const guiaPronta = !TELA_DA_GUIA ? null : (() => {
     if (!acessoConferido) return null;
     // SEM AS LIGAÇÕES NA MONTAGEM (30/12), a tela não existe para ninguém.
@@ -19199,6 +19232,13 @@ export default function Painel({ sessao }) {
              style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", color: midiasAberta ? "#fff" : "#aebac1", background: midiasAberta ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
           <Images size={22} />
         </button>
+        {/* CONTATOS (30/12), a tela do CRM: só onde ele está ligado. */}
+        {temCrm && !TELA_DA_GUIA && (
+          <button type="button" onClick={abrirCrm} data-abrir-contatos title="Contatos" aria-label="Contatos" aria-pressed={crmAVista}
+               style={{ width: ICONE_DA_BARRA, height: ICONE_DA_BARRA, borderRadius: 8, border: "none", padding: 0, display: "flex", alignItems: "center", justifyContent: "center", color: crmAVista ? "#fff" : "#aebac1", background: crmAVista ? "rgba(255,255,255,.12)" : "transparent", cursor: "pointer" }}>
+            <BookUser size={22} />
+          </button>
+        )}
         {/* O ícone do Controle de atendimento do Vantoro (23/10) saiu em 01/12,
             a pedido do Rodrigo: "Remova esse ícone, quase não utilizamos". A
             prova `o-controle-de-atendimento-do-vantoro` confere que ele não volta. */}
@@ -19234,7 +19274,7 @@ export default function Painel({ sessao }) {
           rolagem lateral e a lista aparecia cortada, sem a hora nem o contador
           de não lidas. Com o zero, ela encolhe para o que sobra (330px) e quem
           rola é só a fita de filtros, que já foi feita para isso. */}
-      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
+      <div ref={colunaDaListaRef} data-coluna-da-lista style={{ position: "relative", width: estreito ? "auto" : LARGURA_DA_LISTA, flex: estreito ? 1 : "none", minWidth: 0, borderRight: `1px solid ${C.divider}`, display: ((estreito && conversaId) || (estreito && fichaVisivel) || quadroAVista || crmAVista || historico) ? "none" : "flex", flexDirection: "column", background: C.panel }}>
         {natal && <Luzinhas quantas={14} />}
         {anoNovo && <Luzinhas quantas={14} cores={CORES_DO_ANO_NOVO} />}
         {/* NOVA CONVERSA (⊞) — estilo WhatsApp Web: busca, novo contato e agenda */}
@@ -20402,11 +20442,16 @@ export default function Painel({ sessao }) {
         </div>
       </div>
 
+      {crmAVista && (
+        <Contatos C={C} Avatar={Avatar} estreito={estreito} souAdmin={souAdmin} aoVoltar={() => setCrmAberto(false)}
+          aoConversar={(telefone) => abrirConversaContato(telefone)} aoSalvarNovo={guardarContato} aoMudarNome={nomeMudouNoCrm} />
+      )}
+
       {/* Conversa */}
       {/* Mesmo motivo da coluna da lista: sem `minWidth: 0` a conversa aberta
           no celular fica mais larga que a tela por causa de uma mensagem
           comprida. */}
-      <div style={{ flex: 1, minWidth: 0, display: ((estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : anoNovo ? (modo === "escuro" ? PADRAO_ANO_NOVO_ESCURO : PADRAO_ANO_NOVO_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : anoNovo ? "ano-novo" : "sempre"}>
+      <div style={{ flex: 1, minWidth: 0, display: (crmAVista || (estreito && !conversaId && !quadroAVista) || (estreito && (fichaVisivel || historico))) ? "none" : "flex", flexDirection: "column", background: C.chatBg, backgroundImage: natal ? (modo === "escuro" ? PADRAO_NATAL_ESCURO : PADRAO_NATAL_CLARO) : anoNovo ? (modo === "escuro" ? PADRAO_ANO_NOVO_ESCURO : PADRAO_ANO_NOVO_CLARO) : (modo === "escuro" ? PADRAO_CHAT_ESCURO : PADRAO_CHAT_CLARO), position: "relative" }} data-papel-de-parede={natal ? "natal" : anoNovo ? "ano-novo" : "sempre"}>
         {natal && <Luzinhas quantas={22} />}
         {anoNovo && <Luzinhas quantas={22} cores={CORES_DO_ANO_NOVO} />}
         {quadroAVista ? (
@@ -21991,6 +22036,12 @@ export default function Painel({ sessao }) {
           sobreposta={!estreito && !fichaEmColuna}
           onFechar={() => alternarFicha(false)}
         />
+      )}
+      {/* A FICHA DO CRM (30/12): a mesma da tela Contatos, ao lado da conversa. */}
+      {fichaVisivel && conversa && temCrm && (
+        <FichaDoCrm key={conversa.id} C={C} Avatar={Avatar} contatoId={conversa.contato_id} estreito={estreito}
+          sobreposta={!estreito && !fichaEmColuna} etiquetas={tagsDaConversa(conversa.id)}
+          aoFechar={() => alternarFicha(false)} aoMudar={nomeMudouNoCrm} />
       )}
 
       {/* HISTÓRICO DE ATENDIMENTO — coluna ao lado da conversa, como a ficha,
