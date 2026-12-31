@@ -60,6 +60,9 @@ console.log("\nO contraste: com o sistema de alunos, a Ficha do contato");
   await page.waitForSelector("[data-ficha-do-contato]", { timeout: 8000 }).catch(() => {});
   ok("a coluna é a Ficha do contato", (await page.locator("[data-ficha-do-contato]").count()) === 1);
   ok("e não diz Vantoro", !(await temVantoroNaTela(page)));
+  // A UNG É ESTA INSTALAÇÃO: sem Vantoro, e com o telefone. Quem o tira é outra
+  // variável (`VITE_LIGACOES`, 30/12, prova `sem-ligacoes-na-montagem`).
+  ok("e o telefone de ligar continua", (await page.locator("[data-ligar-na-conversa]").count()) === 1);
   ok("sem erro de JavaScript", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
