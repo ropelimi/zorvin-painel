@@ -1,13 +1,19 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, ChevronLeft, ChevronRight, Pause, Play, Send, Type, Image as ImageIcon, Trash2, Loader2, RefreshCw, AlertCircle, Search } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Pause, Play, Send, Image as ImageIcon, Trash2, Loader2, RefreshCw, AlertCircle, Search, Camera, Pencil, Plus, Mic } from "lucide-react";
 import { chamarPonte } from "./ponte.js";
 import { telefoneLegivel } from "./numeros.js";
-import { CORES_DO_STATUS, LETRAS_DO_STATUS, TEXTO_MAXIMO, corDoStatus, letraDoStatus, quandoFoi, resumoDoStatus, prepararArquivo, temNovo } from "./status.js";
+import { CORES_DO_STATUS, LETRAS_DO_STATUS, TEXTO_MAXIMO, corDoStatus, letraDoStatus, quandoFoi, haQuanto, resumoDoStatus, prepararArquivo, temNovo, pedirArquivo, esquecerArquivo, pedirPrevia } from "./status.js";
 
 // ============================================================
 //  A TELA DO STATUS (30/12) — a lista à esquerda, o visor à direita
 //
 //  Os dados e as regras estão em `status.js`. Aqui mora o desenho.
+//
+//  A LISTA É A DO WHATSAPP (01/01) — "deixe o visual da tela de status do Zorvin
+//  parecido com a tela de Status do WhatsApp. Note que está faltando a pré
+//  visualização": o título grande, a busca, "Adicionar status" com a câmera e o
+//  lápis, e o último status de cada contato dentro do anel. A prévia só é
+//  pedida para a linha que aparece na tela (ver `Previa`).
 //
 //  POSTAR PEDE CONFIRMAÇÃO, com o número e quem recebe escritos: um status
 //  fala por todo o número, e não há "desfazer" garantido.
@@ -17,24 +23,76 @@ import { CORES_DO_STATUS, LETRAS_DO_STATUS, TEXTO_MAXIMO, corDoStatus, letraDoSt
 // ============================================================
 
 const PASSA_EM_MS = (typeof globalThis !== "undefined" && globalThis.__STATUS_PASSA_EM) || 6000;
+const SE_ATUALIZA_MS = (typeof globalThis !== "undefined" && globalThis.__STATUS_RELE_EM) || 20000;
 const NOVO_RASCUNHO = { modo: "texto", texto: "", cor: 19, fonte: 0, arquivo: null, legenda: "", para: "todos", escolhidos: [] };
 const CARTAO = { height: "100%", width: "auto", aspectRatio: "9 / 16", maxWidth: "100%", borderRadius: 12, overflow: "hidden",
                  position: "relative", display: "flex", alignItems: "center", justifyContent: "center", background: "#1b262c" };
 const DE_ESCURO = { border: "none", background: "transparent", color: "#fff", cursor: "pointer", minWidth: 44, minHeight: 44, borderRadius: 8,
                     display: "flex", alignItems: "center", justifyContent: "center", padding: 0, flexShrink: 0 };
 
+// O VERDE DO WHATSAPP, no anel e no "+". No claro, um tom mais fechado: o do
+// escuro quase some no branco.
+const ehEscuro = (C) => C.panel === "#111b21";
+const verdeDoAnel = (C) => (ehEscuro(C) ? "#21c063" : "#14995a");
+const ANEL = 60, MIOLO = 50;
+
 function Anel({ C, partes, novos, children }) {
   // UM ARCO POR STATUS, verde o que falta ver — o desenho do WhatsApp.
-  const volta = Math.PI * 50, k = volta / Math.max(1, partes), vao = partes > 1 ? 5 : 0;
+  const raio = ANEL / 2 - 1.5, volta = Math.PI * 2 * raio, k = volta / Math.max(1, partes);
+  const redondo = partes > 1 && partes <= 12;   // com muitos arcos, a ponta redonda os juntaria
+  const vao = partes < 2 ? 0 : redondo ? 7 : Math.min(3.5, k * 0.4);
   return (
-    <span style={{ position: "relative", width: 54, height: 54, flexShrink: 0, display: "grid", placeItems: "center" }}>
-      <svg width="54" height="54" viewBox="0 0 54 54" fill="none" strokeWidth="2.6" aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
+    <span style={{ position: "relative", width: ANEL, height: ANEL, flexShrink: 0, display: "grid", placeItems: "center" }}>
+      <svg width={ANEL} height={ANEL} viewBox={`0 0 ${ANEL} ${ANEL}`} fill="none" strokeWidth="2.6" strokeLinecap={redondo ? "round" : "butt"} aria-hidden="true" style={{ position: "absolute", inset: 0 }}>
         {Array.from({ length: partes }, (_, i) => (
-          <circle key={i} cx="27" cy="27" r="25" stroke={novos[i] ? C.green : C.textSecondary} strokeOpacity={novos[i] ? 1 : 0.45}
-                  strokeDasharray={`${k - vao} ${volta - k + vao}`} strokeDashoffset={-i * k} transform="rotate(-90 27 27)" />
+          <circle key={i} cx={ANEL / 2} cy={ANEL / 2} r={raio} stroke={novos[i] ? verdeDoAnel(C) : C.textSecondary} strokeOpacity={novos[i] ? 1 : 0.5}
+                  strokeDasharray={`${k - vao} ${volta - k + vao}`} strokeDashoffset={-i * k - vao / 2} transform={`rotate(-90 ${ANEL / 2} ${ANEL / 2})`} />
         ))}
       </svg>
       {children}
+    </span>
+  );
+}
+
+const CHEIO = { position: "absolute", inset: 0, width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" };
+
+/** O status em miniatura, como no WhatsApp. Embaixo fica a foto (ou a inicial)
+ *  do contato: é o que se vê enquanto a prévia não chega, e se ela não vier.
+ *
+ *  A FOTO E O VÍDEO SÓ SÃO PEDIDOS QUANDO A LINHA APARECE. O vídeo não é
+ *  baixado inteiro: `preload="metadata"` com `#t=0.1` traz só o começo. */
+function Previa({ linhaId, s, children }) {
+  const lugar = useRef(null);
+  const daFoto = s.tipo === "imagem" || s.tipo === "video";
+  const [url, setUrl] = useState(null);
+  const [abriu, setAbriu] = useState(false);
+  useEffect(() => {
+    setUrl(null); setAbriu(false);
+    if (!daFoto || !lugar.current) return undefined;
+    let vivo = true, olho = null;
+    const pedir = () => pedirPrevia(linhaId, s, () => vivo).then((u) => { if (vivo && u) setUrl(u); });
+    if (typeof IntersectionObserver === "undefined") pedir();
+    else {
+      olho = new IntersectionObserver((v) => { if (v.some((x) => x.isIntersecting)) { olho.disconnect(); pedir(); } }, { rootMargin: "120px" });
+      olho.observe(lugar.current);
+    }
+    return () => { vivo = false; if (olho) olho.disconnect(); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linhaId, s.id]);
+  const estilo = { ...CHEIO, opacity: abriu ? 1 : 0 };
+  const pronta = { onError: () => setUrl(null) };
+  return (
+    <span ref={lugar} data-previa={s.tipo} data-previa-pronta={!daFoto || abriu ? "sim" : "nao"} aria-hidden="true"
+          style={{ position: "relative", width: MIOLO, height: MIOLO, borderRadius: "50%", overflow: "hidden", display: "block", flexShrink: 0 }}>
+      {children}
+      {s.tipo === "texto" && (
+        <span style={{ ...CHEIO, background: s.cor || "#3b4a54", color: "#fff", display: "grid", placeItems: "center", overflow: "hidden" }}>
+          <span style={{ width: 38, maxHeight: 30, overflow: "hidden", fontSize: 7.5, lineHeight: "10px", fontWeight: 600, textAlign: "center", overflowWrap: "anywhere" }}>{s.texto.slice(0, 60)}</span>
+        </span>
+      )}
+      {s.tipo === "audio" && <span style={{ ...CHEIO, background: "#5b4bb5", color: "#fff", display: "grid", placeItems: "center" }}><Mic size={20} /></span>}
+      {url && s.tipo === "imagem" && <img src={url} alt="" decoding="async" onLoad={() => setAbriu(true)} {...pronta} style={estilo} />}
+      {url && s.tipo === "video" && <video src={`${url}#t=0.1`} muted playsInline preload="metadata" tabIndex={-1} onLoadedData={() => setAbriu(true)} {...pronta} style={{ ...estilo, pointerEvents: "none" }} />}
     </span>
   );
 }
@@ -47,17 +105,17 @@ function Legenda({ children }) {
 }
 
 /** O conteúdo de um status. O arquivo é pedido AQUI, ao aparecer. */
-function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAcabar }) {
+function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAparecer, aoAcabar }) {
   const comArquivo = ["imagem", "video", "audio"].includes(s.tipo);
   const [arq, setArq] = useState({ url: null, erro: "" });
   const [vez, setVez] = useState(0);
   const tocador = useRef(null);
   useEffect(() => {
-    if (!comArquivo) { aoPronto(s.id); return undefined; }
+    if (!comArquivo) { aoPronto(s.id); aoAparecer(s); return undefined; }
     let vivo = true;
     setArq({ url: null, erro: "" });
-    chamarPonte(`/status/${encodeURIComponent(linhaId)}/arquivo`, { method: "POST", body: JSON.stringify({ id: s.id }), espera: 60000 })
-      .then((r) => { if (vivo) setArq({ url: r.url, erro: "" }); })
+    pedirArquivo(linhaId, s)
+      .then((url) => { if (vivo) setArq({ url, erro: "" }); })
       .catch((e) => { if (vivo) setArq({ url: null, erro: (e && e.message) || "Não consegui abrir este status." }); });
     return () => { vivo = false; };
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,7 +125,8 @@ function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAcabar }) {
     if (!t) return;
     if (parado) t.pause(); else { const p = t.play(); if (p && p.catch) p.catch(() => {}); }
   }, [parado, arq.url]);
-  const falhou = () => setArq({ url: null, erro: "O arquivo deste status não abriu." });
+  const falhou = () => { esquecerArquivo(linhaId, s); setArq({ url: null, erro: "O arquivo deste status não abriu." }); };
+  const apareceu = () => aoAparecer(s);
 
   if (s.tipo === "texto") {
     return (
@@ -87,9 +146,9 @@ function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAcabar }) {
           <button onClick={() => setVez((v) => v + 1)} style={{ ...DE_ESCURO, border: "1px solid rgba(255,255,255,.4)", padding: "0 16px", margin: "0 auto" }}>Tentar de novo</button>
         </div>
       ) : !arq.url ? <Loader2 size={30} color="#fff" className="zv-girando" aria-label="Carregando" />
-        : s.tipo === "imagem" ? <img src={arq.url} alt={s.texto || "Foto do status"} onLoad={() => aoPronto(s.id)} onError={falhou} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-        : s.tipo === "video" ? <video ref={tocador} src={arq.url} playsInline controls onEnded={aoAcabar} onError={falhou} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
-        : <audio ref={tocador} src={arq.url} controls onEnded={aoAcabar} onError={falhou} style={{ width: "86%" }} />}
+        : s.tipo === "imagem" ? <img src={arq.url} alt={s.texto || "Foto do status"} onLoad={() => { aoPronto(s.id); apareceu(); }} onError={falhou} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+        : s.tipo === "video" ? <video ref={tocador} src={arq.url} playsInline controls onLoadedMetadata={apareceu} onEnded={aoAcabar} onError={falhou} style={{ width: "100%", height: "100%", objectFit: "contain" }} />
+        : <audio ref={tocador} src={arq.url} controls onLoadedMetadata={apareceu} onEnded={aoAcabar} onError={falhou} style={{ width: "86%" }} />}
       {s.texto && !arq.erro && s.tipo !== "video" && <Legenda>{s.texto}</Legenda>}
       {s.texto && !arq.erro && s.tipo === "video" && (
         <div style={{ position: "absolute", left: 0, right: 0, top: 0, background: "rgba(0,0,0,.6)", color: "#fff", padding: "8px 14px", fontSize: 14.5, maxHeight: "30%", overflowY: "auto", overflowWrap: "anywhere" }}>{s.texto}</div>
@@ -99,7 +158,7 @@ function Conteudo({ linhaId, s, estreito, parado, aoPronto, aoAcabar }) {
 }
 
 export default function Status({ C, estreito, telefone, status, abrirEm, Avatar, meuNome, minhaFoto, buscarContatos, aoResponder, aoAviso, aoFechar, voltarRef }) {
-  const { dados, erro, carregando, carregar, vistos, marcarVisto } = status;
+  const { dados, erro, carregando, carregar, vistos, marcarVisto, nosDois } = status;
   const [vendo, setVendo] = useState(null);        // { chave: "meus" | autor.chave, i }
   const [fila, setFila] = useState([]);            // os autores com novidade, na ordem de quando se abriu
   const [parado, setParado] = useState(false);
@@ -112,6 +171,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
   const [falha, setFalha] = useState("");
   const [busca, setBusca] = useState("");
   const [achados, setAchados] = useState({ termo: "", lista: [], erro: "" });
+  const [procura, setProcura] = useState("");      // a busca da lista
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
 
@@ -138,7 +198,23 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dados]);
 
-  useEffect(() => { if (atual && vendo.chave !== "meus") marcarVisto(atual); }, [atual && atual.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // VISTO É O QUE APARECEU (01/01), e não o que foi só aberto: o contato passa a
+  // saber que foi visto, e a foto que não carregou ninguém viu.
+  const apareceu = (s) => { if (vendo && vendo.chave !== "meus") marcarVisto(s); };
+
+  // A TELA ABERTA SE ATUALIZA SOZINHA, para o que foi visto no celular apagar
+  // aqui: a cada 20 segundos, só com a guia à vista, e por dez minutos desde a
+  // última vez que alguém mexeu (as horas grátis da ponte são contadas).
+  const mexeu = useRef(Date.now());
+  useEffect(() => {
+    if (!nosDois) return undefined;
+    const pedir = (velhoDe) => { if (document.visibilityState === "visible" && Date.now() - mexeu.current < 10 * 60 * 1000) carregar({ velhoDe, calado: true }); };
+    const aoVoltar = () => { if (document.visibilityState === "visible") { mexeu.current = Date.now(); pedir(3000); } };
+    pedir(SE_ATUALIZA_MS * 0.75);
+    const t = setInterval(() => pedir(SE_ATUALIZA_MS * 0.75), SE_ATUALIZA_MS);
+    document.addEventListener("visibilitychange", aoVoltar);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", aoVoltar); };
+  }, [nosDois, carregar]);
 
   function andar(d) {
     if (!autor) return;
@@ -248,23 +324,73 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
   const rotulo = { display: "block", fontSize: 13.5, fontWeight: 600, marginBottom: 8, color: C.textPrimary };
   const campo = { width: "100%", boxSizing: "border-box", border: `1px solid ${C.divider}`, background: C.inputBg, color: C.textPrimary, borderRadius: 8, padding: "10px 12px", fontSize: 15 };
   const direitaAberta = compondo || Boolean(atual);
-  const comNovidade = autores.filter((a) => temNovo(a, vistos));
-  const jaVistos = autores.filter((a) => !temNovo(a, vistos));
+  const semAcento = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termo = semAcento(procura.trim());
+  const achadosNaLista = termo ? autores.filter((a) => semAcento(a.nome).includes(termo)) : autores;
+  const comNovidade = achadosNaLista.filter((a) => temNovo(a, vistos));
+  const jaVistos = achadosNaLista.filter((a) => !temNovo(a, vistos));
 
-  const linha = (a, foto, sub) => (
-    <button key={a.chave} type="button" data-status-de={a.chave} onClick={() => ver(a)}
-            style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", border: "none", cursor: "pointer", textAlign: "left", padding: "8px 14px", minHeight: 68,
-                     background: vendo && vendo.chave === a.chave ? C.listActive : "transparent", color: C.textPrimary }}>
-      <Anel C={C} partes={Math.min(a.status.length, 30)} novos={a.status.map((s) => a.chave !== "meus" && !vistos[s.id])}>
-        <Avatar nome={a.chave === "meus" ? meuNome : a.nome} foto={foto} size={44} />
-      </Anel>
-      <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: "block", fontSize: 15.5, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.nome}</span>
-        <span style={{ display: "block", fontSize: 13, color: C.textSecondary }}>{sub}</span>
-      </span>
-    </button>
+  const escuro = ehEscuro(C);
+  const fundo = escuro ? "#0b1014" : C.panel;
+  const redondo = { ...DE_ESCURO, width: 44, height: 44, borderRadius: "50%", background: escuro ? "#1f272c" : C.searchBg, color: C.textPrimary };
+  const nomeDaLinha = { display: "block", fontSize: estreito ? 17 : 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+  const subDaLinha = { display: "block", fontSize: estreito ? 15 : 14, color: C.textSecondary, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
+  const daLinha = { display: "flex", alignItems: "center", gap: 16, border: "none", cursor: "pointer", textAlign: "left", padding: "0 0 0 16px", minHeight: 78, background: "transparent", color: C.textPrimary };
+
+  const linha = (a, i, todas) => {
+    const s = a.status[a.status.length - 1];
+    return (
+      <button key={a.chave} type="button" data-status-de={a.chave} onClick={() => ver(a)} title={quandoFoi(s.em)}
+              style={{ ...daLinha, width: "100%", background: vendo && vendo.chave === a.chave ? C.listActive : "transparent" }}>
+        <Anel C={C} partes={Math.min(a.status.length, 30)} novos={a.status.slice(-30).map((x) => !vistos[x.id])}>
+          <Previa linhaId={telefone.id} s={s}><Avatar nome={a.nome} foto={a.foto} size={MIOLO} /></Previa>
+        </Anel>
+        {/* O TRAÇO COMEÇA NO NOME, como no WhatsApp, e a última linha não o tem. */}
+        <span style={{ flex: 1, minWidth: 0, alignSelf: "stretch", display: "flex", flexDirection: "column", justifyContent: "center", paddingRight: 16,
+                       borderBottom: `1px solid ${i < todas.length - 1 ? C.divider : "transparent"}` }}>
+          <span style={nomeDaLinha}>{a.nome}</span>
+          <span style={subDaLinha}>{haQuanto(s.em)}</span>
+        </span>
+      </button>
+    );
+  };
+  const titulo = (t) => <div style={{ padding: "22px 16px 6px", fontSize: 15, fontWeight: 600, color: C.textSecondary }}>{t}</div>;
+  const ultimoMeu = meus[meus.length - 1];
+  const oMeu = (meus.length > 0 || possoPostar) && (
+    <div data-o-meu-status style={{ display: "flex", alignItems: "center", gap: 12, paddingRight: 16 }}>
+      {ultimoMeu ? (
+        <button type="button" data-status-de="meus" onClick={() => ver(EU)} title={quandoFoi(ultimoMeu.em)}
+                style={{ ...daLinha, flex: 1, minWidth: 0, background: vendo && vendo.chave === "meus" ? C.listActive : "transparent" }}>
+          <Anel C={C} partes={Math.min(meus.length, 30)} novos={[]}>
+            <Previa linhaId={telefone.id} s={ultimoMeu}><Avatar nome={meuNome} foto={minhaFoto} size={MIOLO} /></Previa>
+          </Anel>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={nomeDaLinha}>Meu status</span>
+            <span style={subDaLinha}>{meus.length > 1 ? `${meus.length} no ar, ${haQuanto(ultimoMeu.em)}` : haQuanto(ultimoMeu.em)}</span>
+          </span>
+        </button>
+      ) : (
+        <button type="button" data-adicionar-status onClick={() => compor("midia")} style={{ ...daLinha, flex: 1, minWidth: 0 }}>
+          <span style={{ position: "relative", width: ANEL, height: ANEL, flexShrink: 0 }}>
+            <Avatar nome={meuNome} foto={minhaFoto} size={ANEL} />
+            <span style={{ position: "absolute", right: -3, bottom: -3, width: 20, height: 20, borderRadius: "50%", background: verdeDoAnel(C), border: `3px solid ${fundo}`, display: "grid", placeItems: "center", color: escuro ? "#0b1014" : "#fff" }}>
+              <Plus size={16} strokeWidth={3} aria-hidden="true" />
+            </span>
+          </span>
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span style={nomeDaLinha}>Adicionar status</span>
+            <span style={{ ...subDaLinha, whiteSpace: "normal" }}>Foto, vídeo ou texto</span>
+          </span>
+        </button>
+      )}
+      {possoPostar && (
+        <>
+          <button type="button" data-compor="midia" style={redondo} onClick={() => compor("midia")} aria-label="Postar foto ou vídeo" title="Foto ou vídeo"><Camera size={21} /></button>
+          <button type="button" data-compor="texto" style={redondo} onClick={() => compor("texto")} aria-label="Escrever um status" title="Texto"><Pencil size={19} /></button>
+        </>
+      )}
+    </div>
   );
-  const titulo = (t) => <div style={{ padding: "14px 16px 4px", fontSize: 13.5, fontWeight: 600, color: C.verdeTexto }}>{t}</div>;
 
   return (
     <div data-tela-do-status role="dialog" aria-modal="true" aria-label="Status" onClick={() => { if (!ocupado) aoFechar(); }}
@@ -275,37 +401,37 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
 
         {/* A LISTA */}
         {!(estreito && direitaAberta) && (
-          <div style={{ width: estreito ? "100%" : 340, flexShrink: 0, borderRight: estreito ? "none" : `1px solid ${C.divider}`, display: "flex", flexDirection: "column", minHeight: 0 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 4, padding: "8px 6px 8px 16px", background: C.headerBar, minHeight: 60, boxSizing: "border-box" }}>
+          <div data-lista-do-status style={{ width: estreito ? "100%" : 380, flexShrink: 0, boxSizing: "border-box", borderRight: estreito ? "none" : `1px solid ${C.divider}`, display: "flex", flexDirection: "column", minHeight: 0, background: fundo }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "14px 16px 10px" }}>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontSize: 17, fontWeight: 700 }}>Status</div>
-                <div style={{ fontSize: 13, color: C.textSecondary, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{telefone.nome} {telefoneLegivel(telefone.numero)}</div>
+                <div style={{ fontSize: estreito ? 32 : 26, lineHeight: 1.15, fontWeight: 700 }}>Status</div>
+                <div style={{ fontSize: 13.5, color: C.textSecondary, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{telefone.nome} {telefoneLegivel(telefone.numero)}</div>
               </div>
-              <button type="button" style={icone} disabled={carregando} onClick={() => carregar({ deNovo: true })} aria-label="Atualizar os status" title="Atualizar">
-                {carregando ? <Loader2 size={18} className="zv-girando" /> : <RefreshCw size={18} />}
+              <button type="button" style={redondo} disabled={carregando} onClick={() => carregar({ deNovo: true })} aria-label="Atualizar os status" title="Atualizar">
+                {carregando ? <Loader2 size={19} className="zv-girando" /> : <RefreshCw size={19} />}
               </button>
-              {(estreito || !direitaAberta) && <button type="button" style={icone} onClick={aoFechar} aria-label="Fechar o status" title="Fechar"><X size={20} /></button>}
+              {(estreito || !direitaAberta) && <button type="button" style={redondo} onClick={aoFechar} aria-label="Fechar o status" title="Fechar"><X size={21} /></button>}
             </div>
-            <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+            <div onScroll={() => { mexeu.current = Date.now(); }} style={{ flex: 1, overflowY: "auto", minHeight: 0, paddingBottom: 16 }}>
               {erro && (
                 <div data-erro-do-status style={{ display: "flex", gap: 8, padding: "12px 16px", color: C.erroTexto, fontSize: 13.5 }}><AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />{erro}</div>
               )}
-              {meus.length > 0 && linha(EU, minhaFoto, meus.length > 1 ? `${meus.length} no ar` : quandoFoi(meus[0].em))}
-              {possoPostar && (
-                <div style={{ padding: "10px 16px" }}>
-                  {!meus.length && <div style={{ fontSize: 13.5, color: C.textSecondary, marginBottom: 8 }}>Este número não tem status no ar.</div>}
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    <button type="button" data-compor="texto" style={botao} onClick={() => compor("texto")}><Type size={17} /> Texto</button>
-                    <button type="button" data-compor="midia" style={{ ...botao, padding: "0 8px" }} onClick={() => compor("midia")}><ImageIcon size={17} /> Foto ou vídeo</button>
-                  </div>
+              {autores.length > 0 && (
+                <div style={{ position: "relative", margin: "2px 16px 12px" }}>
+                  <Search size={19} color={C.textSecondary} aria-hidden="true" style={{ position: "absolute", left: 12, top: 13 }} />
+                  {/* 16px NO CELULAR: abaixo disso o iPhone aproxima a tela ao tocar. */}
+                  <input data-procurar-status type="search" value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Pesquisar" aria-label="Pesquisar um contato nos status"
+                         style={{ width: "100%", boxSizing: "border-box", minHeight: 44, border: "none", borderRadius: 11, background: escuro ? "#1f272c" : C.searchBg, color: C.textPrimary, padding: "0 12px 0 42px", fontSize: 16 }} />
                 </div>
               )}
-              {comNovidade.length > 0 && titulo("Recentes")}
-              {comNovidade.map((a) => linha(a, a.foto, quandoFoi(a.status[a.status.length - 1].em)))}
-              {jaVistos.length > 0 && titulo("Já vistos")}
-              {jaVistos.map((a) => linha(a, a.foto, quandoFoi(a.status[a.status.length - 1].em)))}
+              {!termo && oMeu}
+              {comNovidade.length > 0 && titulo("Atualizações recentes")}
+              {comNovidade.map(linha)}
+              {jaVistos.length > 0 && titulo("Atualizações vistas")}
+              {jaVistos.map(linha)}
+              {termo && !achadosNaLista.length && <div data-status-sem-achado style={{ padding: "18px 16px", color: C.textSecondary, fontSize: 15 }}>Nenhum status de contato com esse nome.</div>}
               {!erro && !autores.length && (
-                <div data-status-vazio style={{ padding: "18px 16px", color: C.textSecondary, fontSize: 14, lineHeight: 1.5 }}>
+                <div data-status-vazio style={{ padding: "18px 16px", color: C.textSecondary, fontSize: 15, lineHeight: 1.5 }}>
                   {carregando || !dados ? "Carregando…" : "Nenhum contato deste número tem status nas últimas 24 horas."}
                 </div>
               )}
@@ -337,7 +463,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
               <button type="button" style={DE_ESCURO} onClick={() => setVendo(null)} aria-label="Fechar este status"><X size={22} /></button>
             </div>
             <div style={{ flex: 1, minHeight: 0, display: "flex", alignItems: "center", justifyContent: "center", position: "relative", padding: "0 6px" }}>
-              <Conteudo key={atual.id} linhaId={telefone.id} s={atual} estreito={estreito} parado={parado} aoPronto={setPronto} aoAcabar={() => andar(1)} />
+              <Conteudo key={atual.id} linhaId={telefone.id} s={atual} estreito={estreito} parado={parado} aoPronto={setPronto} aoAparecer={apareceu} aoAcabar={() => andar(1)} />
               {vendo.i > 0 && <button type="button" onClick={() => andar(-1)} aria-label="Anterior" style={{ ...DE_ESCURO, position: "absolute", left: 10, top: "calc(50% - 22px)", background: "rgba(0,0,0,.55)", borderRadius: "50%" }}><ChevronLeft size={24} /></button>}
               <button type="button" onClick={() => andar(1)} aria-label="Próximo" style={{ ...DE_ESCURO, position: "absolute", right: 10, top: "calc(50% - 22px)", background: "rgba(0,0,0,.55)", borderRadius: "50%" }}><ChevronRight size={24} /></button>
             </div>
@@ -468,7 +594,8 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
         {!direitaAberta && !estreito && (
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 6, background: C.chatBg, color: C.textSecondary, padding: 24, textAlign: "center" }}>
             <div style={{ fontSize: 19, fontWeight: 600, color: C.textPrimary }}>Status dos contatos</div>
-            <div style={{ fontSize: 14 }}>Escolha um contato ao lado. O Zorvin não avisa a ele que você viu.</div>
+            <div data-aviso-do-visto style={{ fontSize: 14, maxWidth: 380, lineHeight: 1.5 }}>{nosDois ? "Escolha um contato ao lado. Como no WhatsApp, ele pode ver que este número viu o status."
+              : "Escolha um contato ao lado. O Zorvin não avisa a ele que você viu."}</div>
           </div>
         )}
 

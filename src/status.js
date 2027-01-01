@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BRIDGE_URL, chamarPonte } from "./ponte.js";
 
 // ============================================================
@@ -15,14 +15,20 @@ import { BRIDGE_URL, chamarPonte } from "./ponte.js";
 //  NÃO HÁ RELÓGIO PERGUNTANDO SOZINHO, de propósito: um painel esquecido
 //  aberto à noite manteria a ponte acordada, e as horas grátis dela são
 //  contadas. A lista é pedida ao trocar de telefone, ao abrir a tela e na
-//  volta à guia, e nunca duas vezes em cinco minutos sem alguém pedir.
+//  volta à guia, e nunca duas vezes em cinco minutos sem alguém pedir. A
+//  exceção é a tela do status ABERTA, e por dez minutos: ver `Status.jsx`.
 //
-//  O QUE JÁ FOI VISTO fica neste navegador: é de cada pessoa, e vence junto
-//  com o status.
+//  O QUE JÁ FOI VISTO (01/01) — "quando eu ver uma atualização de status no
+//  Zorvin, precisa marcar como vista no WhatsApp, e vice e versa". Onde a ponte
+//  diz `visto_no_whatsapp`, quem sabe o que foi visto é ela, e vale para o
+//  número. Onde não diz, o visto fica neste navegador, como antes: é de cada
+//  pessoa, e vence junto com o status.
 // ============================================================
 
 const DURA_MS = 24 * 60 * 60 * 1000;
 const DE_NOVO_MS = 5 * 60 * 1000;
+const VOLTA_MS = 60 * 1000;        // a volta à guia, onde o visto do celular também vale
+const RECEM_VISTO_MS = 60 * 1000;  // o que acabei de ver conta, mesmo que a lista em voo não saiba
 const CHAVE_DOS_VISTOS = "zorvin-status-vistos";
 const ESPERA_DO_ESTADO_MS = 8000;
 const PERGUNTAR_DE_NOVO_MS =
@@ -54,6 +60,12 @@ export function quandoFoi(iso, agora = new Date()) {
   return `${d.toDateString() === agora.toDateString() ? "hoje" : "ontem"} às ${hora}`;
 }
 
+/** "agora", "há 29 min", "há 11h" — como o WhatsApp escreve na lista. */
+export function haQuanto(iso, agora = Date.now()) {
+  const min = Math.floor((agora - new Date(iso).getTime()) / 60000);
+  return min < 1 ? "agora" : min < 60 ? `há ${min} min` : `há ${Math.floor(min / 60)}h`;
+}
+
 /** O que o status é, em poucas palavras: a prévia e a citação da resposta. */
 export function resumoDoStatus(s) {
   const nome = { imagem: "Foto", video: "Vídeo", audio: "Áudio", fechado: "Status" }[s.tipo];
@@ -71,6 +83,41 @@ function guardarVistos(v) {
   try { localStorage.setItem(CHAVE_DOS_VISTOS, JSON.stringify(v)); } catch (_) { /* sem lugar, só esquece */ }
 }
 export const temNovo = (autor, vistos) => autor.status.some((s) => !vistos[s.id]);
+
+// ---- o endereço da foto, do vídeo e do áudio ----
+//
+// PEDIDO UMA VEZ por status, e dividido entre a prévia da lista e o visor. O
+// arquivo vem da Uazapi direto para o navegador; daqui só sai o endereço.
+const enderecos = new Map();   // linha:id -> promessa do endereço
+export function pedirArquivo(linhaId, s) {
+  const chave = `${linhaId}:${s.id}`;
+  if (!enderecos.has(chave)) {
+    const p = s.url ? Promise.resolve(s.url)
+      : chamarPonte(`/status/${encodeURIComponent(linhaId)}/arquivo`, { method: "POST", body: JSON.stringify({ id: s.id }), espera: 60000 }).then((r) => r.url);
+    enderecos.set(chave, p);
+    p.catch(() => { if (enderecos.get(chave) === p) enderecos.delete(chave); });
+  }
+  return enderecos.get(chave);
+}
+/** O endereço não abriu: o próximo pedido vai à ponte. */
+export const esquecerArquivo = (linhaId, s) => enderecos.delete(`${linhaId}:${s.id}`);
+
+// AS PRÉVIAS VÃO DE TRÊS EM TRÊS: cada uma faz a Uazapi buscar o arquivo no
+// WhatsApp, e a tela cheia pediria dez de uma vez. Quem saiu da tela antes da
+// vez não é pedido.
+const filaDePrevias = [];
+let previasNoAr = 0;
+function andarAFila() {
+  while (previasNoAr < 3 && filaDePrevias.length) {
+    const t = filaDePrevias.shift();
+    if (!t.querem()) { t.pronto(null); continue; }
+    previasNoAr++;
+    pedirArquivo(t.linhaId, t.s).catch(() => null).then((url) => { previasNoAr--; t.pronto(url); andarAFila(); });
+  }
+}
+export function pedirPrevia(linhaId, s, querem) {
+  return new Promise((pronto) => { filaDePrevias.push({ linhaId, s, querem, pronto }); andarAFila(); });
+}
 
 // ---- a foto vai menor: um status não precisa dos 12 MB da câmera ----
 function comoDataUrl(blob) {
@@ -128,7 +175,8 @@ const NADA = { linhaId: null, dados: null, erro: "", carregando: false };
 export function useStatus({ linhaId, ativo }) {
   const [ligado, setLigado] = useState(false);
   const [estado, setEstado] = useState(NADA);
-  const [vistos, setVistos] = useState(lerVistos);
+  const [locais, setLocais] = useState(lerVistos);
+  const recentes = useRef(new Map());    // id -> quando o vi aqui (e contei à ponte)
   const pedido = useRef(0);
   const guardados = useRef(new Map());   // linha -> { em, dados }: voltar ao telefone não pergunta de novo
 
@@ -145,15 +193,17 @@ export function useStatus({ linhaId, ativo }) {
   }, [ativo]);
 
   const vale = Boolean(ativo && ligado && linhaId);
-  const carregar = useCallback(async ({ deNovo = false } = {}) => {
+  // `velhoDe`: só pergunta se a lista tem mais do que isso. `calado`: a pergunta
+  // que ninguém fez (a tela aberta se atualizando) não gira o ícone nem dá erro.
+  const carregar = useCallback(async ({ deNovo = false, velhoDe = DE_NOVO_MS, calado = false } = {}) => {
     if (!vale) return;
     const este = ++pedido.current;
     const tem = guardados.current.get(linhaId);
-    if (tem && !deNovo && Date.now() - tem.em < DE_NOVO_MS) {
+    if (tem && !deNovo && Date.now() - tem.em < velhoDe) {
       setEstado({ linhaId, dados: tem.dados, erro: "", carregando: false });
       return;
     }
-    setEstado((e) => (e.linhaId === linhaId ? { ...e, carregando: true, erro: "" } : { ...NADA, linhaId, carregando: true }));
+    setEstado((e) => (e.linhaId !== linhaId ? { ...NADA, linhaId, carregando: true } : calado ? e : { ...e, carregando: true, erro: "" }));
     try {
       const dados = await chamarPonte(`/status/${encodeURIComponent(linhaId)}${deNovo ? "?de_novo=1" : ""}`);
       guardados.current.set(linhaId, { em: Date.now(), dados });
@@ -161,7 +211,7 @@ export function useStatus({ linhaId, ativo }) {
       if (este === pedido.current) setEstado({ linhaId, dados, erro: "", carregando: false });
     } catch (err) {
       if (este === pedido.current) {
-        setEstado((e) => ({ ...e, erro: (err && err.message) || "Não consegui carregar os status.", carregando: false }));
+        setEstado((e) => ({ ...e, erro: calado ? e.erro : (err && err.message) || "Não consegui carregar os status.", carregando: false }));
       }
     }
   }, [vale, linhaId]);
@@ -170,21 +220,43 @@ export function useStatus({ linhaId, ativo }) {
   useEffect(() => {
     if (!vale) return undefined;
     const aoVoltar = () => {
-      if (document.visibilityState === "visible") carregar();
+      if (document.visibilityState !== "visible") return;
+      const tem = guardados.current.get(linhaId);
+      carregar(tem && tem.dados.visto_no_whatsapp ? { velhoDe: VOLTA_MS, calado: true } : {});
     };
     document.addEventListener("visibilitychange", aoVoltar);
     return () => document.removeEventListener("visibilitychange", aoVoltar);
-  }, [vale, carregar]);
+  }, [vale, carregar, linhaId]);
+
+  const doTelefone = estado.linhaId === linhaId ? estado : NADA;
+  const dados = doTelefone.dados;
+  const nosDois = Boolean(dados && dados.visto_no_whatsapp);
 
   const marcarVisto = useCallback((s) => {
-    setVistos((v) => {
-      if (v[s.id]) return v;
+    setLocais((v) => {
+      if (v[s.id]) return nosDois ? { ...v } : v;   // nos dois lados, a tela refaz a conta
       const novo = { ...lerVistos(), [s.id]: new Date(s.em).getTime() + DURA_MS };
       guardarVistos(novo);
       return novo;
     });
-  }, []);
+    if (!nosDois || s.visto || s.tipo === "fechado" || recentes.current.has(s.id)) return;
+    recentes.current.set(s.id, Date.now());
+    const contar = () => chamarPonte(`/status/${encodeURIComponent(linhaId)}/visto`, { method: "POST", body: JSON.stringify({ ids: [s.id] }), espera: 75000 });
+    // A FALHA É TENTADA MAIS UMA VEZ. Se não der, rever o status tenta de novo.
+    contar().catch(() => new Promise((r) => setTimeout(r, 8000)).then(contar))
+      .catch((e) => { recentes.current.delete(s.id); console.error("status visto:", e && e.message); });
+  }, [nosDois, linhaId]);
 
-  const doTelefone = estado.linhaId === linhaId ? estado : NADA;
-  return { ligado: Boolean(ativo && ligado), ...doTelefone, carregar, vistos, marcarVisto };
+  // NOS DOIS LADOS, QUEM DIZ É A PONTE. O que este navegador lembra só vale para
+  // o que acabei de ver e para o que o WhatsApp não entregou (ninguém o marca).
+  const vistos = useMemo(() => {
+    if (!nosDois) return locais;
+    const v = {}, agora = Date.now();
+    for (const s of dados.autores.flatMap((a) => a.status)) {
+      if (s.visto || agora - (recentes.current.get(s.id) || 0) < RECEM_VISTO_MS || (s.tipo === "fechado" && locais[s.id])) v[s.id] = 1;
+    }
+    return v;
+  }, [nosDois, dados, locais]);
+
+  return { ligado: Boolean(ativo && ligado), ...doTelefone, carregar, vistos, marcarVisto, nosDois };
 }
