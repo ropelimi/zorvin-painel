@@ -1,0 +1,17 @@
+# TEMPORÁRIO, só nesta branch: as fotos da tela do status, com dados inventados.
+name: Provas
+on:
+  workflow_dispatch:
+jobs:
+  retratos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm' }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: mkdir -p retratos && ZORVIN_RETRATOS="$PWD/retratos" npm run prova -- o-status-do-whatsapp
+      - if: always()
+        run: for f in retratos/*.jpg; do echo "INICIO $(basename $f)"; base64 -w 4000 "$f" | sed 's/^/B64 /'; echo "FIM"; done
