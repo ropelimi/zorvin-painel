@@ -371,7 +371,7 @@ const GENTE = [
   ok("há o Adicionar status, com a câmera e o lápis", /Adicionar status/.test(txt) && (await tem(page, '[data-o-meu-status] [data-compor="midia"]')) === 1 && (await tem(page, '[data-o-meu-status] [data-compor="texto"]')) === 1);
   ok("cabe na tela", await semLateral(page));
   const altos = await page.locator("[data-status-de]").evaluateAll((b) => b.slice(0, 4).map((x) => x.getBoundingClientRect().height));
-  ok("os anéis não se encostam", altos.every((h) => h >= 76), altos.join());
+  ok("os anéis não se encostam", altos.length === 4 && altos.every((h) => h >= 76), altos.join());
   ok("do vídeo aparece um quadro", await esperar(async () => (await pronta(16)) === "sim"));
   await retrato(page, "12-iphone-lista");
   await page.locator('[data-status-de="5511900000033"]').scrollIntoViewIfNeeded();
