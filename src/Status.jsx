@@ -335,7 +335,9 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
   const redondo = { ...DE_ESCURO, width: 44, height: 44, borderRadius: "50%", background: escuro ? "#1f272c" : C.searchBg, color: C.textPrimary };
   const nomeDaLinha = { display: "block", fontSize: estreito ? 17 : 16, fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
   const subDaLinha = { display: "block", fontSize: estreito ? 15 : 14, color: C.textSecondary, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
-  const daLinha = { display: "flex", alignItems: "center", gap: 16, border: "none", cursor: "pointer", textAlign: "left", padding: "0 0 0 16px", minHeight: 78, background: "transparent", color: C.textPrimary };
+  // `height`, e não `minHeight`: a regra do toque no celular troca o mínimo de
+  // todo botão, e os anéis se encostavam.
+  const daLinha = { display: "flex", alignItems: "center", gap: 16, border: "none", cursor: "pointer", textAlign: "left", padding: "0 0 0 16px", height: 78, boxSizing: "border-box", background: "transparent", color: C.textPrimary };
 
   const linha = (a, i, todas) => {
     const s = a.status[a.status.length - 1];
@@ -418,10 +420,10 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
               )}
               {autores.length > 0 && (
                 <div style={{ position: "relative", margin: "2px 16px 12px" }}>
-                  <Search size={19} color={C.textSecondary} aria-hidden="true" style={{ position: "absolute", left: 12, top: 13 }} />
+                  <Search size={19} color={C.textSecondary} aria-hidden="true" style={{ position: "absolute", left: 12, top: "calc(50% - 10px)" }} />
                   {/* 16px NO CELULAR: abaixo disso o iPhone aproxima a tela ao tocar. */}
                   <input data-procurar-status type="search" value={procura} onChange={(e) => setProcura(e.target.value)} placeholder="Pesquisar" aria-label="Pesquisar um contato nos status"
-                         style={{ width: "100%", boxSizing: "border-box", minHeight: 44, border: "none", borderRadius: 11, background: escuro ? "#1f272c" : C.searchBg, color: C.textPrimary, padding: "0 12px 0 42px", fontSize: 16 }} />
+                         style={{ width: "100%", boxSizing: "border-box", height: 44, border: "none", borderRadius: 11, background: escuro ? "#1f272c" : C.searchBg, color: C.textPrimary, padding: "0 12px 0 42px", fontSize: 16 }} />
                 </div>
               )}
               {!termo && oMeu}
