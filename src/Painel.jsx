@@ -1953,7 +1953,9 @@ function iniciaisDe(nome) {
   const palavras = cru.split(/\s+/).filter((p) => /\p{L}/u.test(p) && !TRATAMENTOS.test(p));
   const nucleo = palavras.filter((p) => !PARTICULAS.test(p));
   if (!nucleo.length) return cru.charAt(0).toUpperCase();
-  return (nucleo[0].charAt(0) + (nucleo[1] ? nucleo[1].charAt(0) : "")).toUpperCase();
+  // O PARÊNTESE NÃO É INICIAL (01/01): "Helena (vizinha Bia)" dava "H(".
+  const letra = (p) => p.replace(/^[^\p{L}\p{N}]+/u, "").charAt(0);
+  return (letra(nucleo[0]) + (nucleo[1] ? letra(nucleo[1]) : "")).toUpperCase();
 }
 
 function Avatar({ nome, size = 40, foto }) {

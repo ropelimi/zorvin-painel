@@ -3976,17 +3976,28 @@ WhatsApp"). Aqui: `src/status.js` (os dados) e `src/Status.jsx` (a tela).
 |---|---|
 | barra lateral (`data-abrir-status`) | o ícone, com um ponto verde quando há status que esta pessoa não viu. Só com a ponte dizendo que tem o recurso (`/status/estado`), e nunca para a fila restrita nem num telefone desativado |
 | a foto na lista de conversas (`data-ver-status-de`) | o anel verde de quem tem status não visto. O clique abre o status; visto, a foto volta a ser parte da linha |
-| a tela | Meu status, Recentes e Já vistos; o visor passa sozinho em 6 s, com pausa, setas e resposta |
+| a tela | o desenho do WhatsApp (01/01): Pesquisar, Adicionar status (ou Meu status) com a câmera e o lápis, Atualizações recentes e Atualizações vistas; o visor passa sozinho em 6 s, com pausa, setas e resposta |
 | responder | é uma mensagem na conversa do contato, citando o status (`responder_id_uazapi`), e a conversa abre |
 | postar (só quem a ponte disser `posso_postar`) | texto com cor e letra, foto ou vídeo até 10 MB, para todos ou para os escolhidos, sempre com confirmação |
 
-- **Não há relógio perguntando sozinho**: um painel esquecido aberto manteria a
+- **Não há relógio perguntando sozinho** (fora a tela do status aberta, acima): um painel esquecido aberto manteria a
   ponte acordada, e as horas grátis dela são contadas. A lista é pedida ao
   trocar de telefone, ao abrir a tela e na volta à guia, no máximo uma vez a
   cada cinco minutos por telefone; o botão de atualizar pergunta na hora;
-- **a foto e o vídeo vêm da Uazapi direto para o navegador**, só ao abrir;
-- **o que foi visto mora no navegador** (`zorvin-status-vistos`), e vence em 24
-  horas: noutro computador, aparece como novo;
+- **a foto e o vídeo vêm da Uazapi direto para o navegador**, e nunca do
+  Supabase: a da linha que aparece na lista (a prévia) e a do status aberto;
+- **a prévia é o último status do contato, dentro do anel** (`Previa`, pedido de
+  01/01: *"está faltando a pré visualização"*). Três pedidos por vez, só das
+  linhas à vista; do vídeo, só o começo. Enquanto não chega, e se não vier,
+  aparece a foto ou a inicial do contato. O endereço é dividido com o visor;
+- **o visto** (01/01: *"quando eu ver uma atualização de status no Zorvin,
+  precisa marcar como vista no WhatsApp, e vice e versa"*): onde a ponte diz
+  `visto_no_whatsapp`, ela é quem sabe, e vale para o número, para todos os que
+  atendem por ele. O que APARECEU é contado a ela (`/visto`); a foto que não
+  abriu e o que o WhatsApp não entregou, não. Com a tela aberta, a lista se
+  relê a cada 20 segundos, por dez minutos desde o último gesto;
+- **onde a ponte não diz**, o visto mora no navegador (`zorvin-status-vistos`),
+  como antes, e noutro computador aparece como novo;
 - **a foto postada é reduzida aqui** (até 1920 pontos, em JPG);
 - **a dúvida da Uazapi não é repetida sozinha**: seria o status duas vezes;
 - **as cores são aproximadas**: a documentação dá o nome, e não o tom.
