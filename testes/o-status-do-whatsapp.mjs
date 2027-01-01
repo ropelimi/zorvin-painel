@@ -86,7 +86,7 @@ async function abrir({ estado = { status: 200, corpo: { ok: true, ligado: true, 
     if (/^\/status\/[^/]+$/.test(caminho)) return dar({ corpo: req.method() === "GET" ? dados : { ok: true, id: "N1", recebem: 42, ficaram_de_fora: 0 } });
     return dar({ corpo: {} });
   });
-  await page.route("https://arquivo.invalido/**", (rota) => (rota.request().url().endsWith(".svg")
+  await page.route("https://arquivo.invalido/**", (rota) => (rota.request().url().includes("filme.webm") ? rota.fulfill({ status: 200, contentType: "video/webm", body: VIDEO }) : rota.request().url().endsWith(".svg")
     ? rota.fulfill({ status: 200, contentType: "image/svg+xml", body: fotoDe(rota.request().url()) }) : rota.fulfill({ status: 404, body: "" })));
   await page.goto(ENDERECO);
   await page.waitForSelector("[data-conversa-nome]");
@@ -325,6 +325,23 @@ console.log("\n9. No celular de 360");
 
 console.log("\n10. As prévias e a lista como a do WhatsApp");
 const pessoa = (n, nome, status) => ({ chave: `55119000000${n}`, numero: `55119000000${n}`, nome, foto: null, contato_id: null, status });
+// Um vídeo inventado, gravado aqui mesmo pelo navegador.
+const VIDEO = await (async () => {
+  const p = await nav.newPage();
+  const b64 = await p.evaluate(async () => {
+    const t = document.createElement("canvas"); t.width = 180; t.height = 320;
+    const c = t.getContext("2d"); let n = 0;
+    const pinta = setInterval(() => { c.fillStyle = `hsl(${200 + n}, 70%, 45%)`; c.fillRect(0, 0, 180, 320); c.fillStyle = "#ffe08a"; c.fillRect(40 + n, 120, 70, 70); n += 3; }, 40);
+    const g = new MediaRecorder(t.captureStream(25), { mimeType: "video/webm" }), partes = [];
+    g.ondataavailable = (e) => partes.push(e.data);
+    g.start(); await new Promise((r) => setTimeout(r, 900));
+    await new Promise((r) => { g.onstop = r; g.stop(); }); clearInterval(pinta);
+    const b = new Uint8Array(await new Blob(partes).arrayBuffer()); let s = ""; for (const x of b) s += String.fromCharCode(x);
+    return btoa(s);
+  });
+  await p.close();
+  return Buffer.from(b64, "base64");
+})();
 const GENTE = [
   pessoa(10, "Priscila (esposa Ewerton)", [s("P1", "fechado", "", 0.05)]),
   pessoa(11, "Marina Prado", [s("P2", "texto", "Oi", 5), s("P3", "imagem", "A vista daqui", 0.49)]),
@@ -336,7 +353,8 @@ const GENTE = [
   ...Array.from({ length: 14 }, (_, i) => pessoa(20 + i, `Contato ${String.fromCharCode(65 + i)}`, [s(`L${i}`, "imagem", "", 8 + i)])),
 ];
 {
-  const ponte = (m, c, corpo) => (c.endsWith("/arquivo") && corpo.id === "P6" ? { corpo: { ok: true, url: "https://arquivo.invalido/sumiu.jpg" } } : null);
+  const ponte = (m, c, corpo) => (c.endsWith("/arquivo") && corpo.id === "P6" ? { corpo: { ok: true, url: "https://arquivo.invalido/sumiu.jpg" } }
+    : c.endsWith("/arquivo") && corpo.id === "P7" ? { corpo: { ok: true, url: "https://arquivo.invalido/filme.webm" } } : null);
   const { ctx, page, pedidos, estouros } = await abrir({ largura: 390, altura: 844, escala: 2, dados: { ...lista(), autores: GENTE }, ponte, escuro: true });
   await abrirATelaDoStatus(page);
   const previa = (k) => page.locator(`[data-status-de="55119000000${k}"] [data-previa]`);
@@ -352,6 +370,9 @@ const GENTE = [
   ok("o tempo é dito como no WhatsApp", /há 29 min/.test(txt) && /há 2h/.test(txt) && !/hoje às/.test(txt), txt.slice(0, 300));
   ok("há o Adicionar status, com a câmera e o lápis", /Adicionar status/.test(txt) && (await tem(page, '[data-o-meu-status] [data-compor="midia"]')) === 1 && (await tem(page, '[data-o-meu-status] [data-compor="texto"]')) === 1);
   ok("cabe na tela", await semLateral(page));
+  const altos = await page.locator("[data-status-de]").evaluateAll((b) => b.slice(0, 4).map((x) => x.getBoundingClientRect().height));
+  ok("os anéis não se encostam", altos.every((h) => h >= 76), altos.join());
+  ok("do vídeo aparece um quadro", await esperar(async () => (await pronta(16)) === "sim"));
   await retrato(page, "12-iphone-lista");
   await page.locator('[data-status-de="5511900000033"]').scrollIntoViewIfNeeded();
   ok("rolou até o fim: aí a última é pedida", await esperar(() => pedidas().includes("L13")));
@@ -375,7 +396,7 @@ console.log("\n11. O visto vale no Zorvin e no WhatsApp");
   const naPonte = new Set(["P7"]);
   const ponte = (m, c, corpo) => {
     if (c.endsWith("/visto")) { for (const id of corpo.ids) naPonte.add(id); return { corpo: { ok: true, marcou: corpo.ids.length } }; }
-    if (c.endsWith("/arquivo") && corpo.id === "P6") return { corpo: { ok: true, url: "https://arquivo.invalido/sumiu.jpg" } };
+    if (c.endsWith("/arquivo") && ["P6", "P7"].includes(corpo.id)) return { corpo: { ok: true, url: `https://arquivo.invalido/${corpo.id === "P6" ? "sumiu.jpg" : "filme.webm"}` } };
     if (m === "GET" && /^\/status\/a/.test(c)) {
       return { corpo: { ...lista(), visto_no_whatsapp: true, autores: GENTE.slice(0, 7).map((a) => ({ ...a, status: a.status.map((x) => (naPonte.has(x.id) ? { ...x, visto: true } : x)) })) } };
     }
@@ -428,7 +449,7 @@ console.log("\n11. O visto vale no Zorvin e no WhatsApp");
   const f = await abrir({ ponte: (m, c, corpo) => (c.endsWith("/visto") && ++vez === 1 ? { status: 502, corpo: { ok: false, erro: "x" } } : ponte(m, c, corpo)) });
   await abrirATelaDoStatus(f.page);
   await clicar(f.page, '[data-status-de="5511900000013"]');
-  await clicar(f.page, '[data-status-de="5511900000011"]');
+  await clicar(f.page, '[data-status-de="5511900000014"]');
   ok("a falha do visto é tentada de novo", await esperar(() => vez >= 2, 12000), String(vez));
   await f.ctx.close();
 }
