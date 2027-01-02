@@ -255,7 +255,7 @@ export default function Status({ C, estreito, telefone, status, abrirEm, Avatar,
     const t = resposta.trim();
     if (!t || ocupado) return;
     setOcupado(true); setFalha("");
-    const motivo = await aoResponder(autor, atual, t, resumoDoStatus(atual));
+    const motivo = await aoResponder(autor, atual, t);
     if (!montado.current) return;
     setOcupado(false);
     if (motivo) setFalha(motivo);

@@ -58,6 +58,8 @@ let FILA_SEM_A_MARCA_MELHORADA = false;
 // O BANCO SEM O 093 da ponte não guarda quem a mensagem marca: a mensagem sai
 // sem as menções (o "@Nome" fica como texto), e a assinatura continua.
 let FILA_SEM_MENCOES = false;
+// E o sem o 104 não sabe que a resposta cita um status (02/01).
+let FILA_SEM_O_STATUS = false;
 // E EM `contatos` (auditoria de 27/10): o nome que a agenda grava vai também
 // para `nome_zorvin`, e numa base sem essa coluna ela é tirada do pedido uma
 // vez só nesta sessão — ver `gravarNomeDaAgenda`.
@@ -151,6 +153,7 @@ import { tipoDoAnexo, caminhoDoAnexoDaRapida, semAColunaDoAnexo, nomeDoAnexo, an
 import { caminhoDoAnexoDaNota, CACHE_DO_ANEXO_DA_NOTA, FRASE_DA_NOTA_SEM_ANEXO } from "./anexoNaNota.js";
 import KanbanDaSituacao from "./KanbanDaSituacao.jsx";
 import Status from "./Status.jsx";
+import CitacaoDeStatus, { previaDoStatus } from "./CitacaoDeStatus.jsx";
 import { useStatus, temNovo } from "./status.js";
 import { useFilaRestrita, comArtigo } from "./filaRestrita.js";
 import { podeSerEscolhida, quemSaiuNoFim, saiuDoEscritorio, semAColunaAtivoDaEquipe } from "./quemSaiu.js";
@@ -3514,7 +3517,11 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                   ? () => { setReagindo(null); setReagindoTudo(false); window.open(m.midia_url, "_blank", "noopener"); }
                   : null} />
             )}
-            {m.resposta_previa && (() => {
+            {m.resposta_status && (
+              <CitacaoDeStatus C={C} m={m} saida={saida}
+                autor={m.resposta_autor === "advogado" ? "Você" : (nomeDoContato(conversa.contato) || "Contato")} />
+            )}
+            {m.resposta_previa && !m.resposta_status && (() => {
               // ------------------------------------------------------------
               //  A CITAÇÃO LEVA ATÉ A MENSAGEM CITADA — quando há para onde ir.
               //
@@ -8452,7 +8459,7 @@ export default function Painel({ sessao }) {
    *  contato, citando o status — o que o WhatsApp faz. Devolve a frase do que
    *  falhou, e o texto fica no campo; deu certo, abre a conversa, que é onde
    *  se vê se a mensagem saiu. */
-  async function responderAoStatus(autor, s, texto, resumo) {
+  async function responderAoStatus(autor, s, texto) {
     const adv = advogadoId;
     let cont = await contatoExistente(autor.numero);
     if (cont && cont.falhou) return comOCodigo("Não consegui procurar este contato.", cont.falhou, "responder ao status");
@@ -8468,7 +8475,7 @@ export default function Painel({ sessao }) {
     const { error } = await inserirNaFila({
       conversa_id: conv.id, texto, status: "pendente",
       enviado_por: meuNome, enviado_por_id: meuId, enviado_por_foto: minhaFoto,
-      responder_id_uazapi: s.id, resposta_previa: `Status: ${resumo}`.replace("Status: Status", "Status"), resposta_autor: "contato",
+      responder_id_uazapi: s.id, resposta_previa: previaDoStatus(s), resposta_autor: "contato", resposta_status: true,
     });
     if (error) return comOCodigo("Não consegui enviar a resposta.", error, "responder ao status");
     marcarLida(conv.id);
@@ -12622,7 +12629,15 @@ export default function Painel({ sessao }) {
       payload = { ...payload };
       delete payload.sugestao_quazar;
     }
+    // BANCO SEM O 104 da ponte: a resposta vai, e a citação diz "Status: …".
+    const semOStatus = ({ resposta_status: _, ...p }) => ({ ...p, resposta_previa: `Status: ${p.resposta_previa}` });
+    if (payload && payload.resposta_status && FILA_SEM_O_STATUS) payload = semOStatus(payload);
     let { error } = await supabase.from("fila_envio").insert(payload);
+    if (error && payload && payload.resposta_status && /resposta_status/i.test(error.message || "")) {
+      FILA_SEM_O_STATUS = true;
+      payload = semOStatus(payload);
+      ({ error } = await supabase.from("fila_envio").insert(payload));
+    }
     // BANCO SEM O 063: a marca existe e recusa 'melhorada' (23514). Sai só
     // ela, e a mensagem vai assim mesmo — a mensagem do cliente vale mais do
     // que a marca. As marcas do "Sugerir resposta" continuam.
