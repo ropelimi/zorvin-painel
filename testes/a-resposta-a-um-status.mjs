@@ -119,7 +119,7 @@ console.log("\n1. O status na conversa, no computador");
   ok("texto: o que estava escrito, sem miniatura", e("rs-texto", "Você • Status", "Abrimos no sábado, às 10h", null), JSON.stringify(c["rs-texto"]));
   ok("a nossa resposta ao status do contato leva o nome dele", e("rs-dela", "Marina Prado • Status", "Status", MINI_B), JSON.stringify(c["rs-dela"]).slice(0, 300));
   ok("a miniatura de fora não é desenhada", e("rs-estranha", "Você • Status", "Status", null), JSON.stringify(c["rs-estranha"]));
-  ok("nenhuma delas é botão", ["rs-video", "rs-foto", "rs-texto", "rs-dela"].every((i) => c[i].tag === "DIV" && !c[i].leva));
+  ok("nenhuma delas é botão", ["rs-video", "rs-foto", "rs-texto", "rs-dela"].filter((i) => c[i] && c[i].tag === "DIV" && !c[i].leva).length === 4);
   const comum = c["rs-comum"];
   ok("a citação comum continua como era, e leva à mensagem", comum && !comum.status && comum.tag === "BUTTON" && comum.leva === "uz-rs-nossa" && comum.tudo === "VocêObrigado! Um ótimo ano para você também" && !comum.mini, JSON.stringify(comum));
   ok("quem não cita nada não ganha citação", c["rs-nossa"] === null);
