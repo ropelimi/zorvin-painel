@@ -11,8 +11,9 @@
 //  aqui, na hora de mostrar: por isso vale nas mensagens antigas, e uma troca
 //  de nome também. Nada do que está gravado muda.
 //
-//  VALE ONDE HÁ O CRM (`temCrm`): é ele que traz os nomes salvos no celular.
-//  Nas outras instalações nada muda, e nada é perguntado ao banco.
+//  VALE COM O CRM, que traz os nomes salvos no celular, E COM O VANTORO ("Na
+//  Canaverde também"), onde o nome é o do cadastro ou o escrito no Zorvin. Nas
+//  outras instalações nada muda, e nada é perguntado ao banco.
 // ============================================================
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./supabase.js";

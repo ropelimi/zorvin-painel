@@ -5,8 +5,8 @@
 // perfil do WhatsApp do contato".
 //
 // A mensagem de grupo guarda o nome do perfil e o número de quem escreveu; o
-// nome salvo é buscado na hora de mostrar. Vale onde há o CRM; nas outras
-// instalações nada muda, e a última cena guarda isso.
+// nome salvo é buscado na hora de mostrar. Vale com o CRM e com o
+// Vantoro; nas outras instalações nada muda, e a última cena guarda isso.
 // `ZORVIN_RETRATOS=pasta` guarda uma foto de cada tela.
 import { abrirNavegador, ENDERECO } from "./navegador.mjs";
 
@@ -164,14 +164,28 @@ console.log("\nNo celular");
   await ctx.close();
 }
 
-console.log("\nSem o CRM, tudo como antes");
-for (const [nome, opcoes] of [["com o Vantoro", { crm: true, vantoro: true }], ["sem o CRM", { crm: false }]]) {
-  const { ctx, page, estouros } = await abrir(opcoes);
+console.log("\nCom o Vantoro, o nome do cadastro ou o escrito no Zorvin");
+{
+  // `contatos.nome` ali é o do perfil, e não um nome salvo: não conta.
+  const contatos = SEMENTE.contatos.map((c) => ({ ...c, nome: "nome do WhatsApp", vantoro_nome: c.id === "ng1" ? "ZULEICA DO CADASTRO" : null, nome_zorvin: c.id === "ng2" ? "Juliana da Equipe" : null }));
+  const { ctx, page, estouros } = await abrir({ crm: false, vantoro: true, mais: { contatos } });
+  await abrirGrupo(page);
+  ok("o nome do cadastro, na mensagem e no @", /ZULEICA DO CADASTRO/.test(await bolha(page, 1)) && /@ZULEICA DO CADASTRO/.test(await bolha(page, 2)), await bolha(page, 2));
+  ok("o escrito no Zorvin, na mensagem e na citação", /Juliana da Equipe/.test(await bolha(page, 2)) && /^Juliana da Equipe/.test(await citacao(page, 3)), await citacao(page, 3));
+  const b6 = await bolha(page, 6);
+  ok("sem nenhum dos dois, o do perfil da mensagem", /Repetido/.test(b6) && !/nome do WhatsApp/.test(b6), b6);
+  ok("sem erro na página", estouros.length === 0, estouros.join(" | "));
+  await ctx.close();
+}
+
+console.log("\nSem o CRM e sem o Vantoro, tudo como antes");
+{
+  const { ctx, page, estouros } = await abrir({ crm: false });
   await abrirGrupo(page);
   const b2 = await bolha(page, 2);
-  ok(`${nome}: o nome do perfil, como veio`, /Ju 🌻/.test(b2) && /@padariaexemplo22/.test(b2) && /perfil de antes/.test(await bolha(page, 1)), b2);
-  ok(`${nome}: a citação, como era`, /^Você/.test(await citacao(page, 3)), await citacao(page, 3));
-  ok(`${nome}: sem erro na página`, estouros.length === 0, estouros.join(" | "));
+  ok("o nome do perfil, como veio", /Ju 🌻/.test(b2) && /@padariaexemplo22/.test(b2) && /perfil de antes/.test(await bolha(page, 1)), b2);
+  ok("a citação, como era", /^Você/.test(await citacao(page, 3)), await citacao(page, 3));
+  ok("sem erro na página", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
 }
 
