@@ -15,3 +15,20 @@ jobs:
       - run: mkdir -p retratos && ZORVIN_RETRATOS="$PWD/retratos" npm run prova -- a-resposta-a-um-status
       - if: always()
         run: for f in retratos/*.jpg; do echo "INICIO $(basename $f)"; base64 -w 4000 "$f" | sed 's/^/B64 /'; echo "FIM"; done
+  relogio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22', cache: 'npm' }
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          sudo timedatectl set-ntp false || true
+          sudo date -u -s "2026-12-30 14:20:00"; date
+      - run: npm run prova -- a-jornada-da-equipe
+      - run: npm run prova -- provas-que-reprovam
+        if: always()
+      - run: npm run prova -- o-status-do-whatsapp
+        if: always()
