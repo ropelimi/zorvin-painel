@@ -25,6 +25,56 @@ export const FALHAS_QUE_PARAM = 3;
 
 export const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Finaliza as conversas `convs`, em blocos. Devolve `{ finalizadas, escreveram,
+ *  falharam, erro }`.
+ *
+ *  CADA UMA É RELIDA ANTES: pela regra do banco, a mensagem com data de antes do
+ *  clique não reabre a conversa, e a do cliente que escreveu enquanto alguém
+ *  escolhia seria coberta pela finalização, sem ninguém ler. Essa fica de fora.
+ *  A que o colega já finalizou não ganha um segundo registro.
+ *
+ *  E RELIDA DEPOIS, porque quem finaliza é o gatilho do registro: a tela diz o
+ *  que o banco fez, e não o que se esperava. */
+export async function finalizarNoBanco(convs, linhasDe, aoAndar) {
+  const finalizadas = [], escreveram = [], falharam = [];
+  const hora = (v) => (v ? new Date(v).getTime() : 0);
+  let erro = null;
+  for (let i = 0; i < convs.length; i += BLOCO) {
+    if (i) await esperar(PAUSA_ENTRE_BLOCOS_MS);
+    const bloco = convs.slice(i, i + BLOCO);
+    const ids = bloco.map((c) => c.id);
+    const antes = await supabase.from("conversas").select("id, situacao, ultima_atividade").in("id", ids);
+    if (antes.error) { erro = antes.error; falharam.push(...ids); continue; }
+    const doBanco = new Map((antes.data || []).map((l) => [String(l.id), l]));
+    const vao = [], conferir = [];
+    for (const c of bloco) {
+      const l = doBanco.get(String(c.id));
+      if (!l) falharam.push(c.id);
+      else if (l.situacao === "finalizado") conferir.push(c.id);
+      else if (hora(l.ultima_atividade) > hora(c.ultima_atividade)) escreveram.push(c.id);
+      else { vao.push(c); conferir.push(c.id); }
+    }
+    if (vao.length) {
+      const r = await supabase.from("zorvin_tratamentos").insert(vao.flatMap(linhasDe)).select("id");
+      if (r.error || naoGravouNada(r)) {
+        erro = r.error || erro;
+        for (const c of vao) { falharam.push(c.id); conferir.splice(conferir.indexOf(c.id), 1); }
+      }
+    }
+    if (conferir.length) {
+      const depois = await supabase.from("conversas")
+        .select("id, situacao, protocolo, esperando_desde, tratada_em").in("id", conferir);
+      if (depois.error) erro = depois.error;
+      const linhas = (depois.data || []).filter((l) => l.situacao === "finalizado");
+      finalizadas.push(...linhas.map((l) => l.id));
+      const sim = new Set(linhas.map((l) => String(l.id)));
+      falharam.push(...conferir.filter((id) => !sim.has(String(id))));
+      aoAndar(linhas, Math.min(i + BLOCO, convs.length));
+    } else aoAndar([], Math.min(i + BLOCO, convs.length));
+  }
+  return { finalizadas, escreveram, falharam, erro };
+}
+
 /** Zera o selo das conversas `ids`. Devolve `{ marcadas, falharam, erro }`.
  *
  *  ZERO LINHAS TEM DUAS CAUSAS: o colega marcou antes (o recorte leva

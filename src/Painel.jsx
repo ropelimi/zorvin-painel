@@ -11736,6 +11736,24 @@ export default function Painel({ sessao }) {
       for (const mudar of [setConversas, setExtras, setExtrasEtiqueta, setExtrasQuem, setExtrasGrupo, setExtrasMarcadas]) mudar(zerar);
     },
     aoTerminar: () => { carregarNaoLidasPorAdv(); agendarContagemDasAbas(); },
+    // FINALIZAR VÁRIAS (02/01): o mesmo registro do "Finalizar" da conversa, e
+    // só onde ela o tem. O assunto é pedido onde a conversa o pede.
+    finalizacao: {
+      pode: temTratada === true && temAssuntos === true && temSituacao === true,
+      pedeAssunto: voc.pedeAssunto !== false,
+      aoAbrirAJanela: () => { if (!voc.leu) palavrasMudaram(); if (erroAssuntos) carregarAssuntos(); },
+      linhas: (c, assuntosMarcados, descricao) => linhasDoTratamento(c, assuntosMarcados, descricao),
+      aoFinalizar: (linhas) => {
+        const por = new Map(linhas.map((l) => [String(l.id), l]));
+        const mudar = (prev) => prev.map((c) => (por.has(String(c.id)) ? { ...c, ...por.get(String(c.id)) } : c));
+        for (const l of linhas) aplicarSituacao(l.id, l);
+        for (const trocar of [setExtras, setExtrasEtiqueta, setExtrasQuem, setExtrasGrupo, setExtrasMarcadas]) trocar(mudar);
+      },
+      aoTerminar: (convs) => {
+        contarAbas(advogadoIdRef.current);
+        if (convs.some((c) => c.id === conversaId)) { relerMarcosRef.current(conversaId); releTratadosDoHistorico(conversaId); }
+      },
+    },
   });
   const sairDaSelecao = emMassa.fechar;
   useEffect(() => { sairDaSelecao(); },
@@ -12198,6 +12216,7 @@ export default function Painel({ sessao }) {
       // AS DUAS JANELAS QUE FALTAVAM NA ESCADA (auditoria de 07/10): com elas
       // abertas o Esc descia até o fim e FECHAVA A CONVERSA lá atrás.
       if (jaTratei) { if (!trateiOcupado) { setJaTratei(null); setTrateiErro(""); } return; }
+      if (emMassa.finalizar && emMassa.finalizar.passo !== "andando") { emMassa.desistirDeFinalizar(); return; }
       // E A DO "REABRIR" (script 028), pela mesma razão.
       if (reabrindo) { if (!reabrirOcupado) { setReabrindo(null); setReabrirErro(""); } return; }
       if (escolhaTelefone) { setEscolhaTelefone(null); return; }
@@ -12279,7 +12298,7 @@ export default function Painel({ sessao }) {
     }
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, statusAberto, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota, emMassa.ativa]);
+  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, statusAberto, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota, emMassa.ativa, emMassa.finalizar]);
 
   // Clicar fora fecha o seletor de emoji, o de advogado e as mensagens rápidas.
   useEffect(() => {
@@ -24212,6 +24231,16 @@ export default function Painel({ sessao }) {
                   erro={trateiErro}
                   aoConfirmar={confirmarJaTratei}
                   aoFechar={() => { if (!trateiOcupado) { setJaTratei(null); setTrateiErro(""); } }} />
+      )}
+
+      {/* A MESMA JANELA, PARA VÁRIAS (02/01). */}
+      {emMassa.finalizar && (emMassa.finalizar.passo === "janela" || emMassa.finalizar.daJanela) && (
+        <JaTratei C={C} estreito={estreito} finalizar lote={emMassa.finalizar.convs.length} feitas={emMassa.finalizar.feitas}
+                  nome={emMassa.finalizar.convs.map((c) => nomeDoContato(c.contato)).join(", ")} dias={0}
+                  protocolo={emMassa.finalizar.convs.length === 1 ? emMassa.finalizar.convs[0].protocolo || null : null}
+                  assuntos={assuntos} erroDosAssuntos={erroAssuntos}
+                  ocupado={emMassa.finalizar.passo === "andando"} erro=""
+                  aoConfirmar={emMassa.confirmarFinalizar} aoFechar={emMassa.desistirDeFinalizar} />
       )}
 
       {/* A JANELA DO "REABRIR" (script 028). Quem finalizou e quando sai do

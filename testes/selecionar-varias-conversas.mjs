@@ -189,7 +189,7 @@ console.log("\n3. No celular, segurando o dedo");
   ok("o toque marca as outras", (await t.quantas()) === 4);
   const alvos = await t.page.evaluate(() => [...document.querySelectorAll("[data-barra-da-selecao] button")].map((b) => b.getBoundingClientRect())
     .map((r) => ({ alto: r.height, dentro: r.left >= -1 && r.right <= innerWidth + 1 })));
-  ok("os três botões cabem na tela, com alvo de dedo", alvos.length === 3 && alvos.filter((r) => r.alto >= 40 && r.dentro).length === 3, JSON.stringify(alvos));
+  ok("os quatro botões cabem na tela, com alvo de dedo", alvos.length === 4 && alvos.filter((r) => r.alto >= 40 && r.dentro).length === 4, JSON.stringify(alvos));
   await t.foto("Selecionando no celular");
   await t.page.locator("[data-marcar-selecionadas]").tap();
   ok("marca as quatro", (await t.saiu()) && (await t.ate(() => t.chamadas.length === 4)), JSON.stringify(t.chamadas));
