@@ -18,4 +18,8 @@ jobs:
       - if: always()
         run: npm run prova -- a-citacao-leva-a-mensagem
       - if: always()
+        run: npm run prova -- a-resposta-a-um-status
+      - if: always()
+        run: npm run prova -- selecionar-varias-conversas
+      - if: always()
         run: for f in retratos/*.jpg; do echo "INICIO $(basename $f)"; base64 -w 4000 "$f" | sed 's/^/B64 /'; echo "FIM"; done
