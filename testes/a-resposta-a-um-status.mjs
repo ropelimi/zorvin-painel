@@ -61,7 +61,7 @@ const MENSAGENS = [
 const SEMENTE = {
   contatos: [{ id: "contato-do-status", nome: "Marina Prado", numero: "5511900000000" }],
   conversas: [{ id: CONVERSA, advogado_id: LINHA, contato_id: "contato-do-status", contato: { id: "contato-do-status", nome: "Marina Prado", numero: "5511900000000", foto_url: null },
-                situacao: "em_atendimento", nao_lidas: 0, ultima_mensagem: "E esta aqui?", ultima_atividade: ha(0), fixada: false, arquivada: false }],
+                situacao: "aberto", nao_lidas: 0, ultima_mensagem: "E esta aqui?", ultima_atividade: ha(0), fixada: false, arquivada: false }],
   mensagens: MENSAGENS,
 };
 const LISTA = { ok: true, posso_postar: false, telefone: { id: "a1", nome: "Telefone", numero: "5511900000009" }, meus: [],
