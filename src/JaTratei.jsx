@@ -55,7 +55,7 @@ import { DIAS_DO_VERMELHO } from "./espera.js";
 const TETO_DA_DESCRICAO = 500;
 
 export function JaTratei({ C, estreito, nome, dias, esperando = true, finalizar = false, protocolo = null,
-                           assuntos, erroDosAssuntos = "", ocupado, erro, aoConfirmar, aoFechar }) {
+                           assuntos, erroDosAssuntos = "", ocupado, erro, aoConfirmar, aoFechar, lote = 0, feitas = 0 }) {
   const [escolhidos, setEscolhidos] = useState([]);
   const [descricao, setDescricao] = useState("");
 
@@ -92,7 +92,7 @@ export function JaTratei({ C, estreito, nome, dias, esperando = true, finalizar 
           {finalizar ? <CircleCheck size={18} color={C.green} /> : <ListChecks size={18} color={C.green} />}
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: 15, fontWeight: 700 }}>
-              {finalizar ? "Finalizar" : "Já tratei"}
+              {lote > 1 ? `Finalizar ${lote} conversas` : finalizar ? "Finalizar" : "Já tratei"}
             </div>
             <div style={{ fontSize: 12.5, color: C.textSecondary, overflow: "hidden",
                           textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -117,7 +117,11 @@ export function JaTratei({ C, estreito, nome, dias, esperando = true, finalizar 
         <div style={{ padding: "12px 16px", fontSize: 12.5, color: C.textSecondary, lineHeight: 1.5 }}>
           {/* SÓ PROMETE TIRAR DA FILA QUEM ESTÁ NELA. Na conversa respondida
               o "Já tratei" só registra, e a frase diz isso. */}
-          {finalizar
+          {/* VÁRIAS DE UMA VEZ (02/01): o mesmo assunto vale para todas. */}
+          {lote > 1
+            ? <>Finaliza as {lote} <b>sem mandar mensagem</b>, e o assunto marcado vale para todas. A de quem escrever de novo
+                volta para “{NOME_DA_SITUACAO.aberto}” com um protocolo novo.</>
+            : finalizar
             ? <>Finaliza o atendimento <b>sem mandar mensagem</b>: a conversa vai para “{NOME_DA_SITUACAO.finalizado}”. Marque
                 o que foi tratado. Se o cliente escrever de novo, ela volta para “{NOME_DA_SITUACAO.aberto}” com um protocolo novo.</>
             : esperando
@@ -209,8 +213,8 @@ export function JaTratei({ C, estreito, nome, dias, esperando = true, finalizar 
                            display: "inline-flex", alignItems: "center", gap: 6,
                            minHeight: estreito ? 40 : undefined }}>
             {ocupado ? <Loader2 size={14} className="zv-girando" /> : null}
-            {ocupado ? (finalizar ? "Finalizando…" : esperando ? "Tirando da fila…" : "Registrando…")
-              : finalizar ? "Finalizar" : "Confirmar"}
+            {ocupado ? (lote > 1 ? `Finalizando ${feitas} de ${lote}…` : finalizar ? "Finalizando…" : esperando ? "Tirando da fila…" : "Registrando…")
+              : lote > 1 ? `Finalizar as ${lote}` : finalizar ? "Finalizar" : "Confirmar"}
           </button>
         </div>
         {nenhum && ativos.length > 0 && (

@@ -14113,6 +14113,20 @@ conversa, várias ao mesmo tempo, para poder marcar como lida em massa"*.
   no meio pergunta antes.
 - A prova é `selecionar-varias-conversas` (`ZORVIN_RETRATOS=pasta` guarda fotos).
 
+### E finalizar várias (02/01)
+
+*"Aproveita e inclui a opção de finalizar em massa também"*. O botão "Finalizar"
+fica ao lado, só onde a conversa o tem (script 028 e os assuntos).
+
+- **Onde se pede assunto** (Canaverde e UNG), a janela de sempre, com `lote`: o
+  assunto marcado vale para todas. **Onde não se pede** (Ropelimi), uma pergunta
+  com a quantidade, na própria barra.
+- **Cada uma é relida antes** (`finalizarNoBanco`): a que recebeu mensagem
+  depois do clique não é finalizada, e a tela diz qual; a que o colega já
+  finalizou não ganha outro registro.
+- Nenhuma mensagem sai, e o selo de não lida não muda: são dois botões.
+- A prova é `finalizar-varias-conversas`.
+
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
 
 - **Cada entrega/pedido deve ir numa PR NOVA.** Nunca reutilizar nem estender uma PR já mesclada.
