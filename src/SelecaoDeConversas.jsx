@@ -208,7 +208,7 @@ export function BarraDaSelecao({ C, selecao, conversas, noWhatsapp }) {
                   title={jaTodas ? "Desmarcar todas" : "Selecionar as não lidas desta lista"}
                   style={{ minHeight: 40, border: "none", background: "transparent", cursor: "pointer", padding: "0 4px", flexShrink: 0,
                            fontSize: 13, fontWeight: 600, color: C.verdeTexto, whiteSpace: "nowrap" }}>
-            {jaTodas ? "Limpar" : naoLidas.length > todas.length ? `${todas.length} não lidas` : "Todas as não lidas"}
+            {jaTodas ? "Limpar" : naoLidas.length > todas.length ? `Selecionar ${todas.length} não lidas` : "Todas as não lidas"}
           </button>
         )}
       </div>
