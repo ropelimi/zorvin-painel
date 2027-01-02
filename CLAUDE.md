@@ -4005,6 +4005,23 @@ WhatsApp"). Aqui: `src/status.js` (os dados) e `src/Status.jsx` (a tela).
 Prova: `o-status-do-whatsapp`. Com `ZORVIN_RETRATOS=pasta`, guarda as fotos das
 telas.
 
+### A resposta a um status, na conversa (02/01)
+
+Pedido do Rodrigo, com os prints do Zorvin e do WhatsApp: *"Quando alguém
+responder um stories, precisa na conversa do Zorvin aparecer igual aparece no
+WhatsApp."* `src/CitacaoDeStatus.jsx`: "Você • Status" (ou o nome do contato), o
+sinal de status com a legenda ou a palavra "Status", e a miniatura à direita.
+
+- Vale para a mensagem com `resposta_status`, que a ponte grava (script 104, "A
+  resposta a um status" no CLAUDE.md dela). A citação comum segue como era;
+- a miniatura é `resposta_miniatura`, gravada com a mensagem: continua depois
+  das 24 horas. Só um JPG embutido é desenhado, nunca um endereço;
+- **não é botão**: a citada não é uma mensagem da conversa;
+- responder pelo Zorvin grava a mesma marca na fila. No banco sem o 104, a
+  resposta vai e a citação diz "Status: …".
+
+Prova: `a-resposta-a-um-status`.
+
 ## As ligações pelo Zorvin: a tela de teste (11/11)
 
 Pedido do Rodrigo: fazer ligações pelo Zorvin, sem pegar o aparelho. Ele
@@ -14115,6 +14132,25 @@ WhatsApp do contato"*. A mensagem de grupo só tinha o nome do perfil
 - A tabela do grupo é relida a cada abertura dele.
 
 Prova: `o-nome-salvo-no-grupo`.
+
+## Selecionar várias conversas e marcar como lidas (02/01)
+
+Pedido do Rodrigo: *"Precisa ter uma opção no Zorvin de selecionar mais de uma
+conversa, várias ao mesmo tempo, para poder marcar como lida em massa"*.
+
+- **Três entradas:** o ⋮ do topo ("Selecionar conversas"), o ⌄ da conversa
+  ("Selecionar várias") e, no toque, segurar o dedo nela. A barra da seleção
+  fica no lugar da busca e dos ícones. Trocar de telefone, aba ou filtro sai.
+- **Não é o "Marcar todas como lidas" que saiu em 12/11:** aquele marcava o
+  telefone inteiro num toque. O "Todas as não lidas" daqui só ESCOLHE, no
+  máximo 50, e quem marca é o botão.
+- **O banco em blocos de 10, o WhatsApp uma a uma** (`lidasEmMassa.js`), pela
+  rota `/conversa/lida` de sempre: a ponte não mudou. Três recusas seguidas num
+  telefone param o resto dele. O que falhou fica na tela com o nome.
+- **Só avisa o WhatsApp da que ESTE gesto zerou** (`nao_lidas > 0` no recorte).
+- A fila do WhatsApp mora na aba: ela segura a recarga sozinha, e fechar a aba
+  no meio pergunta antes.
+- A prova é `selecionar-varias-conversas` (`ZORVIN_RETRATOS=pasta` guarda fotos).
 
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
 
