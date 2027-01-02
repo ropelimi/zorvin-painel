@@ -25,29 +25,29 @@ const msg = (id, min, perfil, numero, texto, mais = {}) => ({ id: `ng-${id}`, id
   tipo: "texto", texto, status: "recebida", criado_em: ha(min), enviado_por: perfil, autor_numero: numero, ...mais });
 const SEMENTE = {
   zorvin_participantes_do_grupo: [
-    { contato_id: GRUPO, numero: "5511900000001", lid: "77000000000001", nome: "padariaexemplo22" },
-    { contato_id: GRUPO, numero: "551180000002", lid: "77000000000002", nome: "Ju 🌻" },
-    { contato_id: GRUPO, numero: "5511900000003", lid: "77000000000003", nome: "Perfil Sem Cadastro" },
-    { contato_id: GRUPO, numero: "5511900000004", lid: "77000000000004", nome: "Repetido" },
-    { contato_id: GRUPO, numero: "5511900000005", lid: "77000000000005", nome: "Repetido" },
+    { contato_id: GRUPO, numero: "5547900000001", lid: "77000000000001", nome: "padariaexemplo22" },
+    { contato_id: GRUPO, numero: "554780000002", lid: "77000000000002", nome: "Ju 🌻" },
+    { contato_id: GRUPO, numero: "5547900000003", lid: "77000000000003", nome: "Perfil Sem Cadastro" },
+    { contato_id: GRUPO, numero: "5547900000004", lid: "77000000000004", nome: "Repetido" },
+    { contato_id: GRUPO, numero: "5547900000005", lid: "77000000000005", nome: "Repetido" },
   ],
   contatos: [
-    { id: "ng1", numero: "5511900000001", nome: "Tia Zuleica", nome_zorvin: null, vantoro_nome: null },
+    { id: "ng1", numero: "5547900000001", nome: "Tia Zuleica", nome_zorvin: null, vantoro_nome: null },
     // Salva com o nono dígito; o WhatsApp a manda sem ele.
-    { id: "ng2", numero: "5511980000002", nome: "Juliana do Curso", nome_zorvin: null, vantoro_nome: null },
-    { id: "ng4", numero: "5511900000004", nome: "Carlos Encanador", nome_zorvin: null, vantoro_nome: null },
-    { id: "ng5", numero: "5511900000005", nome: "Celso Vizinho", nome_zorvin: null, vantoro_nome: null },
-    { id: "ng6", numero: "5511900000006", nome: "Chegou Agora", nome_zorvin: null, vantoro_nome: null },
+    { id: "ng2", numero: "5547980000002", nome: "Juliana do Curso", nome_zorvin: null, vantoro_nome: null },
+    { id: "ng4", numero: "5547900000004", nome: "Carlos Encanador", nome_zorvin: null, vantoro_nome: null },
+    { id: "ng5", numero: "5547900000005", nome: "Celso Vizinho", nome_zorvin: null, vantoro_nome: null },
+    { id: "ng6", numero: "5547900000006", nome: "Chegou Agora", nome_zorvin: null, vantoro_nome: null },
   ],
   mensagens: [
     // A ANTIGA: o perfil era outro no dia, e o número diz quem é.
-    msg(1, 60, "perfil de antes", "5511900000001", "Quem leva o bolo no sábado?"),
-    msg(2, 55, "Ju 🌻", "551180000002", "Eu levo! Alguém avisa a @padariaexemplo22 do horário?"),
-    msg(3, 50, "Perfil Sem Cadastro", "5511900000003", "Combinado, @77000000000002.", { responder_id_uazapi: "NG-2", resposta_previa: "Eu levo! Alguém avisa a @padariaexemplo22 do horário?", resposta_autor: "advogado" }),
+    msg(1, 60, "perfil de antes", "5547900000001", "Quem leva o bolo no sábado?"),
+    msg(2, 55, "Ju 🌻", "554780000002", "Eu levo! Alguém avisa a @padariaexemplo22 do horário?"),
+    msg(3, 50, "Perfil Sem Cadastro", "5547900000003", "Combinado, @77000000000002.", { responder_id_uazapi: "NG-2", resposta_previa: "Eu levo! Alguém avisa a @padariaexemplo22 do horário?", resposta_autor: "advogado" }),
     // SEM O NÚMERO: vale o perfil, quando só um do grupo o tem.
     msg(4, 45, "padariaexemplo22", null, "Às 15h está bom para todos"),
     msg(5, 40, "Repetido", null, "Sem número e com o nome repetido"),
-    msg(6, 35, "Repetido", "5511900000005", "Posso buscar as cadeiras"),
+    msg(6, 35, "Repetido", "5547900000005", "Posso buscar as cadeiras"),
     msg(7, 20, "WhatsApp", null, "Perfeito, obrigado a todos", { origem: "advogado", status: "lida", responder_id_uazapi: "NG-6", resposta_previa: "Posso buscar as cadeiras", resposta_autor: "contato" }),
   ],
 };
@@ -115,11 +115,11 @@ console.log("\nCom os contatos salvos, no computador");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(700);
   const saiu = await page.evaluate((c) => (globalThis.__TABELAS.fila_envio || []).filter((x) => x.conversa_id === c).pop(), CONVERSA);
-  ok("e a marcação sai com o número dela", saiu && saiu.texto === "@Tia Zuleica pode ser?" && JSON.stringify(saiu.mencoes) === JSON.stringify([{ numero: "5511900000001", nome: "Tia Zuleica" }]), JSON.stringify(saiu));
+  ok("e a marcação sai com o número dela", saiu && saiu.texto === "@Tia Zuleica pode ser?" && JSON.stringify(saiu.mencoes) === JSON.stringify([{ numero: "5547900000001", nome: "Tia Zuleica" }]), JSON.stringify(saiu));
 
   await page.evaluate((c) => {
     const m = { id: "ng-9", id_uazapi: "NG-9", conversa_id: c, origem: "contato", tipo: "texto", texto: "Cheguei no grupo agora", status: "recebida",
-      criado_em: new Date().toISOString(), enviado_por: "perfil novo", autor_numero: "5511900000006" };
+      criado_em: new Date().toISOString(), enviado_por: "perfil novo", autor_numero: "5547900000006" };
     globalThis.__TABELAS.mensagens.push(m);
     globalThis.__EMITIR("INSERT", "mensagens", { ...m });
   }, CONVERSA);
@@ -140,9 +140,9 @@ console.log("\nCom os contatos salvos, no computador");
 console.log("\nA citada que está fora da tela");
 {
   // 200 mensagens depois dela: a conversa abre nas 120 mais recentes.
-  const muitas = Array.from({ length: 200 }, (_, i) => msg(`x${i}`, 3000 - i, "Ju 🌻", "551180000002", `linha ${i}`));
-  const { ctx, page } = await abrir({ mais: { mensagens: [msg("longe", 9000, "padariaexemplo22", "5511900000001", "A de muito antes"), ...muitas, ...SEMENTE.mensagens,
-    msg(8, 10, "Ju 🌻", "551180000002", "Achei a mensagem", { responder_id_uazapi: "NG-longe", resposta_previa: "A de muito antes", resposta_autor: "advogado" })] } });
+  const muitas = Array.from({ length: 200 }, (_, i) => msg(`x${i}`, 3000 - i, "Ju 🌻", "554780000002", `linha ${i}`));
+  const { ctx, page } = await abrir({ mais: { mensagens: [msg("longe", 9000, "padariaexemplo22", "5547900000001", "A de muito antes"), ...muitas, ...SEMENTE.mensagens,
+    msg(8, 10, "Ju 🌻", "554780000002", "Achei a mensagem", { responder_id_uazapi: "NG-longe", resposta_previa: "A de muito antes", resposta_autor: "advogado" })] } });
   await abrirGrupo(page);
   ok("a citada não está na tela", await page.locator('[data-msg-id="ng-longe"]').count() === 0);
   ok("e a citação diz de quem é", /^Tia Zuleica/.test(await citacao(page, 8)), await citacao(page, 8));
@@ -156,7 +156,7 @@ console.log("\nNo celular");
   ok("o nome salvo acima da mensagem", /Tia Zuleica/.test(await bolha(page, 1)) && /Juliana do Curso/.test(await bolha(page, 2)), await bolha(page, 1));
   ok("nada passa da largura da tela", await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await retrato(page, "2-celular");
-  await page.locator('[data-msg-id="ng-6"] [data-menu-msg]').click();
+  await page.locator('[data-msg-id="ng-6"] [aria-label="Opções da mensagem"]').click();
   await page.getByText("Responder", { exact: true }).first().click();
   await page.waitForTimeout(300);
   ok("a faixa de responder diz a pessoa, e não o grupo", await page.getByText(/^Respondendo Celso Vizinho/).count() === 1);
