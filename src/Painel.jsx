@@ -5215,15 +5215,18 @@ export default function Painel({ sessao }) {
   // ou com a leitura falhando, a lista fica vazia e o "@" é só texto: o
   // seletor é uma ajuda, e a mensagem sai do mesmo jeito.
   const contatoDoGrupoAberto = conversa && String(conversa?.contato?.numero || "").startsWith("grupo:") ? conversa.contato_id : null;
-  // O NOME SALVO DE CADA UM (02/01), onde há o CRM: a lista do "@" sai da mesma
+  // O NOME SALVO DE CADA UM (02/01), onde há o CRM ou o Vantoro: a lista do "@" sai da mesma
   // leitura, e a de baixo não roda.
-  const gruposComArroba = useMemo(() => (!temCrm ? null : conversas.filter((c) => String(c.contato?.numero || "").startsWith("grupo:")
-    && String(c.ultima_mensagem || "").includes("@")).map((c) => c.contato_id)), [temCrm, conversas]);
-  const nomesDosGrupos = useNomesDosGrupos({ ligado: temCrm, temCrm, aberto: contatoDoGrupoAberto, mensagens, comArroba: gruposComArroba });
+  // Com o Vantoro também, a pedido dele ("Na Canaverde também"): ali o nome é o
+  // do Vantoro ou o escrito no Zorvin.
+  const nomesNoGrupo = temCrm || temVantoro === true;
+  const gruposComArroba = useMemo(() => (!nomesNoGrupo ? null : conversas.filter((c) => String(c.contato?.numero || "").startsWith("grupo:")
+    && String(c.ultima_mensagem || "").includes("@")).map((c) => c.contato_id)), [nomesNoGrupo, conversas]);
+  const nomesDosGrupos = useNomesDosGrupos({ ligado: nomesNoGrupo, temCrm, aberto: contatoDoGrupoAberto, mensagens, comArroba: gruposComArroba });
   const nomesDoGrupo = (contatoDoGrupoAberto && nomesDosGrupos[contatoDoGrupoAberto]) || null;
-  const citadas = useCitadas({ ligado: Boolean(temCrm && contatoDoGrupoAberto), conversaId, mensagens });
+  const citadas = useCitadas({ ligado: Boolean(nomesNoGrupo && contatoDoGrupoAberto), conversaId, mensagens });
   useEffect(() => {
-    if (!contatoDoGrupoAberto || temCrm) return undefined;
+    if (!contatoDoGrupoAberto || nomesNoGrupo) return undefined;
     let vivo = true;
     supabase.from("zorvin_participantes_do_grupo").select("numero, nome")
       .eq("contato_id", contatoDoGrupoAberto).not("nome", "is", null).order("nome").limit(500)
@@ -5233,11 +5236,11 @@ export default function Painel({ sessao }) {
         setParticipantesDoGrupo({ contato: contatoDoGrupoAberto, lista: data || [] });
       }, () => {});
     return () => { vivo = false; };
-  }, [contatoDoGrupoAberto, temCrm]);
+  }, [contatoDoGrupoAberto, nomesNoGrupo]);
   const quemDaParaMarcar = useMemo(() => {
-    if (!temCrm) return participantesDoGrupo.contato === contatoDoGrupoAberto ? participantesDoGrupo.lista : [];
+    if (!nomesNoGrupo) return participantesDoGrupo.contato === contatoDoGrupoAberto ? participantesDoGrupo.lista : [];
     return ((nomesDoGrupo && nomesDoGrupo.pessoas) || []).filter((p) => p.nome).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  }, [temCrm, nomesDoGrupo, participantesDoGrupo, contatoDoGrupoAberto]);
+  }, [nomesNoGrupo, nomesDoGrupo, participantesDoGrupo, contatoDoGrupoAberto]);
 
   // ------------------------------------------------------------
   //  TODAS AS CONVERSAS DESTE CLIENTE (01/12) — ver `conversasDoCliente.js`.

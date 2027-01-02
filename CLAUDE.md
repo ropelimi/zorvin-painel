@@ -14108,10 +14108,10 @@ WhatsApp do contato"*. A mensagem de grupo só tinha o nome do perfil
 - **Onde aparece:** acima da mensagem, na citação (que dizia o nome do grupo, ou
   "Você" na de um terceiro), na faixa "Respondendo", no "@" recebido, na prévia
   da lista e no menu do "@" (que acha também pelo perfil).
-- **Só onde há o CRM** (`temCrm`), que é quem traz os nomes do celular. Nas
-  outras instalações nada muda nem é lido. Para ligar nelas, o `ligado` de
-  `useNomesDosGrupos` e de `useCitadas`, e o `temCrm` de `quemDaParaMarcar`:
-  ali o nome é só o do Vantoro ou o escrito no Zorvin (`nomeSalvo`).
+- **Com o CRM e com o Vantoro** (`nomesNoGrupo`, no Painel; *"Na Canaverde
+  também"*). No CRM, o nome é o salvo no celular; com o Vantoro, o do cadastro
+  ou o escrito no Zorvin (`nomeSalvo`): ali `contatos.nome` é só o do perfil.
+  Nas outras instalações nada muda nem é lido.
 - A tabela do grupo é relida a cada abertura dele.
 
 Prova: `o-nome-salvo-no-grupo`.
