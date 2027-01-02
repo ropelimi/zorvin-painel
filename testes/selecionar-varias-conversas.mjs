@@ -28,7 +28,7 @@ function semente() {
     const numero = `55110000${String(i).padStart(5, "0")}`;
     const quando = new Date(Date.now() - (i + 1) * 60000).toISOString();
     contatos.push({ id: `sv-ct${i}`, nome, numero });
-    conversas.push({ id: `sv-${i}`, advogado_id: "a1", contato_id: `sv-ct${i}`, nao_lidas: i % 11 === 5 ? 0 : 1 + (i % 3),
+    conversas.push({ id: `sv-${i}`, advogado_id: TEL, contato_id: `sv-ct${i}`, nao_lidas: i % 11 === 5 ? 0 : 1 + (i % 3),
       arquivada: false, fixada: false, ultima_atividade: quando, ultima_mensagem: RECADOS[i % 6], esperando_desde: null,
       contato: { nome, numero, foto_url: null } });
     mensagens.push({ id: `sv-m${i}`, conversa_id: `sv-${i}`, origem: "contato", tipo: "texto", texto: RECADOS[i % 6], criado_em: quando });
@@ -37,6 +37,23 @@ function semente() {
 }
 
 const nav = await abrirNavegador();
+
+// O TELEFONE QUE ABRE é aprendido, e não escrito à mão.
+let TEL = null;
+{
+  const ctx = await nav.newContext({ viewport: { width: 1360, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(ENDERECO);
+  await page.waitForSelector("[data-conversa-id]", { timeout: 40000 }).catch(() => {});
+  TEL = await page.evaluate(() => {
+    const e = document.querySelector("[data-conversa-id]");
+    const c = e && globalThis.__TABELAS.conversas.find((x) => String(x.id) === e.getAttribute("data-conversa-id"));
+    return c ? c.advogado_id : null;
+  });
+  await ctx.close();
+}
+ok("aprendi o telefone que abre", Boolean(TEL));
+if (!TEL) { await nav.close(); process.exit(1); }
 const PASTA = process.env.ZORVIN_RETRATOS || "";
 
 async function abrir({ status = { lida_no_whatsapp: true }, celular = false, demora = 0 } = {}) {
@@ -132,10 +149,10 @@ console.log("\n2. Muitas de uma vez: no máximo 50, e com ritmo");
   ok("ele seleciona 50", (await t.quantas()) === 50);
   await t.linha(5).click();
   ok("a 51ª não entra, e a tela diz por quê", (await t.quantas()) === 50 && /até 50 conversas/.test(await t.aviso()), await t.aviso());
-  const antes = await t.page.evaluate(() => globalThis.__TABELAS.conversas.filter((c) => c.advogado_id === "a1" && c.nao_lidas > 0).length);
+  const antes = await t.page.evaluate((tel) => globalThis.__TABELAS.conversas.filter((c) => c.advogado_id === tel && c.nao_lidas > 0).length, TEL);
   await t.page.locator("[data-marcar-selecionadas]").click();
   ok("a seleção se fecha quando o banco termina", await t.saiu());
-  const depois = await t.page.evaluate(() => globalThis.__TABELAS.conversas.filter((c) => c.advogado_id === "a1" && c.nao_lidas > 0).length);
+  const depois = await t.page.evaluate((tel) => globalThis.__TABELAS.conversas.filter((c) => c.advogado_id === tel && c.nao_lidas > 0).length, TEL);
   ok("o banco marcou exatamente 50", antes - depois === 50, `${antes} -> ${depois}`);
   ok("a faixa mostra o andamento no WhatsApp", await t.ate(async () => /Marcando no WhatsApp: \d+ de 50/.test((await t.page.locator("[data-faixa-do-whatsapp]").allInnerTexts()).join(""))));
   await t.foto("Andamento no WhatsApp");
@@ -255,7 +272,7 @@ console.log("\n7. Com a marca no WhatsApp desligada, e ao trocar de lista");
   ok("no filtro Não lidas, a marcada sai da lista", (await t.saiu()) && (await t.ate(async () => (await t.linha(1).count()) === 0)));
   await t.peloMenu();
   await t.linha(2).click();
-  await t.page.locator('[data-telefone="Comercial"]').first().click();
+  await t.page.locator('[data-telefone="Acordos 2"]').first().click();
   ok("trocar de telefone fecha a seleção", await t.saiu());
   ok("sem erro de JavaScript", t.estouros.length === 0, t.estouros.join(" | "));
   await t.ctx.close();
