@@ -29,6 +29,7 @@ import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
 import { useTemVantoro, useTemCaptacao, useTemCrm } from "./temVantoro.js";
 import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
+import { useSelecaoDeConversas, BarraDaSelecao, BolinhaDaSelecao, FaixaDoWhatsapp } from "./SelecaoDeConversas.jsx";
 import FichaDoContato from "./FichaDoContato.jsx";
 import FichaDoCrm from "./FichaDoCrm.jsx";
 import Contatos from "./Contatos.jsx";
@@ -1258,6 +1259,11 @@ const ACEITA_NO_ANEXO = {
   camera: "image/*",
   documento: ".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.csv,.odt,.ods,.rtf",
 };
+
+// SEGURAR O DEDO na conversa a seleciona (02/01): no toque, o navegador não pode
+// marcar o texto da linha nem abrir o menu dele por cima.
+const SEM_TEXTO_NO_TOQUE = typeof window !== "undefined" && window.matchMedia && window.matchMedia("(pointer: coarse)").matches
+  ? { userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" } : {};
 
 const TEMAS = {
   claro: {
@@ -11711,6 +11717,41 @@ export default function Painel({ sessao }) {
     avisoTimerRef.current = setTimeout(() => setAviso(null), milissegundos);
   }
 
+  // SELECIONAR VÁRIAS CONVERSAS (02/01), para marcar como lidas de uma vez.
+  const emMassa = useSelecaoDeConversas({
+    mostrarAviso,
+    nomeDe: (c) => nomeDoContato(c.contato),
+    // AS CÓPIAS DOS FILTROS TAMBÉM: a conversa que só veio pela pergunta do
+    // filtro "Não lidas" não está em `conversas`, e o selo dela não cairia.
+    aoMarcar: (ids) => {
+      const foram = new Set(ids);
+      const zerar = (prev) => prev.map((c) => (foram.has(String(c.id)) ? { ...c, nao_lidas: 0 } : c));
+      for (const mudar of [setConversas, setExtras, setExtrasEtiqueta, setExtrasQuem, setExtrasGrupo, setExtrasMarcadas]) mudar(zerar);
+    },
+    aoTerminar: () => { carregarNaoLidasPorAdv(); agendarContagemDasAbas(); },
+    // FINALIZAR VÁRIAS (02/01): o mesmo registro do "Finalizar" da conversa, e
+    // só onde ela o tem. O assunto é pedido onde a conversa o pede.
+    finalizacao: {
+      pode: temTratada === true && temAssuntos === true && temSituacao === true,
+      pedeAssunto: voc.pedeAssunto !== false,
+      aoAbrirAJanela: () => { if (!voc.leu) palavrasMudaram(); if (erroAssuntos) carregarAssuntos(); },
+      linhas: (c, assuntosMarcados, descricao) => linhasDoTratamento(c, assuntosMarcados, descricao),
+      aoFinalizar: (linhas) => {
+        const por = new Map(linhas.map((l) => [String(l.id), l]));
+        const mudar = (prev) => prev.map((c) => (por.has(String(c.id)) ? { ...c, ...por.get(String(c.id)) } : c));
+        for (const l of linhas) aplicarSituacao(l.id, l);
+        for (const trocar of [setExtras, setExtrasEtiqueta, setExtrasQuem, setExtrasGrupo, setExtrasMarcadas]) trocar(mudar);
+      },
+      aoTerminar: (convs) => {
+        contarAbas(advogadoIdRef.current);
+        if (convs.some((c) => c.id === conversaId)) { relerMarcosRef.current(conversaId); releTratadosDoHistorico(conversaId); }
+      },
+    },
+  });
+  const sairDaSelecao = emMassa.fechar;
+  useEffect(() => { sairDaSelecao(); },
+    [advogadoId, departamentoId, verArquivadas, filtro, abaSituacao, responsaveisDaLista, sairDaSelecao]);
+
   // Ao desmontar (logout/fechar), para uma gravação em curso e o cronômetro,
   // para não deixar o microfone ligado nem timers rodando.
   useEffect(() => () => {
@@ -12168,6 +12209,7 @@ export default function Painel({ sessao }) {
       // AS DUAS JANELAS QUE FALTAVAM NA ESCADA (auditoria de 07/10): com elas
       // abertas o Esc descia até o fim e FECHAVA A CONVERSA lá atrás.
       if (jaTratei) { if (!trateiOcupado) { setJaTratei(null); setTrateiErro(""); } return; }
+      if (emMassa.finalizar && emMassa.finalizar.passo !== "andando") { emMassa.desistirDeFinalizar(); return; }
       // E A DO "REABRIR" (script 028), pela mesma razão.
       if (reabrindo) { if (!reabrirOcupado) { setReabrindo(null); setReabrirErro(""); } return; }
       if (escolhaTelefone) { setEscolhaTelefone(null); return; }
@@ -12224,6 +12266,7 @@ export default function Painel({ sessao }) {
       // conversa, como o dos emojis.
       else if (maisAberto) setMaisAberto(false);
       else if (seletorAberto) setSeletorAberto(false);
+      else if (emMassa.ativa) emMassa.fechar();
       else if (crmAVistaRef.current) setCrmAberto(false);
       else if (historico) setHistorico(null);
       // ESC FECHA O QUE ESTÁ POR CIMA, e onde a ficha é coluna ela não está:
@@ -12248,7 +12291,7 @@ export default function Painel({ sessao }) {
     }
     window.addEventListener("keydown", aoTeclar);
     return () => window.removeEventListener("keydown", aoTeclar);
-  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, statusAberto, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota]);
+  }, [confirmarApagar, notaParaApagar, renomeando, selecao, editando, encaminhar, reagindo, rostoAberto, imagemAberta, pdfAberto, anexosPendentes, audioPronto, gravando, configAberta, novaConversaAberta, rapidaForm, tagForm, contatoForm, midiasAberta, statusAberto, telaAdmin, menuConversa, menuDaConversa, menuTopoAberto, menuEtiquetas, menuQuem, menuResponsaveis, secaoDosFiltros, quemParticipou, tagMenuAberto, menuResponsavel, emojiAberto, maisAberto, seletorAberto, fichaAberta, fichaEmColuna, menuDepartamentos, historico, buscaAberta, respondendo, conversaId, escolhendoHora, editandoAgendada, jaTratei, trateiOcupado, reabrindo, reabrirOcupado, escolhaTelefone, resumos, copiloto, modoNota, emMassa.ativa, emMassa.finalizar]);
 
   // Clicar fora fecha o seletor de emoji, o de advogado e as mensagens rápidas.
   useEffect(() => {
@@ -19685,6 +19728,9 @@ export default function Painel({ sessao }) {
                     </button>
                   )}
                   <button onClick={() => { setMenuTopoAberto(false); abrirConfig(); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 14, textAlign: "left" }}><Settings size={17} color={C.textSecondary} /> Configurações</button>
+                  {advogadoId && !quadroAVista && !TELA_DA_GUIA && (
+                    <button data-selecionar-conversas onClick={() => { setMenuTopoAberto(false); emMassa.abrir(); }} style={{ width: "100%", display: "flex", alignItems: "center", gap: 10, padding: "11px 14px", border: "none", background: "transparent", cursor: "pointer", color: C.textPrimary, fontSize: 14, textAlign: "left" }}><ListChecks size={17} color={C.textSecondary} /> Selecionar conversas</button>
+                  )}
                   {/* O PAINEL É DE TODO MUNDO.
                       Ele ficava só com quem administra por um motivo real: o
                       total do escritório visto por quem alcança poucos
@@ -19807,7 +19853,8 @@ export default function Painel({ sessao }) {
 
         {/* Buscar e filtrar uma lista que ainda não existe é oferecer botão que
             não faz nada. Só aparecem com um telefone escolhido. */}
-        {advogadoId && (<>
+        {advogadoId && emMassa.ativa && <BarraDaSelecao C={C} selecao={emMassa} conversas={conversasFiltradas} noWhatsapp={lidaTambemNoWhatsapp} />}
+        {advogadoId && !emMassa.ativa && (<>
         <div style={{ padding: "7px 12px 6px", background: C.panel }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, background: C.searchBg, borderRadius: 8, padding: "5px 11px" }}>
             <Search size={16} color={C.textSecondary} />
@@ -19984,6 +20031,7 @@ export default function Painel({ sessao }) {
         )}
         </>)}
 
+        <FaixaDoWhatsapp C={C} selecao={emMassa} />
         <div ref={listaDeConversasRef} data-lista-de-conversas style={{ flex: 1, overflowY: "auto" }}
              onScroll={(e) => {
                // Mais uma página quando faltam 600px para o fim: o tempo de
@@ -20127,7 +20175,7 @@ export default function Painel({ sessao }) {
               // subiam até aqui, o `preventDefault` cancelava o botão e a
               // conversa abria no lugar do menu — e Fixar e Arquivar
               // só existem nele.
-              <div key={c.id} data-conversa-nome={nome} data-conversa-id={c.id} role="button" tabIndex={0} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirConversa(c); } }} onClick={() => abrirConversa(c)} onMouseEnter={() => setConvHover(c.id)} onMouseLeave={() => setConvHover((h) => (h === c.id ? null : h))} style={{ position: "relative", width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: estreito ? 10 : 12, padding: estreito ? "10px 8px" : "10px 14px", backgroundColor: c.id === conversaId ? C.listActive : (convHover === c.id ? C.listHover : C.panel),
+              <div key={c.id} data-conversa-nome={nome} data-conversa-id={c.id} role={emMassa.ativa ? "checkbox" : "button"} aria-checked={emMassa.ativa ? emMassa.tem(c) : undefined} tabIndex={0} onKeyDown={(e) => { if (e.target !== e.currentTarget) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!emMassa.pegarOClique(c)) abrirConversa(c); } }} onClick={() => { if (!emMassa.pegarOClique(c)) abrirConversa(c); }} {...emMassa.gestos(c)} onMouseEnter={() => setConvHover(c.id)} onMouseLeave={() => setConvHover((h) => (h === c.id ? null : h))} style={{ position: "relative", width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: estreito ? 10 : 12, padding: estreito ? "10px 8px" : "10px 14px", ...SEM_TEXTO_NO_TOQUE, backgroundColor: (emMassa.ativa ? emMassa.tem(c) : c.id === conversaId) ? C.listActive : (convHover === c.id ? C.listHover : C.panel),
                 // O TRAÇO ENTRE AS CONVERSAS COMEÇA DEPOIS DA FOTO, como no
                 // WhatsApp Web: um traço de ponta a ponta corta a foto da
                 // linha de baixo da de cima e pesa na lista. É desenhado no
@@ -20135,15 +20183,16 @@ export default function Painel({ sessao }) {
                 // altura de antes.
                 backgroundImage: `linear-gradient(${C.divider}, ${C.divider})`, backgroundRepeat: "no-repeat",
                 backgroundOrigin: "border-box", backgroundPosition: "right bottom",
-                backgroundSize: `calc(100% - ${(estreito ? 8 + 10 : 14 + 12) + 48}px) 1px`,
+                backgroundSize: `calc(100% - ${(estreito ? 8 + 10 : 14 + 12) + 48 + (emMassa.ativa ? 20 + (estreito ? 10 : 12) : 0)}px) 1px`,
                 borderBottom: "1px solid transparent", cursor: "pointer", color: C.textPrimary }}>
+                {emMassa.ativa && <BolinhaDaSelecao C={C} marcada={emMassa.tem(c)} />}
                 {/* O ANEL VERDE de quem tem status que ainda não vi (30/12): o
                     clique na foto abre o status, como no WhatsApp. Visto o
                     status, a foto volta a ser parte da linha. */}
                 {(() => {
                   const autor = c.advogado_id === advogadoId && !ehGrupo(c) && statusPorNumero.size
                     ? statusPorNumero.get(chaveDoNumero(c.contato?.numero)) : null;
-                  if (!autor || !temNovo(autor, status.vistos)) return <Avatar nome={nome} foto={c.contato?.foto_url} size={48} />;
+                  if (emMassa.ativa || !autor || !temNovo(autor, status.vistos)) return <Avatar nome={nome} foto={c.contato?.foto_url} size={48} />;
                   return (
                     <button type="button" data-ver-status-de={autor.chave} aria-label={`Ver o status de ${nome}`} title="Ver o status"
                             onClick={(e) => { e.stopPropagation(); setStatusAberto({ chave: autor.chave }); }}
@@ -20307,13 +20356,16 @@ export default function Painel({ sessao }) {
                     dois temas, com o horário riscado por um chevron meio
                     transparente. Aqui ele é um irmão do bloco de texto: ocupa a
                     sua faixa e não tem como cobrir nada. */}
-                <button aria-label="Opções da conversa" data-opcoes-da-conversa={(convHover === c.id || menuConversa === c.id) ? "acesa" : ""} onClick={(e) => { e.stopPropagation(); setMenuConversa(menuConversa === c.id ? null : c.id); }} title="Opções" style={{ alignSelf: "center", flexShrink: 0, border: "none", background: "transparent", borderRadius: 8, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 6, marginRight: -6, minWidth: 40, minHeight: 40, color: C.textSecondary, transition: "opacity .12s" }}>
+                {!emMassa.ativa && <button aria-label="Opções da conversa" data-opcoes-da-conversa={(convHover === c.id || menuConversa === c.id) ? "acesa" : ""} onClick={(e) => { e.stopPropagation(); setMenuConversa(menuConversa === c.id ? null : c.id); }} title="Opções" style={{ alignSelf: "center", flexShrink: 0, border: "none", background: "transparent", borderRadius: 8, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", padding: 6, marginRight: -6, minWidth: 40, minHeight: 40, color: C.textSecondary, transition: "opacity .12s" }}>
                   <ChevronDown size={18} color={C.textSecondary} />
-                </button>
-                {menuConversa === c.id && (
+                </button>}
+                {menuConversa === c.id && !emMassa.ativa && (
                   <div onClick={(e) => e.stopPropagation()} style={{ position: "absolute", top: 32, right: 8, background: C.panel, border: `1px solid ${C.divider}`, borderRadius: 8, boxShadow: "0 6px 20px rgba(0,0,0,.3)", zIndex: 30, overflow: "hidden", minWidth: 190 }}>
                     <button onClick={(e) => { e.stopPropagation(); marcarNaoLida(c, !(c.nao_lidas > 0)); }} style={{ width: "100%", textAlign: "left", padding: "10px 14px", border: "none", background: C.panel, cursor: "pointer", color: C.textPrimary, fontSize: 14 }}>
                       {c.nao_lidas > 0 ? "Marcar como lida" : "Marcar como não lida"}
+                    </button>
+                    <button data-selecionar-varias onClick={(e) => { e.stopPropagation(); setMenuConversa(null); emMassa.abrir(c); }} style={{ width: "100%", textAlign: "left", padding: "10px 14px", border: "none", background: C.panel, cursor: "pointer", color: C.textPrimary, fontSize: 14 }}>
+                      Selecionar várias
                     </button>
                     <button onClick={(e) => { e.stopPropagation(); alternarFixada(c); }} style={{ width: "100%", textAlign: "left", padding: "10px 14px", border: "none", background: C.panel, cursor: "pointer", color: C.textPrimary, fontSize: 14 }}>
                       {c.fixada ? "Desafixar" : "Fixar no topo"}
@@ -24164,6 +24216,16 @@ export default function Painel({ sessao }) {
                   erro={trateiErro}
                   aoConfirmar={confirmarJaTratei}
                   aoFechar={() => { if (!trateiOcupado) { setJaTratei(null); setTrateiErro(""); } }} />
+      )}
+
+      {/* A MESMA JANELA, PARA VÁRIAS (02/01). */}
+      {emMassa.finalizar && (emMassa.finalizar.passo === "janela" || emMassa.finalizar.daJanela) && (
+        <JaTratei C={C} estreito={estreito} finalizar lote={emMassa.finalizar.convs.length} feitas={emMassa.finalizar.feitas}
+                  nome={emMassa.finalizar.convs.map((c) => nomeDoContato(c.contato)).join(", ")} dias={0}
+                  protocolo={emMassa.finalizar.convs.length === 1 ? emMassa.finalizar.convs[0].protocolo || null : null}
+                  assuntos={assuntos} erroDosAssuntos={erroAssuntos}
+                  ocupado={emMassa.finalizar.passo === "andando"} erro=""
+                  aoConfirmar={emMassa.confirmarFinalizar} aoFechar={emMassa.desistirDeFinalizar} />
       )}
 
       {/* A JANELA DO "REABRIR" (script 028). Quem finalizou e quando sai do
