@@ -193,7 +193,7 @@ console.log("\n4. Responder");
   const naFila = () => page.evaluate(() => ((globalThis.__TABELAS || {}).fila_envio || []).filter((f) => f.texto === "Que ótima notícia!"));
   ok("a resposta entra na fila", await esperar(async () => (await naFila()).length === 1), JSON.stringify(await naFila()));
   const f = (await naFila())[0] || {};
-  ok("citando o status", f.responder_id_uazapi === "S1" && /^Status: Inauguração/.test(f.resposta_previa || "") && f.resposta_autor === "contato" && f.status === "pendente", JSON.stringify(f));
+  ok("citando o status", f.responder_id_uazapi === "S1" && /^Inauguração/.test(f.resposta_previa || "") && f.resposta_status === true && f.resposta_autor === "contato" && f.status === "pendente", JSON.stringify(f));
   ok("e a conversa abre", await esperar(async () => !(await tem(page, "[data-tela-do-status]"))));
   ok("sem erro na página", estouros.length === 0, estouros.join(" | "));
   await ctx.close();
