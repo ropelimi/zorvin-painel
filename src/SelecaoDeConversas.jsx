@@ -240,8 +240,10 @@ export function BarraDaSelecao({ C, selecao, conversas, noWhatsapp }) {
   const podeMarcar = porLer > 0 && !parado;
   const aFinalizar = selecao.podeFinalizar ? escolhidas.filter(podeFinalizar).length : 0;
   const quantas = (q) => (q === 1 ? "esta conversa" : `${q} conversas`);
-  const dica = selecao.erro || (f ? "" : !n ? "Toque nas conversas que você quer escolher." : (n > porLer ? (porLer ? `${n - porLer} já ${n - porLer === 1 ? "está lida" : "estão lidas"}.` : "As escolhidas já estão lidas.")
-    : noWhatsapp ? (selecao.podeFinalizar ? "Ao marcar como lidas, os contatos verão os tiques azuis." : "Os contatos verão os tiques azuis.") : "");
+  const jaLidas = n - porLer;
+  const dica = selecao.erro || (f ? "" : !n ? "Toque nas conversas que você quer escolher."
+    : jaLidas ? (porLer ? `${jaLidas} já ${jaLidas === 1 ? "está lida" : "estão lidas"}.` : "As escolhidas já estão lidas.")
+    : !noWhatsapp ? "" : selecao.podeFinalizar ? "Ao marcar como lidas, os contatos verão os tiques azuis." : "Os contatos verão os tiques azuis.");
   return (
     <div data-barra-da-selecao style={{ padding: "4px 12px 9px", background: C.panel, borderBottom: `1px solid ${C.divider}` }}>
       <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 40 }}>
