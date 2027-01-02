@@ -59,13 +59,13 @@ const MENSAGENS = [
   msg("rs-estranha", "E esta aqui?", 5, cita("📷 Foto", "advogado", { resposta_miniatura: "https://fora.invalido/x.jpg" })),
 ];
 const SEMENTE = {
-  contatos: [{ id: "contato-do-status", nome: "Marina Prado", numero: "5511900000000" }],
-  conversas: [{ id: CONVERSA, advogado_id: LINHA, contato_id: "contato-do-status", contato: { id: "contato-do-status", nome: "Marina Prado", numero: "5511900000000", foto_url: null },
+  contatos: [{ id: "contato-do-status", nome: "Marina Prado", numero: "5511900004321" }],
+  conversas: [{ id: CONVERSA, advogado_id: LINHA, contato_id: "contato-do-status", contato: { id: "contato-do-status", nome: "Marina Prado", numero: "5511900004321", foto_url: null },
                 situacao: "aberto", nao_lidas: 0, ultima_mensagem: "E esta aqui?", ultima_atividade: ha(0), fixada: false, arquivada: false }],
   mensagens: MENSAGENS,
 };
 const LISTA = { ok: true, posso_postar: false, telefone: { id: "a1", nome: "Telefone", numero: "5511900000009" }, meus: [],
-  autores: [{ chave: "5511900000000", numero: "5511900000000", nome: "Marina Prado", foto: null, contato_id: "contato-do-status",
+  autores: [{ chave: "5511900004321", numero: "5511900004321", nome: "Marina Prado", foto: null, contato_id: "contato-do-status",
     status: [{ id: "S1", tipo: "imagem", texto: "", cor: null, em: ha(60), segundos: null }] }] };
 
 const estouros = [];
@@ -147,8 +147,8 @@ for (const escuro of [false, true]) {
 console.log("\n3. Respondendo pelo Zorvin");
 for (const semColuna of [false, true]) {
   const { ctx, page } = await abrir({ semColuna });
-  await esperar(() => page.locator('[data-ver-status-de="5511900000000"]').count());
-  await page.locator('[data-ver-status-de="5511900000000"]').first().click();
+  await esperar(() => page.locator('[data-ver-status-de="5511900004321"]').count());
+  await page.locator('[data-ver-status-de="5511900004321"]').first().click();
   await page.waitForSelector("[data-responder-status]", { timeout: 6000 });
   await page.locator("[data-responder-status]").fill("Ficou ótimo!");
   await page.keyboard.press("Enter");
