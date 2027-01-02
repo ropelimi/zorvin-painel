@@ -3519,7 +3519,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
             )}
             {m.resposta_status && (
               <CitacaoDeStatus C={C} m={m} saida={saida}
-                autor={m.resposta_autor === "advogado" ? "Você" : (nomeDoContato(conversa.contato) || "Contato")} />
+                autor={autorDaCitacao(m, citadas)} />
             )}
             {m.resposta_previa && !m.resposta_status && (() => {
               // ------------------------------------------------------------
