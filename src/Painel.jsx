@@ -28,6 +28,7 @@ import { chamarPonte, ESPERA_PADRAO } from "./ponte.js";
 import { lerFichaInteira, avisoDoRepasse } from "./repasse.js";
 import { lembreteDaOs } from "./tarefasDaOs.js";
 import { useTemVantoro, useTemCaptacao, useTemCrm } from "./temVantoro.js";
+import { comNomesNasMencoes, nomeDoAutor, useCitadas, useNomesDosGrupos } from "./nomesDoGrupo.js";
 import { marcarNoWhatsapp, useLidaNoWhatsapp } from "./lidaNoWhatsapp.js";
 import { useSelecaoDeConversas, BarraDaSelecao, BolinhaDaSelecao, FaixaDoWhatsapp } from "./SelecaoDeConversas.jsx";
 import FichaDoContato from "./FichaDoContato.jsx";
@@ -2981,6 +2982,9 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
   selecao, msgHover, setMsgHover, alternarSelecao, podeSerApagada,
   buscaAberta, buscaConversa, msgDestacada, idDivisorNaoLidas,
   quemFalou, nomeDeHoje, podeMexerNaNota, dentroDoPrazoDeEdicao,
+  // O NOME SALVO NOS GRUPOS (02/01, `nomesDoGrupo.js`): a tabela de quem está
+  // no grupo aberto, e as citadas. Nulo e vazio fora de um grupo.
+  nomesDoGrupo, citadas, autorDaCitacao,
   reagindo, setReagindo, reagindoTudo, setReagindoTudo, reagir,
   rostoAberto, setRostoAberto, menuParaCima,
   iniciarEdicao, iniciarResposta, copiarMensagem, marcarMensagem,
@@ -3529,8 +3533,8 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
               // que diz "ANDREIA CRISTINA MARTINS" — duas pessoas, para quem
               // lê, numa conversa que é de uma só.
               const dentro = (<>
-                <div style={{ color: C.verdeTexto, fontWeight: 600, fontSize: 12 }}>{m.resposta_autor === "advogado" ? "Você" : (nomeDoContato(conversa.contato) || "Contato")}</div>
-                <div style={{ color: C.textSecondary, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{m.resposta_previa}</div>
+                <div style={{ color: C.verdeTexto, fontWeight: 600, fontSize: 12 }}>{autorDaCitacao(m, citadas)}</div>
+                <div style={{ color: C.textSecondary, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: 260 }}>{comNomesNasMencoes(m.resposta_previa, nomesDoGrupo)}</div>
               </>);
               const traje = {
                 borderLeft: `3px solid ${C.green}`,
@@ -3670,7 +3674,7 @@ const ListaDeBolhas = React.memo(function ListaDeBolhas({
                   <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontStyle: "italic", color: C.textSecondary }}>
                     <Trash2 size={14} color={C.textSecondary} /> Esta mensagem foi apagada
                   </span>
-                ) : formatarTexto(m.texto, C.link)}
+                ) : formatarTexto(comNomesNasMencoes(m.texto, nomesDoGrupo), C.link)}
                 <MetaBolha C={C} m={m} saida={saida} flutuante aoReenviar={() => reenviar(m)}
  />
               </div>
@@ -5217,8 +5221,15 @@ export default function Painel({ sessao }) {
   // ou com a leitura falhando, a lista fica vazia e o "@" é só texto: o
   // seletor é uma ajuda, e a mensagem sai do mesmo jeito.
   const contatoDoGrupoAberto = conversa && String(conversa?.contato?.numero || "").startsWith("grupo:") ? conversa.contato_id : null;
+  // O NOME SALVO DE CADA UM (02/01), onde há o CRM: a lista do "@" sai da mesma
+  // leitura, e a de baixo não roda.
+  const gruposComArroba = useMemo(() => (!temCrm ? null : conversas.filter((c) => String(c.contato?.numero || "").startsWith("grupo:")
+    && String(c.ultima_mensagem || "").includes("@")).map((c) => c.contato_id)), [temCrm, conversas]);
+  const nomesDosGrupos = useNomesDosGrupos({ ligado: temCrm, temCrm, aberto: contatoDoGrupoAberto, mensagens, comArroba: gruposComArroba });
+  const nomesDoGrupo = (contatoDoGrupoAberto && nomesDosGrupos[contatoDoGrupoAberto]) || null;
+  const citadas = useCitadas({ ligado: Boolean(temCrm && contatoDoGrupoAberto), conversaId, mensagens });
   useEffect(() => {
-    if (!contatoDoGrupoAberto) return undefined;
+    if (!contatoDoGrupoAberto || temCrm) return undefined;
     let vivo = true;
     supabase.from("zorvin_participantes_do_grupo").select("numero, nome")
       .eq("contato_id", contatoDoGrupoAberto).not("nome", "is", null).order("nome").limit(500)
@@ -5228,7 +5239,11 @@ export default function Painel({ sessao }) {
         setParticipantesDoGrupo({ contato: contatoDoGrupoAberto, lista: data || [] });
       }, () => {});
     return () => { vivo = false; };
-  }, [contatoDoGrupoAberto]);
+  }, [contatoDoGrupoAberto, temCrm]);
+  const quemDaParaMarcar = useMemo(() => {
+    if (!temCrm) return participantesDoGrupo.contato === contatoDoGrupoAberto ? participantesDoGrupo.lista : [];
+    return ((nomesDoGrupo && nomesDoGrupo.pessoas) || []).filter((p) => p.nome).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [temCrm, nomesDoGrupo, participantesDoGrupo, contatoDoGrupoAberto]);
 
   // ------------------------------------------------------------
   //  TODAS AS CONVERSAS DESTE CLIENTE (01/12) — ver `conversasDoCliente.js`.
@@ -5678,6 +5693,12 @@ export default function Painel({ sessao }) {
       if (temVantoroRef.current !== true) return { id: null, nome: "Mensagem automática", foto: null, automatica: true, generica: true };
       return { id: null, nome: "Aviso automático do Vantoro", foto: null, automatica: true };
     }
+    // NO GRUPO, O NOME SALVO (02/01). Só desta conversa: a linha do tempo pode
+    // trazer mensagens de outra.
+    if (m.origem === "contato" && nomesDoGrupo && String(m.conversa_id) === String(conversaId)) {
+      const salvo = nomeDoAutor(nomesDoGrupo, m);
+      if (salvo) return { id: null, nome: salvo, foto: null };
+    }
     const ehNota = m.origem === "nota";
     const id = (ehNota ? m.autor_id : m.enviado_por_id) || null;
     const nomeGravado = (ehNota ? m.autor : m.enviado_por) || null;
@@ -5709,6 +5730,17 @@ export default function Painel({ sessao }) {
       // antiga é melhor do que mostrar iniciais.
       foto: (souEu && minhaFoto) || (atual && atual.foto) || fotoGravada || null,
     };
+  }
+
+  /** De quem é a mensagem citada. No grupo com os nomes salvos, quem a
+   *  escreveu: o nome do alto da conversa ali é o do grupo. A ponte marca
+   *  `resposta_autor` supondo dois lados, e num grupo isso erra (a citação de
+   *  um terceiro virava "Você"): quem responde é a própria citada. */
+  function autorDaCitacao(m, daConversa) {
+    const citada = daConversa.get(m.responder_id_uazapi);
+    if (citada && citada.origem === "contato") return quemFalou(citada).nome || "Contato";
+    if (citada ? citada.origem === "advogado" : m.resposta_autor === "advogado") return "Você";
+    return nomeDoContato(conversa.contato) || "Contato";
   }
   // Quem administra: sai da tabela `usuarios` (espelho do Vantoro), e não mais
   // de um metadado escrito à mão no Supabase. Quem é superusuário no Vantoro
@@ -13138,7 +13170,9 @@ export default function Painel({ sessao }) {
     setRespondendo({ id_uazapi: m.id_uazapi, previa: previaDe(m), autor: m.origem,
                      // QUEM ESCREVEU, para a faixa dizer o nome do colega em vez
                      // de "você mesmo" (auditoria de 07/10).
-                     porId: m.enviado_por_id || null, por: m.enviado_por || null });
+                     porId: m.enviado_por_id || null, por: m.enviado_por || null,
+                     // No grupo com os nomes salvos, a pessoa, e não o grupo.
+                     pessoa: nomesDoGrupo && m.origem === "contato" ? quemFalou(m).nome : null });
     inputRef.current?.focus();
   }
 
@@ -17100,8 +17134,8 @@ export default function Painel({ sessao }) {
   const antesDoCursor = rascunho.slice(0, Math.min(cursorDaCaixa, rascunho.length));
   const pedacoDaMencao = (!modoNota && !editando && contatoDoGrupoAberto && !slashAberto)
     ? (antesDoCursor.match(/(^|\s)@([^\s@]{0,30})$/) || null) : null;
-  const mencaoLista = pedacoDaMencao && participantesDoGrupo.contato === contatoDoGrupoAberto
-    ? participantesDoGrupo.lista.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencao[2], p.nome)).slice(0, 30)
+  const mencaoLista = pedacoDaMencao
+    ? quemDaParaMarcar.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencao[2], p.nome, p.perfil)).slice(0, 30)
     : [];
   const mencaoAberta = mencaoLista.length > 0;
   function escolherMencao(p) {
@@ -17126,8 +17160,8 @@ export default function Painel({ sessao }) {
   const antesDoCursorLeg = legendaDaPrevia.slice(0, Math.min(cursorDaLegenda, legendaDaPrevia.length));
   const pedacoDaMencaoLeg = (anexosPendentes.length && !anexosPendentes[0].nota && contatoDoGrupoAberto)
     ? (antesDoCursorLeg.match(/(^|\s)@([^\s@]{0,30})$/) || null) : null;
-  const mencaoLegLista = pedacoDaMencaoLeg && participantesDoGrupo.contato === contatoDoGrupoAberto
-    ? participantesDoGrupo.lista.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencaoLeg[2], p.nome)).slice(0, 30)
+  const mencaoLegLista = pedacoDaMencaoLeg
+    ? quemDaParaMarcar.filter((p) => !nossosNumeros.has(String(p.numero || "")) && casaComAPesquisa(pedacoDaMencaoLeg[2], p.nome, p.perfil)).slice(0, 30)
     : [];
   const mencaoLegAberta = mencaoLegLista.length > 0;
   function escolherMencaoLeg(p) {
@@ -17986,7 +18020,7 @@ export default function Painel({ sessao }) {
   //  usada para DESENHAR, e não só no clique: a tela quebraria na abertura.
   const acoesDaBolhaRef = useRef({});
   acoesDaBolhaRef.current = {
-    alternarSelecao, podeSerApagada, quemFalou, nomeDeHoje, podeMexerNaNota,
+    alternarSelecao, podeSerApagada, quemFalou, autorDaCitacao, nomeDeHoje, podeMexerNaNota,
     dentroDoPrazoDeEdicao, reagir, iniciarEdicao, iniciarResposta, copiarMensagem,
     marcarMensagem, reenviar, dispensarFalha, baixarDocumento, figurinhaEhFavorita,
     alternarFigurinhaFavorita,
@@ -20167,7 +20201,7 @@ export default function Painel({ sessao }) {
             const midia = ultimasMidias[c.id];
             const bruto = c.ultima_mensagem || "";
             const previa = midia && (bruto === "[anexo]" || bruto === "")
-              ? rotuloMidia(midia.tipo, midia.segundos, !estreito) : bruto;
+              ? rotuloMidia(midia.tipo, midia.segundos, !estreito) : comNomesNasMencoes(bruto, nomesDosGrupos[c.contato_id]);
             const espera = diasEsperando(c);
             return (
               // AS TECLAS SÃO DA LINHA, e não dos filhos dela (auditoria de
@@ -21551,6 +21585,7 @@ export default function Painel({ sessao }) {
                 {...acoesDaBolha}
                 mensagens={mensagensNaTela} C={C} modo={modo} estreito={estreito}
                 conversa={conversa} meuNome={meuNome} equipe={equipe}
+                nomesDoGrupo={nomesDoGrupo} citadas={citadas}
                 figurinhas={figurinhas}
                 selecao={selecao} msgHover={msgHover} setMsgHover={setMsgHover}
                 buscaAberta={buscaAberta} buscaConversa={buscaConversa}
@@ -21665,8 +21700,8 @@ export default function Painel({ sessao }) {
                       ? (respondendo.porId && String(respondendo.porId) === String(meuId) ? "você mesmo"
                          : respondendo.por === "WhatsApp" ? "a equipe (pelo celular)"
                          : (respondendo.por || "a equipe"))
-                      : (nomeDoContato(conversa.contato) || "o contato")}</div>
-                    <div style={{ color: C.textSecondary, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{respondendo.previa}</div>
+                      : (respondendo.pessoa || nomeDoContato(conversa.contato) || "o contato")}</div>
+                    <div style={{ color: C.textSecondary, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{comNomesNasMencoes(respondendo.previa, nomesDoGrupo)}</div>
                   </div>
                   <button onClick={() => setRespondendo(null)} title="Cancelar" style={{ border: "none", background: "transparent", cursor: "pointer", display: "flex" }}>
                     <X size={18} color={C.textSecondary} />
