@@ -4005,6 +4005,23 @@ WhatsApp"). Aqui: `src/status.js` (os dados) e `src/Status.jsx` (a tela).
 Prova: `o-status-do-whatsapp`. Com `ZORVIN_RETRATOS=pasta`, guarda as fotos das
 telas.
 
+### A resposta a um status, na conversa (02/01)
+
+Pedido do Rodrigo, com os prints do Zorvin e do WhatsApp: *"Quando alguém
+responder um stories, precisa na conversa do Zorvin aparecer igual aparece no
+WhatsApp."* `src/CitacaoDeStatus.jsx`: "Você • Status" (ou o nome do contato), o
+sinal de status com a legenda ou a palavra "Status", e a miniatura à direita.
+
+- Vale para a mensagem com `resposta_status`, que a ponte grava (script 104, "A
+  resposta a um status" no CLAUDE.md dela). A citação comum segue como era;
+- a miniatura é `resposta_miniatura`, gravada com a mensagem: continua depois
+  das 24 horas. Só um JPG embutido é desenhado, nunca um endereço;
+- **não é botão**: a citada não é uma mensagem da conversa;
+- responder pelo Zorvin grava a mesma marca na fila. No banco sem o 104, a
+  resposta vai e a citação diz "Status: …".
+
+Prova: `a-resposta-a-um-status`.
+
 ## As ligações pelo Zorvin: a tela de teste (11/11)
 
 Pedido do Rodrigo: fazer ligações pelo Zorvin, sem pegar o aparelho. Ele
