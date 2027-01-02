@@ -14094,6 +14094,28 @@ fazer ela ser lida também no WhatsApp?"* O contato vê os tiques azuis.
   tempo real de sempre.
 - A prova é `marcar-como-lida-no-whatsapp`.
 
+## No grupo, o nome que foi salvo (02/01)
+
+Pedido do Rodrigo, na Ropelimi: *"dentro de grupo, percebi que o nome do contato
+não está aparecendo o nome que foi salvo, mas sim o nome que está no perfil do
+WhatsApp do contato"*. A mensagem de grupo só tinha o nome do perfil
+(`enviado_por`), e o painel nunca perguntava por `contatos`.
+
+- **O nome é buscado na hora de mostrar** (`src/nomesDoGrupo.js`), pelo número
+  de quem escreveu (`mensagens.autor_numero`, script 105 da ponte). Nada do que
+  está gravado muda: vale nas antigas, e a troca de nome também. Sem nome salvo,
+  fica o do perfil. Sem o número, vale o perfil, se só um do grupo o tem.
+- **Onde aparece:** acima da mensagem, na citação (que dizia o nome do grupo, ou
+  "Você" na de um terceiro), na faixa "Respondendo", no "@" recebido, na prévia
+  da lista e no menu do "@" (que acha também pelo perfil).
+- **Só onde há o CRM** (`temCrm`), que é quem traz os nomes do celular. Nas
+  outras instalações nada muda nem é lido. Para ligar nelas, o `ligado` de
+  `useNomesDosGrupos` e de `useCitadas`, e o `temCrm` de `quemDaParaMarcar`:
+  ali o nome é só o do Vantoro ou o escrito no Zorvin (`nomeSalvo`).
+- A tabela do grupo é relida a cada abertura dele.
+
+Prova: `o-nome-salvo-no-grupo`.
+
 ## Fluxo de trabalho — PRs (REGRA IMPORTANTE do Rodrigo)
 
 - **Cada entrega/pedido deve ir numa PR NOVA.** Nunca reutilizar nem estender uma PR já mesclada.
